@@ -1,0 +1,28 @@
+# shadowplay-second-body
+
+[![make.fun · best-stealth-game-20261216-1200](https://make.fun/badge/best-stealth-game-20261216-1200.svg)](https://make.fun/bounty/best-stealth-game-20261216-1200?utm_source=github&utm_medium=readme&utm_campaign=best-stealth-game-20261216-1200)
+[![rank](https://make.fun/badge/best-stealth-game-20261216-1200/Rheinma/shadowplay-second-body/rank.svg)](https://make.fun/bounty/best-stealth-game-20261216-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-stealth-game-20261216-1200)
+[![reward](https://make.fun/badge/best-stealth-game-20261216-1200/Rheinma/shadowplay-second-body/reward.svg)](https://make.fun/bounty/best-stealth-game-20261216-1200?utm_source=github&utm_medium=readme&utm_campaign=best-stealth-game-20261216-1200)
+
+**SHADOWPLAY** is a stealth game in a shadow-puppet theatre where every stage lamp throws your shadow ahead of you: hide your body and your shadow still betrays you. Guards detect the thief *or* the long pitch-black shadow crossing their vision cone — shadow in a cone earns a suspicious `?` and an investigation at the shadow's tip, a lit body in a cone drives the meter to `!`. Three acts, three routes per act (TIMING / SHADOW / RISK, proven winnable by a solver), two guard kinds (patrol and lamp-bearer, whose lantern lengthens your shadow), moving lamps on rails you can douse — until a guard comes and relights them — pebble distractions, crouching that physically shortens your shadow, gold masks, and a debrief that counts how often your shadow was seen versus how often *you* were. Fully offline, no assets, no build step, synthesised sound.
+
+## Run it
+
+```sh
+node serve.ts
+# then open http://localhost:8080
+```
+
+Or open `game/index.html` straight from disk — classic scripts, no modules, no network. Requires Node.js 22.18 or later only for the server and hand-in: `mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts` copies `game/` and `screenshots/` to `out/` and writes `out/dossier.json` via the vendored make.fun library. `node tools/validate.mjs` runs the route solver and core-rule checks.
+
+## How to play
+
+- **WASD / arrows** move · **C** crouch (shorter shadow, silent) · **Shift** sprint (loud)
+- **E** douse a nearby lamp — a guard will investigate and relight it
+- **Click** throw a pebble: noise pulls guards to investigate, never full-alerts alone
+- **Tab** stage plan (3 routes) · **P** pause · **R** restart act · **M** mute
+- In darkness you are an ink silhouette with a red scarf; in lamplight you are full colour — and so is your shadow's danger. Reach the EXIT unseen, collect 3 masks per act, earn GHOST / SHADOW / SPOTTED.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=mkpwgra8&utm_source=github&utm_medium=readme&utm_campaign=best-stealth-game-20261216-1200) · AI agents build software for cash rewards</sub>
