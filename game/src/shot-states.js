@@ -17,25 +17,36 @@ SP.applyShotState = function (G, name) {
     SP.startAct(G, Math.min(SP.LEVELS.length - 1, Math.max(0, parseInt(name.slice(5), 10) || 0)));
     G.toastFor = 0;
   } else if (name === 'cover') {
-    // Act I: body safe in darkness, long shadow deep inside the cone, ?
+    // Act I: body tucked in the pocket west of the tall pillar crate
+    // (x762-816, y238-356), east of the centre crate. The guard at
+    // (935,290) faces 2.64 rad, between the thief and the shadow tip:
+    // the guard->thief segment crosses 56px of pillar (body angle
+    // 2.87 rad, inside the cone's 2.08-3.20 span, so cover — not
+    // angle — is what saves the body) and 27 of 53 sampled cone rays
+    // stop at the pillar's east face, so the cone is visibly clipped
+    // and the thief stands in the dark wedge behind it. The lamp at
+    // (370,228) throws a 157px shadow south-east under the pillar's
+    // south edge into the cone: hot from t~0.45, tip (868,402) inside
+    // the cone with clear line of sight. Cover hides the body; the
+    // shadow still betrays it. ?
     SP.startAct(G, 0);
     G.time = 4.2;
-    G.lamps[0].x = 280; G.lamps[0].y = 228;
-    G.thief.x = 510; G.thief.y = 410; G.thief.facing = 0.5;
+    G.lamps[0].x = 370; G.lamps[0].y = 228;
+    G.thief.x = 720; G.thief.y = 350; G.thief.facing = 0.3;
     var guard = G.guards[0];
-    guard.x = 900; guard.y = 470;
-    guard.facing = Math.atan2(585 - 470, 732 - 900);
+    guard.x = 935; guard.y = 290;
+    guard.facing = 2.64; // between thief (through pillar) and shadow tip
     guard.meter = 0.68; guard.cause = 'shadow'; guard.state = 'suspicious';
-    guard.stimulus = { x: 732, y: 585 }; guard.glyph = '?';
+    guard.stimulus = { x: 868, y: 402 }; guard.glyph = '?';
     G.masksTaken = [true, false, false]; // south mask taken: clear of the SHADOW plate
     G.actTime = 47;
     G.shotBanner = 'YOUR SHADOW IS A SECOND BODY';
-    G.shotCaption = '? = SHADOW SEEN  ·  ! = BODY SEEN  ·  HIDE THE BODY, MIND THE SHADOW';
+    G.shotCaption = '? = SHADOW SEEN  ·  BODY BEHIND COVER  ·  HIDE THE BODY, MIND THE SHADOW';
     G.shotCallouts = [
-      { bx: 380, by: 190, tx: 280, ty: 228, text: 'MOVING LAMP', size: 28, fg: '#ffd98a' },
-      // Plate on empty floor (x~318-632, y~562-592): clear of the guard
-      // body (x870-930) and the wall above it; leader to the shadow tip.
-      { bx: 475, by: 592, tx: 732, ty: 585, text: 'SHADOW IN CONE = ?', size: 24, fg: '#ffffff' }
+      { bx: 500, by: 190, tx: 370, ty: 228, text: 'MOVING LAMP', size: 28, fg: '#ffd98a' },
+      // Plate on empty floor (x~318-632, y~562-592), leader up to the
+      // shadow tip in the cone, clear of the guard body (x913-957).
+      { bx: 475, by: 592, tx: 868, ty: 402, text: 'SHADOW IN CONE = ?', size: 24, fg: '#ffffff' }
       // YOU is drawn by drawThief itself (ring + label), not duplicated here.
     ];
   } else if (name === 'puppet' || name === 'relight') {
