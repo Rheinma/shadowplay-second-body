@@ -42,25 +42,37 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 SP.roundRect = roundRect;
+// Screenshot-only callout: dark plate + leader line + dot. Never drawn in
+// normal play (G.shotCallouts is set only by SP.applyShotState).
+function callout(ctx, bx, by, tx, ty, text, size, fg) {
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(tx, ty, 5, 0, 7); ctx.fill();
+  plate(ctx, bx, by, text, size || 28, fg || '#ffffff', 'center');
+}
+SP.callout = callout;
 
 SP.renderStage = function (ctx, G) {
   var level = G.level, b = SP.BOUNDS, i;
   if (!poolStamp) poolStamp = makePoolStamp();
-  // Backdrop with the painted hook sign — diegetic, always on stage.
+  // Thin hook strip (48px): the map, not the banner, dominates the frame.
   ctx.fillStyle = '#2c1a38';
-  ctx.fillRect(0, 64, 1280, 86);
+  ctx.fillRect(0, 64, 1280, 48);
   var rng = SP.seededRandom(700 + G.actIndex);
   ctx.fillStyle = 'rgba(255,220,150,0.75)';
-  for (i = 0; i < 46; i++) {
-    var sx = rng() * 1280, sy = 70 + rng() * 72;
-    ctx.beginPath(); ctx.arc(sx, sy, 1.8, 0, 7); ctx.fill();
+  for (i = 0; i < 30; i++) {
+    var sx = rng() * 1280, sy = 70 + rng() * 36;
+    ctx.beginPath(); ctx.arc(sx, sy, 1.6, 0, 7); ctx.fill();
   }
   ctx.textAlign = 'center';
-  ctx.font = '900 56px system-ui, sans-serif';
-  ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(10,6,16,0.9)';
-  ctx.strokeText('YOUR SHADOW IS A SECOND BODY', 620, 126);
+  ctx.font = '900 48px system-ui, sans-serif';
+  ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(10,6,16,0.9)';
+  ctx.strokeText('YOUR SHADOW IS A SECOND BODY', 620, 101);
   ctx.fillStyle = '#ffd98a';
-  ctx.fillText('YOUR SHADOW IS A SECOND BODY', 620, 126);
+  ctx.fillText('YOUR SHADOW IS A SECOND BODY', 620, 101);
+  ctx.fillStyle = '#ffc740';
+  ctx.fillRect(0, 112, 1280, 3);
   // Side curtains.
   drawCurtainSwag(ctx, 0); drawCurtainSwag(ctx, 1280);
   // Stage floor: teal boards.
@@ -111,8 +123,12 @@ SP.renderStage = function (ctx, G) {
   drawPebbles(ctx, G);
   G.guards.forEach(function (guard) { drawGuard(ctx, G, guard); });
   drawThief(ctx, G);
-  if (G.actIndex === 0 && !G.shadow.dark && G.shadow.length > 170 && G.detection.value > 0.22) drawYourShadowLabel(ctx, G);
+  // The old YOUR SHADOW leader is retired: screenshot callouts (below)
+  // explain the shadow, and normal play keeps the stage uncluttered.
   if (G.showRoutes) drawRouteMap(ctx, G);
+  if (G.shotCallouts) G.shotCallouts.forEach(function (c) {
+    callout(ctx, c.bx, c.by, c.tx, c.ty, c.text, c.size, c.fg);
+  });
   ctx.restore();
 };
 function drawCurtainSwag(ctx, edgeX) {
@@ -435,6 +451,12 @@ function drawCauseGlyph(ctx, guard, x, y) {
 }
 function drawThief(ctx, G) {
   var t = G.thief;
+  // "YOU" marker: a gold ring at the feet always, plus a label in
+  // screenshots / when the thief is lit and full-colour (where the figure
+  // could otherwise read as an NPC).
+  ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(t.x, t.y + 30, 34, 12, 0, 0, 7); ctx.stroke();
+  if (G.shotName || t.lit) plate(ctx, t.x, t.y - 62, 'YOU', 28, '#ffd98a', 'center');
   var fx = Math.cos(t.facing), fy = Math.sin(t.facing);
   var squash = t.crouching ? 0.8 : 1;
   // Red scarf trail — the one accent that survives darkness.
@@ -509,16 +531,28 @@ function pointAlongRoute(points, fraction) {
   return points[points.length - 1];
 }
 function drawRouteMap(ctx, G) {
-  ctx.fillStyle = 'rgba(5,12,18,0.42)';
+  // Lighter dim so the live level stays visible; routes get a dark outline
+  // plus a thicker coloured dash, and labels sit in empty space with a
+  // leader line to their route instead of on top of it.
+  ctx.fillStyle = 'rgba(5,12,18,0.28)';
   ctx.fillRect(0, 150, 1280, 570);
   var colors = ['#7bf1d3', '#ffffff', '#ffc740'];
+  var labelAt = {
+    TIMING: { x: 580, y: 330 }, SHADOW: { x: 330, y: 530 }, RISK: { x: 920, y: 300 }
+  };
   G.level.routes.forEach(function (route, idx) {
-    ctx.strokeStyle = colors[idx]; ctx.lineWidth = 6; ctx.setLineDash([16, 12]);
+    var pts = route.points;
+    ctx.strokeStyle = 'rgba(2,6,10,0.9)'; ctx.lineWidth = 13; ctx.setLineDash([16, 12]);
     ctx.beginPath();
-    route.points.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+    pts.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+    ctx.stroke();
+    ctx.strokeStyle = colors[idx]; ctx.lineWidth = 8;
+    ctx.beginPath();
+    pts.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
     ctx.stroke(); ctx.setLineDash([]);
-    var anchor = pointAlongRoute(route.points, { TIMING: 0.38, SHADOW: 0.16, RISK: 0.58 }[route.name] || 0.4);
-    plate(ctx, anchor.x, anchor.y - 22, route.name, 36, colors[idx], 'center');
+    var anchor = pointAlongRoute(pts, { TIMING: 0.38, SHADOW: 0.16, RISK: 0.58 }[route.name] || 0.4);
+    var lab = labelAt[route.name] || { x: anchor.x, y: anchor.y - 60 };
+    callout(ctx, lab.x, lab.y, anchor.x, anchor.y, route.name, 36, colors[idx]);
   });
   plate(ctx, 640, 200, 'STAGE PLAN — 3 ROUTES', 44, '#ffffff', 'center');
 }

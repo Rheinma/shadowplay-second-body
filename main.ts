@@ -1,6 +1,6 @@
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
+// game/ folder, plain static files a desktop browser loads offline (game/index.html and its
+// classic scripts, no modules, no library and no network request), and the program hands it in. It copies game/ and
 // screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
 // judge reads, with the vendored make.fun library. SHADOWPLAY, a stealth game where guards detect the thief
 // or the long shadow the moving stage lamps throw across their vision cones: 3 acts, 9 routes,

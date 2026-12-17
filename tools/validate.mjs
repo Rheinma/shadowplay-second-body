@@ -114,5 +114,31 @@ SP.LEVELS.forEach((lv, i) => {
     bad.length ? JSON.stringify(bad) : `${bodies.length} bodies checked`);
 });
 
+// Tier 1 (shot recomposition): thin hook strip, screenshot-only callouts,
+// YOU marker, honest HUD scope, debrief shot — checked statically here;
+// pixel/thumbnail readability is checked by the screenshot run.
+import { existsSync, statSync } from 'node:fs';
+const renderSrc = readFileSync(join(here, '..', 'game', 'src', 'render-stage.js'), 'utf8');
+const shotSrc = readFileSync(join(here, '..', 'game', 'src', 'shot-states.js'), 'utf8');
+const hudSrc = readFileSync(join(here, '..', 'game', 'src', 'hud-detection.js'), 'utf8');
+const mainSrc = readFileSync(join(here, '..', 'main.ts'), 'utf8');
+check('hook banner is a thin 48px strip', renderSrc.includes("fillRect(0, 64, 1280, 48)"));
+check('screenshot-only callout helper exists', renderSrc.includes('SP.callout = callout'));
+check('callouts drawn only from shot states', renderSrc.includes('if (G.shotCallouts)'));
+check('YOU ring/label drawn on thief', renderSrc.includes("plate(ctx, t.x, t.y - 62, 'YOU'"));
+check('route labels use empty-space callouts', renderSrc.includes('labelAt'));
+check('cover shot has MOVING LAMP / shadow callouts (YOU drawn by drawThief)',
+  shotSrc.includes("'MOVING LAMP'") && shotSrc.includes("'SHADOW IN CONE = ?'"));
+check('relight shot has DOUSED / PEBBLE callouts (CAUTION on guard + HUD)',
+  shotSrc.includes("'DOUSED LAMP'") && shotSrc.includes("'PEBBLE NOISE'"));
+check('shot 4 is a real debrief state', shotSrc.includes("name === 'debrief'") && shotSrc.includes("G.mode = 'debrief'"));
+check('HUD scope says 2 GUARD TYPES, not 2 GUARDS', hudSrc.includes('2 GUARD TYPES') && !hudSrc.includes('2 GUARDS'));
+check('main.ts no longer claims ES modules', !mainSrc.includes('its ES') && mainSrc.includes('classic scripts'));
+for (const f of ['1-shadow-in-the-cone.jpg', '2-doused-lamp-relight.jpg', '3-three-routes.jpg', '4-debrief-grade.jpg']) {
+  const p = join(here, '..', 'screenshots', f);
+  check(`screenshot ${f} exists and <= 262144 bytes`, existsSync(p) && statSync(p).size <= 262144,
+    existsSync(p) ? `${statSync(p).size} bytes` : 'missing');
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL CHECKS PASS');
 process.exit(failures ? 1 : 0);

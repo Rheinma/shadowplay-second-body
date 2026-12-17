@@ -97,8 +97,8 @@ SP.renderHud = function (ctx, G) {
   ctx.font = '900 29px system-ui, sans-serif';
   ctx.fillText('MASKS ' + masks + '/3', 924, 668);
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 22px system-ui, sans-serif';
-  ctx.fillText('3 ACTS · 9 ROUTES · 2 GUARDS', 924, 698);
+  ctx.font = '800 19px system-ui, sans-serif';
+  ctx.fillText('3 ACTS · 9 ROUTES · 2 GUARD TYPES', 924, 698);
 
   if (G.dousable && G.mode === 'play') {
     SP.plate(ctx, G.dousable.x, G.dousable.y - 58, 'E — DOUSE LAMP', 32, '#ffd98a', 'center');

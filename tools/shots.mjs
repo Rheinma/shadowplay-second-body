@@ -15,7 +15,7 @@ const shots = [
   ['1-shadow-in-the-cone.jpg', 'cover'],
   ['2-doused-lamp-relight.jpg', 'relight'],
   ['3-three-routes.jpg', 'routes'],
-  ['4-caught-in-the-light.jpg', 'alert'],
+  ['4-debrief-grade.jpg', 'debrief'],
 ];
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });

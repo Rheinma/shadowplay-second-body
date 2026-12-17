@@ -8,6 +8,8 @@ SP.applyShotState = function (G, name) {
   G.frozen = true;
   G.mode = 'play';
   G.toastFor = 0;
+  G.shotName = name;
+  G.shotCallouts = null;
   if (name.indexOf('spawn') === 0) {
     // Playtest state: the exact first frame of an act, thief at spawn.
     SP.startAct(G, Math.min(2, Math.max(0, parseInt(name.slice(5), 10) || 0)));
@@ -24,6 +26,11 @@ SP.applyShotState = function (G, name) {
     guard.meter = 0.68; guard.cause = 'shadow'; guard.state = 'suspicious';
     guard.stimulus = { x: 732, y: 585 }; guard.glyph = '?';
     G.actTime = 47;
+    G.shotCallouts = [
+      { bx: 380, by: 190, tx: 280, ty: 228, text: 'MOVING LAMP', size: 28, fg: '#ffd98a' },
+      { bx: 880, by: 500, tx: 732, ty: 585, text: 'SHADOW IN CONE = ?', size: 28, fg: '#ffffff' }
+      // YOU is drawn by drawThief itself (ring + label), not duplicated here.
+    ];
   } else if (name === 'relight') {
     // Act II: doused lamp smoking, guard relighting, lamp-bearer approaching,
     // pebble noise ring pulling eyes the other way.
@@ -45,6 +52,12 @@ SP.applyShotState = function (G, name) {
     G.masksTaken = [true, false, false];
     G.thief.pebbles = 4;
     G.actTime = 83;
+    G.shotCallouts = [
+      { bx: 400, by: 170, tx: 400, ty: 222, text: 'DOUSED LAMP', size: 28, fg: '#ffd98a' },
+      { bx: 700, by: 380, tx: 700, ty: 452, text: 'PEBBLE NOISE', size: 28, fg: '#ffffff' }
+      // CAUTION is already on the guard (plate) and in the HUD strip;
+      // a third callout overlapped the guard's own label.
+    ];
   } else if (name === 'routes') {
     // Act II stage plan: three dashed routes over the live level.
     SP.startAct(G, 1);
@@ -56,6 +69,17 @@ SP.applyShotState = function (G, name) {
     G.guards[1].x = 920; G.guards[1].y = 428; G.guards[1].facing = Math.PI;
     G.showRoutes = true;
     G.actTime = 64;
+  } else if (name === 'debrief') {
+    // Shot 4 (replaces the crowded alert frame): Act I debrief — grade
+    // SHADOW, shadow-seen vs YOU-seen counts, masks and time. A real
+    // end-of-act state, not a composited image.
+    SP.startAct(G, 0);
+    G.time = 14.0;
+    G.thief.x = 1152; G.thief.y = 216; G.thief.facing = 0.5;
+    G.stats = { shadowSeen: 2, bodySeen: 0 };
+    G.masksTaken = [true, true, false];
+    G.actTime = 96;
+    G.mode = 'debrief';
   } else if (name === 'alert') {
     // Act III escalated: lit body, !, meter near full, exit in reach.
     SP.startAct(G, 2);
