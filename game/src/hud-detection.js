@@ -117,6 +117,9 @@ SP.renderHud = function (ctx, G) {
   ctx.font = '800 17px system-ui, sans-serif';
   ctx.fillText('4 ACTS · 12 ROUTES · 3 GUARD TYPES', 924, 698);
 
+  // World-anchored plates below follow the shot camera when one is
+  // active (clipped to the stage viewport); normal play is identity.
+  if (G.shotCamera) { ctx.save(); SP.applyShotCamera(ctx, G); }
   // Puppet feedback sits near the thief and queues behind the act
   // teach toast (main.js/sim.mjs hold puppetMsgFor while toastFor > 0),
   // so the two plates never render on top of each other.
@@ -140,8 +143,50 @@ SP.renderHud = function (ctx, G) {
   if (G.toastFor > 0 && G.mode === 'play' && !G.showAnnotations) {
     SP.plate(ctx, 640, 196, G.level.teach, 28, '#ffffff', 'center');
   }
+  if (G.shotCamera) ctx.restore();
 };
+// Compact debrief panel for the shot camera only (screen px): a card
+// over empty south-west floor, level and shadow visible around it.
+// Normal-play debrief keeps the full veil + panel below, unchanged.
+SP.SHOT_DEBRIEF_PANEL = { x: 24, y: 420, w: 496, h: 196 };
 SP.renderOverlay = function (ctx, G) {
+  if (G.mode === 'debrief' && G.shotCamera) {
+    // Shot debrief: no veil, no modal — one compact card with the
+    // same grade/stats the normal debrief reports, level visible.
+    var sgrade = G.stats.bodySeen === 0 && G.stats.shadowSeen === 0 ? 'GHOST' :
+      G.stats.bodySeen === 0 ? 'SHADOW' : 'SPOTTED';
+    var p = SP.SHOT_DEBRIEF_PANEL;
+    ctx.fillStyle = 'rgba(5,12,18,0.88)';
+    SP.roundRect(ctx, p.x, p.y, p.w, p.h, 16); ctx.fill();
+    ctx.strokeStyle = '#ffc740'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffd98a';
+    ctx.font = '900 34px system-ui, sans-serif';
+    ctx.fillText((G.actIndex >= SP.LEVELS.length - 1 ? 'CURTAIN CALL — ' : 'ACT CLEAR — ') + sgrade,
+      p.x + 24, p.y + 48);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 27px system-ui, sans-serif';
+    ctx.fillText('Shadow seen ' + G.stats.shadowSeen + '  ·  YOU seen ' + G.stats.bodySeen,
+      p.x + 24, p.y + 88);
+    ctx.font = '800 25px system-ui, sans-serif';
+    ctx.fillText('Fooled ' + (G.stats.fooled || 0) + '  ·  Masks ' +
+      G.masksTaken.filter(Boolean).length + '/3  ·  Time ' + fmtTime(G.actTime),
+      p.x + 24, p.y + 122);
+    // Compact ladder: current grade spelled out, the other two named
+    // on one line, so the card stays small over the level.
+    ctx.font = '700 22px system-ui, sans-serif';
+    ctx.fillStyle = '#ffd98a';
+    ctx.fillText('▶ ' + sgrade + ' — ' + (sgrade === 'GHOST' ? 'never seen at all' :
+      sgrade === 'SHADOW' ? 'only the shadow was seen' : 'your body was seen'),
+      p.x + 24, p.y + 156);
+    ctx.fillStyle = '#cfe3ee';
+    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.fillText(sgrade === 'GHOST' ? 'SHADOW shadow-only  ·  SPOTTED body seen' :
+      sgrade === 'SHADOW' ? 'GHOST never seen  ·  SPOTTED body seen' :
+      'GHOST never seen  ·  SHADOW shadow-only', p.x + 24, p.y + 182);
+    ctx.textAlign = 'left';
+    return;
+  }
   // Debrief is a light veil (0.45) so the stage — and the shadow that
   // earned the grade — stays visible; menu/caught stay at 0.78.
   ctx.fillStyle = 'rgba(5,12,18,' + (G.mode === 'debrief' ? '0.45' : '0.78') + ')';

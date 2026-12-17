@@ -6,6 +6,7 @@
 // crouch-shortened shadows, a wary CAUTION phase, three gold masks per act, and a debrief
 // grading GHOST / SHADOW / SPOTTED with shadow-seen, body-seen and guards-fooled counts.
 // Short acts built for replay: chase GHOST, all masks, and a cleaner route each run.
+// Screenshot states use a shot-only ~1.3x action camera and one-line banner; normal play is full-stage 1x.
 // Static offline game/ (classic scripts, no network); this program hands game/ and
 // screenshots/ to /output with dossier.json via the vendored make.fun library.
 // Evidence: tools/solve.mjs recordings in tools/solutions.json replayed by

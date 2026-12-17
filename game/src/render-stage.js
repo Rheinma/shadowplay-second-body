@@ -61,47 +61,115 @@ SP.plateRect = function (text, size, bx, by, align) {
 };
 SP.callout = callout;
 
+// Screenshot camera (critique round 2): shot states only. G.shotCamera
+// is set by SP.applyShotState for the four dossier shots and cleared by
+// SP.startAct, so normal play always renders the full stage at 1x with
+// the original banner + caption band. In a shot, the banner and its
+// caption merge into ONE line (y64-108) and the stage viewport grows
+// from y150-624 to y108-632; the world is then drawn through a
+// ~1.3x camera cropped to the action area (cover/puppet 1.3x; the
+// routes plan uses 1.19x and the debrief action frame 1.22x, the
+// largest scales that keep their full action in frame — the routes
+// span west route point to EXIT plate edge is ~999 world px against
+// a 985px-wide 1.3x viewport and exit door top to bottom lamp ~439px
+// against 403px of height; debrief exit door top to lamp-bearer feet
+// is ~426px). HUD strips stay screen-space and
+// unzoomed. Callout plates and route labels are screen-space in shot
+// mode (bx/by are screen px, tx/ty stay world targets); entity plates
+// (YOU, EXIT, ? bubble) scale with the world, which is the point.
+SP.SHOT_STAGE = { y: 108, h: 524 }; // y108..632, above the HUD strip
+SP.worldToScreen = function (G, x, y) {
+  var c = G.shotCamera;
+  if (!c) return { x: x, y: y };
+  return { x: (x - c.cx) * c.scale, y: SP.SHOT_STAGE.y + (y - c.cy) * c.scale };
+};
+SP.screenRect = function (G, r) {
+  var c = G.shotCamera, p = SP.worldToScreen(G, r.x, r.y);
+  var s = c ? c.scale : 1;
+  return { x: p.x, y: p.y, w: r.w * s, h: r.h * s };
+};
+SP.applyShotCamera = function (ctx, G) {
+  var c = G.shotCamera;
+  ctx.beginPath(); ctx.rect(0, SP.SHOT_STAGE.y, 1280, SP.SHOT_STAGE.h); ctx.clip();
+  ctx.translate(0, SP.SHOT_STAGE.y);
+  ctx.scale(c.scale, c.scale);
+  ctx.translate(-c.cx, -c.cy);
+};
+
 SP.renderStage = function (ctx, G) {
-  var level = G.level, b = SP.BOUNDS, i;
+  var level = G.level, b = SP.BOUNDS, i, cam = G.shotCamera;
   if (!poolStamp) poolStamp = makePoolStamp();
-  // Thin hook strip (48px): the map, not the banner, dominates the frame.
-  // Per-shot banner text; the dead band y115-150 below it carries a
-  // per-shot caption/legend instead of sitting empty.
   var banner = G.shotBanner || 'YOUR SHADOW IS A SECOND BODY';
-  ctx.fillStyle = '#2c1a38';
-  ctx.fillRect(0, 64, 1280, 48);
   var rng = SP.seededRandom(700 + G.actIndex);
-  ctx.fillStyle = 'rgba(255,220,150,0.75)';
-  for (i = 0; i < 30; i++) {
-    var sx = rng() * 1280, sy = 70 + rng() * 36;
-    ctx.beginPath(); ctx.arc(sx, sy, 1.6, 0, 7); ctx.fill();
-  }
-  ctx.textAlign = 'center';
-  ctx.font = '900 ' + (banner.length > 30 ? 38 : 42) + 'px system-ui, sans-serif';
-  ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(10,6,16,0.9)';
-  ctx.strokeText(banner, 620, 101);
-  ctx.fillStyle = '#ffd98a';
-  ctx.fillText(banner, 620, 101);
-  ctx.fillStyle = '#ffc740';
-  ctx.fillRect(0, 112, 1280, 3);
-  if (G.shotCaption) {
-    ctx.fillStyle = '#14222e';
-    ctx.fillRect(0, 115, 1280, 35);
-    ctx.fillStyle = '#cfe3ee';
-    ctx.font = '700 20px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(G.shotCaption, 640, 139);
+  if (cam) {
+    // One-line banner: hook left, caption legend right, same baseline.
+    ctx.fillStyle = '#2c1a38';
+    ctx.fillRect(0, 64, 1280, 44);
+    ctx.fillStyle = 'rgba(255,220,150,0.75)';
+    for (i = 0; i < 30; i++) {
+      var csx = rng() * 1280, csy = 68 + rng() * 34;
+      ctx.beginPath(); ctx.arc(csx, csy, 1.6, 0, 7); ctx.fill();
+    }
     ctx.textAlign = 'left';
+    ctx.font = '900 ' + (banner.length > 30 ? 32 : 36) + 'px system-ui, sans-serif';
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(10,6,16,0.9)';
+    ctx.strokeText(banner, 24, 97);
+    ctx.fillStyle = '#ffd98a';
+    ctx.fillText(banner, 24, 97);
+    if (G.shotCaption) {
+      ctx.textAlign = 'right';
+      ctx.font = '700 20px system-ui, sans-serif';
+      ctx.fillStyle = '#cfe3ee';
+      ctx.fillText(G.shotCaption, 1256, 95);
+      ctx.textAlign = 'left';
+    }
+    ctx.fillStyle = '#ffc740';
+    ctx.fillRect(0, 106, 1280, 2);
+  } else {
+    // Thin hook strip (48px): the map, not the banner, dominates the frame.
+    // Per-shot banner text; the dead band y115-150 below it carries a
+    // per-shot caption/legend instead of sitting empty.
+    ctx.fillStyle = '#2c1a38';
+    ctx.fillRect(0, 64, 1280, 48);
+    ctx.fillStyle = 'rgba(255,220,150,0.75)';
+    for (i = 0; i < 30; i++) {
+      var sx = rng() * 1280, sy = 70 + rng() * 36;
+      ctx.beginPath(); ctx.arc(sx, sy, 1.6, 0, 7); ctx.fill();
+    }
+    ctx.textAlign = 'center';
+    ctx.font = '900 ' + (banner.length > 30 ? 38 : 42) + 'px system-ui, sans-serif';
+    ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(10,6,16,0.9)';
+    ctx.strokeText(banner, 620, 101);
+    ctx.fillStyle = '#ffd98a';
+    ctx.fillText(banner, 620, 101);
+    ctx.fillStyle = '#ffc740';
+    ctx.fillRect(0, 112, 1280, 3);
+    if (G.shotCaption) {
+      ctx.fillStyle = '#14222e';
+      ctx.fillRect(0, 115, 1280, 35);
+      ctx.fillStyle = '#cfe3ee';
+      ctx.font = '700 20px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(G.shotCaption, 640, 139);
+      ctx.textAlign = 'left';
+    }
+    // Side curtains (shot camera crops inside the stage; no swags).
+    drawCurtainSwag(ctx, 0); drawCurtainSwag(ctx, 1280);
   }
-  // Side curtains.
-  drawCurtainSwag(ctx, 0); drawCurtainSwag(ctx, 1280);
-  // Stage floor: teal boards.
+  // Stage floor: teal boards. Shot mode draws the same world through
+  // the camera transform, clipped to the taller stage viewport.
+  if (cam) { ctx.save(); SP.applyShotCamera(ctx, G); }
+  var visW = cam ? 1280 / cam.scale : 1280;
+  var visH = cam ? SP.SHOT_STAGE.h / cam.scale : 570;
+  var floorX = cam ? cam.cx - 8 : 0;
+  var floorY = cam ? cam.cy - 8 : 150;
   ctx.fillStyle = '#1b3a4d';
-  ctx.fillRect(0, 150, 1280, 570);
+  ctx.fillRect(floorX, floorY, visW + (cam ? 16 : 0), visH + (cam ? 16 : 0));
   ctx.strokeStyle = 'rgba(8,24,36,0.55)';
   ctx.lineWidth = 2;
   for (i = 0; i < 15; i++) {
-    ctx.beginPath(); ctx.moveTo(0, 150 + i * 38); ctx.lineTo(1280, 150 + i * 38); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(floorX, 150 + i * 38);
+    ctx.lineTo(floorX + visW + (cam ? 16 : 0), 150 + i * 38); ctx.stroke();
   }
   rng = SP.seededRandom(3100 + G.actIndex);
   ctx.strokeStyle = 'rgba(255,255,255,0.05)';
@@ -118,7 +186,10 @@ SP.renderStage = function (ctx, G) {
   ctx.strokeStyle = '#0d2c30'; ctx.lineWidth = 6;
   ctx.strokeRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6);
   ctx.save();
-  ctx.beginPath(); ctx.rect(0, 150, 1280, 474); ctx.clip(); // floor ends at HUD strip
+  ctx.beginPath();
+  if (cam) ctx.rect(cam.cx, cam.cy, visW, visH);
+  else ctx.rect(0, 150, 1280, 474); // floor ends at HUD strip
+  ctx.clip();
   // Lamp light pools (under walls/crates, so cover occludes light).
   ctx.globalCompositeOperation = 'screen';
   G.sources.forEach(function (s) {
@@ -161,15 +232,40 @@ SP.renderStage = function (ctx, G) {
   (G.puppets || []).forEach(function (puppet) { drawPuppet(ctx, G, puppet); });
   drawThief(ctx, G);
   drawExitDoor(ctx, G);
-  if (G.showRoutes) drawRouteLabels(ctx, G);
-  // The old YOUR SHADOW leader is retired: screenshot callouts (below)
-  // explain the shadow, and normal play keeps the stage uncluttered.
-  if (G.shotCallouts) G.shotCallouts.forEach(function (c) {
-    callout(ctx, c.bx, c.by, c.tx, c.ty, c.text, c.size, c.fg);
-  });
-  ctx.restore();
+  if (!cam) {
+    if (G.showRoutes) drawRouteLabels(ctx, G);
+    // The old YOUR SHADOW leader is retired: screenshot callouts
+    // explain the shadow, and normal play keeps the stage uncluttered.
+    if (G.shotCallouts) G.shotCallouts.forEach(function (c) {
+      callout(ctx, c.bx, c.by, c.tx, c.ty, c.text, c.size, c.fg);
+    });
+  }
+  ctx.restore(); // inner floor clip
+  if (cam) {
+    ctx.restore(); // camera transform
+    // Screen-space plates over the zoomed world: route labels and
+    // shot callouts keep readable type and hand-placed positions;
+    // leader targets are world points mapped through the camera.
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, SP.SHOT_STAGE.y, 1280, SP.SHOT_STAGE.h); ctx.clip();
+    if (G.showRoutes) drawRouteLabels(ctx, G);
+    if (G.shotCallouts) G.shotCallouts.forEach(function (c) {
+      var t = SP.worldToScreen(G, c.tx, c.ty);
+      callout(ctx, c.bx, c.by, t.x, t.y, c.text, c.size, c.fg);
+    });
+    ctx.restore();
+  }
   // Live annotations draw after the stage clip: no plate is cut off.
-  if (G.showAnnotations && G.mode === 'play') drawAnnotations(ctx, G);
+  // Annotation plates are display-space (see SP.annotationPlates), so
+  // in shot mode they are clipped to the stage viewport, not scaled.
+  if (G.showAnnotations && G.mode === 'play') {
+    if (cam) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, SP.SHOT_STAGE.y, 1280, SP.SHOT_STAGE.h); ctx.clip();
+      drawAnnotations(ctx, G);
+      ctx.restore();
+    } else drawAnnotations(ctx, G);
+  }
 };
 function drawCurtainSwag(ctx, edgeX) {
   var dir = edgeX === 0 ? 1 : -1, i;
@@ -646,11 +742,23 @@ function drawYourShadowLabel(ctx, G) {
 // other plate and no guard/player/puppet body box. Shot callouts
 // already on screen suppress duplicate annotation labels, and the
 // thief's own YOU plate is suppressed while H is on (drawThief).
+// Layout is display-space: without a shot camera display == world
+// (normal play unchanged); with one, entity positions, body boxes and
+// leader targets are mapped through the camera and plates stay
+// screen-sized inside the stage viewport.
 SP.annotationPlates = function (G) {
+  var cam = G.shotCamera;
+  var topMin = cam ? 152 : 210; // plate baseline floor, display px
+  function D(x, y) { return SP.worldToScreen(G, x, y); }
   var cands = [];
   var shotTexts = (G.shotCallouts || []).map(function (c) { return c.text; });
   function add(text, bx, by, tx, ty, fg) {
-    if (shotTexts.some(function (t) { return t.indexOf(text) === 0; })) return;
+    // Suppress duplicates of shot callouts, including the decoy
+    // alias (shot 'DECOY = ?' already explains 'DECOY SHADOW').
+    if (shotTexts.some(function (t) {
+      return t.indexOf(text) === 0 ||
+        (text.indexOf('DECOY') === 0 && t.indexOf('DECOY') === 0);
+    })) return;
     cands.push({ text: text, bx: bx, by: by, tx: tx, ty: ty, size: 24, fg: fg });
   }
   var lamp = null, ld = 1e9;
@@ -658,35 +766,67 @@ SP.annotationPlates = function (G) {
     var d = SP.dist(G.thief.x, G.thief.y, l.x, l.y);
     if (d < ld) { ld = d; lamp = l; }
   });
-  if (lamp) add(lamp.lit ? 'MOVING LAMP' : 'DOUSED LAMP',
-    lamp.x, Math.max(210, lamp.y - 110), lamp.x, lamp.y - 20, '#ffd98a');
+  if (lamp) {
+    var lp = D(lamp.x, lamp.y), lt = D(lamp.x, lamp.y - 20);
+    add(lamp.lit ? 'MOVING LAMP' : 'DOUSED LAMP',
+      lp.x, Math.max(topMin, lp.y - 110), lt.x, lt.y, '#ffd98a');
+  }
   var guard = null, gd = 1e9;
   G.guards.forEach(function (g) {
     var d = SP.dist(G.thief.x, G.thief.y, g.x, g.y);
     if (d < gd) { gd = d; guard = g; }
   });
-  if (guard) add(guard.glyph ? 'GUARD ' + guard.glyph :
-      (guard.cautionFor > 0 ? 'GUARD · CAUTION' : 'GUARD'),
-    guard.x, Math.max(210, guard.y - 150), guard.x, guard.y - 70, '#ffffff');
-  add('YOU — HIDE BODY + SHADOW', G.thief.x, Math.max(210, G.thief.y - 110),
-    G.thief.x, G.thief.y - 40, '#ffd98a');
+  if (guard) {
+    var gp = D(guard.x, guard.y), gt = D(guard.x, guard.y - 70);
+    add(guard.glyph ? 'GUARD ' + guard.glyph :
+        (guard.cautionFor > 0 ? 'GUARD · CAUTION' : 'GUARD'),
+      gp.x, Math.max(topMin, gp.y - 150), gt.x, gt.y, '#ffffff');
+  }
+  var tp = D(G.thief.x, G.thief.y), tt = D(G.thief.x, G.thief.y - 40);
+  add('YOU — HIDE BODY + SHADOW', tp.x, Math.max(topMin, tp.y - 110),
+    tt.x, tt.y, '#ffd98a');
   (G.puppets || []).forEach(function (puppet) {
-    add('PUPPET (Q)', Math.min(1120, puppet.x + 180),
-      Math.max(210, puppet.y - 120), puppet.x, puppet.y - 52, '#ffb35c');
+    var pp = D(puppet.x, puppet.y), pt = D(puppet.x, puppet.y - 52);
+    add('PUPPET (Q)', Math.min(1120, pp.x + 180),
+      Math.max(topMin, pp.y - 120), pt.x, pt.y, '#ffb35c');
     if (puppet.shadow && !puppet.shadow.dark) {
-      var tip = puppet.shadow.tip;
-      add('DECOY SHADOW', tip.x, Math.max(210, tip.y - 90), tip.x, tip.y, '#ffb35c');
+      var tip = D(puppet.shadow.tip.x, puppet.shadow.tip.y);
+      add('DECOY SHADOW', tip.x, Math.max(topMin, tip.y - 90), tip.x, tip.y, '#ffb35c');
     }
   });
-  var bodies = [{ x: G.thief.x - 30, y: G.thief.y - 56, w: 60, h: 92 }];
-  G.guards.forEach(function (g) { bodies.push({ x: g.x - 30, y: g.y - 84, w: 60, h: 134 }); });
-  (G.puppets || []).forEach(function (p) { bodies.push({ x: p.x - 26, y: p.y - 54, w: 52, h: 96 }); });
+  var bodies = [SP.screenRect(G, { x: G.thief.x - 30, y: G.thief.y - 56, w: 60, h: 92 })];
+  G.guards.forEach(function (g) {
+    bodies.push(SP.screenRect(G, { x: g.x - 30, y: g.y - 84, w: 60, h: 134 }));
+  });
+  (G.puppets || []).forEach(function (p) {
+    bodies.push(SP.screenRect(G, { x: p.x - 26, y: p.y - 54, w: 52, h: 96 }));
+  });
   function hit(a, b) {
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   }
   // Screenshot callouts already on screen are obstacles, not returned.
+  // In the routes shot the route labels are obstacles too, so H plates
+  // never land on TIMING / SHADOW / RISK.
   var placed = (G.shotCallouts || []).map(function (c) {
     return { text: c.text, rect: SP.plateRect(c.text, c.size, c.bx, c.by, 'center') };
+  });
+  if (cam && G.showRoutes) {
+    SP.routeLabelLayout(G).forEach(function (l) {
+      placed.push({ text: l.text, rect: l.rect });
+    });
+  }
+  // Entity plates/discs annotations must never cover: EXIT plate,
+  // ?/! bubbles (with cause disc), untaken gold masks. Display-space
+  // rects, so this de-collides in normal play and shot mode alike.
+  placed.push({ text: 'EXIT', rect: SP.screenRect(G,
+    { x: G.level.exit.x - 67, y: G.level.exit.y + 42, w: 134, h: 72 }) });
+  G.guards.forEach(function (g) {
+    if (g.glyph) placed.push({ text: 'glyph', rect: SP.screenRect(G,
+      { x: g.x - 34, y: g.y - 130, w: 94, h: 68 }) });
+  });
+  G.level.masks.forEach(function (mask, idx) {
+    if (!G.masksTaken[idx]) placed.push({ text: 'mask', rect: SP.screenRect(G,
+      { x: mask.x - 30, y: mask.y - 30, w: 60, h: 60 }) });
   });
   var shotCount = placed.length;
   cands.forEach(function (c) {
@@ -697,7 +837,7 @@ SP.annotationPlates = function (G) {
       [0,-216],[0,216],[-600,0],[600,0]];
     for (var i = 0; i < offsets.length; i++) {
       var bx = SP.clamp(c.bx + offsets[i][0], 170, 1110);
-      var by = SP.clamp(c.by + offsets[i][1], 196, 606);
+      var by = SP.clamp(c.by + offsets[i][1], cam ? 150 : 196, cam ? 610 : 606);
       var rect = SP.plateRect(c.text, c.size, bx, by, 'center');
       if (rect.x < 8 || rect.x + rect.w > 1272) continue;
       var bad = bodies.some(function (b) { return hit(rect, b); }) ||
@@ -747,17 +887,40 @@ function drawRouteMap(ctx, G) {
     ctx.stroke(); ctx.setLineDash([]);
   });
 }
-function drawRouteLabels(ctx, G) {
+// Pure route-label layout, display-space like the annotations.
+// Normal play: world positions, unchanged. Routes shot (camera
+// 1.19x, cx215 cy163): screen plates hand-placed clear of the YOU
+// plate, EXIT plate, masks and guard bodies, leaders to route
+// anchors that need no crate/guard crossing — TIMING anchors on its
+// north leg above the east crate, SHADOW on its west leg, RISK on
+// its east climb below the EXIT plate.
+SP.routeLabelLayout = function (G) {
   var colors = ['#7bf1d3', '#ffffff', '#ffc740'];
-  var labelAt = {
+  var cam = G.shotCamera;
+  var labelAt = cam ? {
+    TIMING: { x: 650, y: 250 }, SHADOW: { x: 285, y: 440 }, RISK: { x: 930, y: 285 }
+  } : {
     // TIMING in open space right of the centre wall (was 700,290: the
     // wall at x620-648 swallowed the T); SHADOW above the bottom crate
     // (was 330,530: the crate at y512 covered it).
     TIMING: { x: 760, y: 290 }, SHADOW: { x: 330, y: 470 }, RISK: { x: 920, y: 300 }
   };
-  G.level.routes.forEach(function (route, idx) {
-    var anchor = pointAlongRoute(route.points, { TIMING: 0.45, SHADOW: 0.55, RISK: 0.58 }[route.name] || 0.4);
+  var frac = cam ?
+    { TIMING: 0.65, SHADOW: 0.35, RISK: 0.88 } :
+    { TIMING: 0.45, SHADOW: 0.55, RISK: 0.58 };
+  return G.level.routes.map(function (route, idx) {
+    var anchorW = pointAlongRoute(route.points, frac[route.name] || 0.4);
+    var anchor = SP.worldToScreen(G, anchorW.x, anchorW.y);
     var lab = labelAt[route.name] || { x: anchor.x, y: anchor.y - 60 };
-    callout(ctx, lab.x, lab.y, anchor.x, anchor.y, route.name, 36, colors[idx]);
+    return {
+      text: route.name, bx: lab.x, by: lab.y, tx: anchor.x, ty: anchor.y,
+      size: 36, fg: colors[idx],
+      rect: SP.plateRect(route.name, 36, lab.x, lab.y, 'center')
+    };
+  });
+};
+function drawRouteLabels(ctx, G) {
+  SP.routeLabelLayout(G).forEach(function (l) {
+    callout(ctx, l.bx, l.by, l.tx, l.ty, l.text, l.size, l.fg);
   });
 }

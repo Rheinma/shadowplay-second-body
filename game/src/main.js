@@ -34,6 +34,14 @@ SP.startAct = function (G, actIndex) {
   G.actTime = 0;
   G.toastFor = 7;
   G.showRoutes = false;
+  // Screenshot overlays never leak into normal play: starting an act
+  // (menu, retry, next act after a shot debrief) clears the shot
+  // camera/banner/callouts. applyShotState re-sets them after this.
+  G.shotName = null;
+  G.shotBanner = null;
+  G.shotCaption = null;
+  G.shotCallouts = null;
+  G.shotCamera = null;
   G.stats = { shadowSeen: 0, bodySeen: 0, fooled: 0 };
   G.seenFlags = {};
   SP.updateMovingStageLamps(G.lamps, G.time, 0);
@@ -207,6 +215,7 @@ window.gameState = function () {
     mode: G.mode, act: G.actIndex, thief: { x: G.thief.x, y: G.thief.y, lit: G.thief.lit },
     shadowLength: Math.round(G.shadow.length), detection: G.detection.value,
     puppets: G.puppets.length, puppetsLeft: G.puppetsLeft, fooled: G.stats.fooled,
+    shot: G.shotName || null, camera: G.shotCamera || null,
     guards: G.guards.map(function (g) { return { state: g.state, meter: g.meter }; })
   });
 };
