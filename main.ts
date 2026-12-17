@@ -1,17 +1,32 @@
-// SHADOWPLAY — a shadow-puppet theatre stealth game where your shadow is a second body:
-// moving stage lamps throw it across guard vision cones, so hiding the thief is not enough.
-// Four acts, three routes per act (TIMING / SHADOW / RISK), three guard kinds (patrol,
-// lamp-bearer, stationary sweeper that turns toward decoy shadows), cover-clipped cones and wall-occluded cast shadows, dousable lamps guards relight,
-// pebble distractions, a paper puppet decoy whose shadow baits guards and never alerts them (Q, two per act),
-// crouch-shortened shadows, a wary CAUTION phase, three gold masks per act, and a debrief
-// grading GHOST / SHADOW / SPOTTED with shadow-seen, body-seen and guards-fooled counts.
-// Short acts built for replay: chase GHOST, all masks, and a cleaner route each run.
-// Screenshot states use a shot-only ~1.3x action camera and one-line banner; normal play is full-stage 1x.
-// Static offline game/ (classic scripts, no network); this program hands game/ and
-// screenshots/ to /output with dossier.json via the vendored make.fun library.
-// Evidence: tools/solve.mjs recordings in tools/solutions.json replayed by
-// tools/validate.mjs, full-loop browser playtest in tools/tier3-playtest.mjs;
-// limitations are documented honestly in README.md.
+// SHADOWPLAY
+//
+// CONCEPT
+// Your shadow is a second body: stage lamps throw it long across the
+// floor, so hiding the thief is not enough — the shadow must hide too.
+// Guards watch shadows, not just people.
+//
+// MECHANICS
+// Shadow in a cone earns ? and an investigation at its tip; a lit body
+// drives the meter to !. Walls, crates and curtains clip cones and
+// cast shadows alike. Moving rail lamps, dousable lamps guards relight,
+// pebble noise, crouch-shortened shadow, loud sprint, wary CAUTION.
+// Q plants a paper puppet (2/act): its shadow baits guards, never alerts.
+//
+// CONTENT
+// 4 acts, 3 routes per act (TIMING / SHADOW / RISK), 3 guard kinds
+// (patrol, lamp-bearer, stationary sweeper), 3 gold masks per act.
+// Debrief grades GHOST / SHADOW / SPOTTED with shadow-seen, body-seen
+// and guards-fooled counts. Short acts built for replay.
+//
+// VERIFICATION AND KNOWN LIMITS
+// tools/solve.mjs recordings in tools/solutions.json replayed by
+// tools/validate.mjs; full-loop browser playtest in
+// tools/tier3-playtest.mjs. Limits: a short game; Act III RISK and
+// Act IV route labels are approximate; the puppet is a diversion,
+// not a required key. Detail in README.md Limitations.
+//
+// Static offline game/ (classic scripts, no network); this program
+// hands game/ and screenshots/ to /output with dossier.json.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
