@@ -5,6 +5,7 @@ import { readFileSync, existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { loadSP as loadSimSP, newGame, step, gradeOf, decodeFrames } from './sim.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sandbox = { window: {}, console };
@@ -223,6 +224,42 @@ for (const f of ['1-shadow-in-the-cone.jpg', '2-doused-lamp-relight.jpg', '3-thr
   const p = join(here, '..', 'screenshots', f);
   check(`screenshot ${f} exists and <= 262144 bytes`, existsSync(p) && statSync(p).size <= 262144,
     existsSync(p) ? `${statSync(p).size} bytes` : 'missing');
+}
+
+// Tier 3 solver replay: tools/solutions.json holds the recorded input
+// frames per route (one char per 1/60s tick). Replay them through the
+// same game functions the solver planned with and check each route
+// reaches the exit with its grade criterion — SHADOW and TIMING routes
+// need bodySeen == 0, RISK routes need only the exit. The replay is
+// deterministic, so it must reproduce the solver's recorded grade and
+// counts exactly; any mismatch fails, because it would mean the frames
+// do not prove what the solver claimed.
+const solPath = join(here, 'solutions.json');
+if (!existsSync(solPath)) {
+  check('solver solutions.json exists (run node tools/solve.mjs first)', false, 'missing');
+} else {
+  const sol = JSON.parse(readFileSync(solPath, 'utf8'));
+  const simSP = loadSimSP();
+  for (const [key, r] of Object.entries(sol.results)) {
+    const frames = decodeFrames(r.frames);
+    const G = newGame(simSP, r.act - 1);
+    let outcome = 'timeout';
+    for (const input of frames) {
+      const res = step(simSP, G, input);
+      if (res === 'caught') { outcome = 'caught'; break; }
+      if (res === 'exit') { outcome = 'exit'; break; }
+    }
+    const grade = gradeOf(G);
+    const criteriaMet = outcome === 'exit' && (r.route === 'RISK' || G.stats.bodySeen === 0);
+    const reproduced = outcome === 'exit' && grade === r.grade &&
+      G.stats.bodySeen === r.bodySeen && G.stats.shadowSeen === r.shadowSeen &&
+      frames.length === r.ticks;
+    check(`replay ${key}: ${r.method} -> ${outcome} grade=${grade} ` +
+      `bodySeen=${G.stats.bodySeen} shadowSeen=${G.stats.shadowSeen} ` +
+      `ticks=${frames.length}${r.maxDev != null ? ` maxDev=${r.maxDev}px` : ''}`,
+      criteriaMet && reproduced && r.criteriaMet,
+      reproduced ? '' : `recorded grade=${r.grade} bodySeen=${r.bodySeen} shadowSeen=${r.shadowSeen} ticks=${r.ticks}`);
+  }
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL CHECKS PASS');
