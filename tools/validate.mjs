@@ -125,69 +125,132 @@ SP.LEVELS.forEach((lv, i) => {
     bad.length ? JSON.stringify(bad) : `${bodies.length} bodies checked`);
 });
 
-// Tier 1 (shot recomposition) — REAL geometry checks, not string
-// presence: callout plate rects (from SP.plateRect) must not overlap the
-// guard / player / EXIT boxes of their own shot state. Coordinates come
-// from game/src/shot-states.js; the rect math is done here.
+// Critique round 2 (shot camera) — REAL geometry checks, not string
+// presence: callout plate rects (SP.plateRect, screen px in shot mode)
+// must not overlap the screen-space guard / player / pillar / EXIT /
+// ?-bubble boxes of their own shot. Screen boxes are the world boxes
+// mapped through each shot camera (cover 1.3x cx255 cy155, puppet
+// 1.3x cx241 cy160, routes 1.19x cx215 cy163, debrief 1.22x cx210
+// cy162; stage viewport y108-632). Applied-state checks (exposure,
+// GHOST stats, shadow in frame) run after the H-annotation stubs
+// below, where SP.startAct/refreshDerived exist in this VM.
 const renderSrc = readFileSync(join(here, '..', 'game', 'src', 'render-stage.js'), 'utf8');
 const shotSrc = readFileSync(join(here, '..', 'game', 'src', 'shot-states.js'), 'utf8');
 const hudSrc = readFileSync(join(here, '..', 'game', 'src', 'hud-detection.js'), 'utf8');
 const mainSrc = readFileSync(join(here, '..', 'main.ts'), 'utf8');
 check('plateRect geometry helper exists', typeof SP.plateRect === 'function');
-docCheck('per-shot banner + caption band exist', renderSrc.includes('G.shotBanner') && renderSrc.includes('G.shotCaption'));
+check('shot camera helpers exist', typeof SP.worldToScreen === 'function' &&
+  typeof SP.screenRect === 'function' && SP.SHOT_STAGE.y === 108);
+docCheck('one-line shot banner merges hook + caption', renderSrc.includes('G.shotBanner') &&
+  renderSrc.includes('G.shotCaption') && renderSrc.includes('One-line banner'));
+const scales = [...shotSrc.matchAll(/shotCamera = \{ scale: ([0-9.]+)/g)].map(m => +m[1]);
+check('shot cameras: cover/puppet 1.3x, routes/debrief >=1.19x fit-to-action',
+  scales.length === 4 && scales[0] === 1.3 && scales[1] === 1.3 &&
+  scales[2] >= 1.19 && scales[3] >= 1.19, `scales=${scales.join(',')}`);
+// One-line banner fit: hook (left) + caption (right) + margins < 1280
+// with conservative per-char advances (0.62em hook, 0.58em caption).
+const banners = [...shotSrc.matchAll(/shotBanner = '([^']+)'/g)].map(m => m[1]);
+const captions = [...shotSrc.matchAll(/shotCaption = '([^']+)'/g)].map(m => m[1]);
+check('four shot banners + captions, each pair fits one line',
+  banners.length === 4 && captions.length === 4 && banners.every((b, i) => {
+    const hookW = b.length * (b.length > 30 ? 32 : 36) * 0.62;
+    const capW = captions[i].length * 20 * 0.58;
+    return hookW + capW + 48 < 1280;
+  }), banners.map((b, i) => `${b} | ${captions[i]}`).join(' ;; '));
 const callouts = [...shotSrc.matchAll(/\{\s*bx:\s*(\d+),\s*by:\s*(\d+),\s*tx:\s*\d+,\s*ty:\s*\d+,\s*text:\s*'([^']+)',\s*size:\s*(\d+)/g)]
   .map(m => ({ bx: +m[1], by: +m[2], text: m[3], size: +m[4], rect: SP.plateRect(m[3], +m[4], +m[1], +m[2], 'center') }));
 const findCallout = t => callouts.find(c => c.text === t);
-const shadowPlate = findCallout('SHADOW IN CONE = ?');
-const guardBody = { x: 870, y: 420, w: 60, h: 100 }; // cover guard at (900,470)
-const exitBox = { x: 1118, y: 164, w: 68, h: 104 }; // exit door at (1152,216)
-check('cover SHADOW plate clear of guard body', shadowPlate && !overlaps(shadowPlate.rect, guardBody),
-  shadowPlate ? JSON.stringify(shadowPlate.rect) : 'plate missing');
-check('cover SHADOW plate clear of EXIT', shadowPlate && !overlaps(shadowPlate.rect, exitBox));
-const puppetPlate = findCallout('PUPPET (Q)');
-const decoyPlate = findCallout('DECOY SHADOW = ?');
-const baitPlate = findCallout('GUARD TAKES THE BAIT');
-const puppetBody = { x: 530, y: 246, w: 60, h: 92 }; // puppet at (560,300)
-const baitGuard = { x: 870, y: 378, w: 60, h: 100 }; // lamp-bearer at (900,428)
-check('PUPPET plate clear of puppet body', puppetPlate && !overlaps(puppetPlate.rect, puppetBody),
-  puppetPlate ? JSON.stringify(puppetPlate.rect) : 'plate missing');
-check('DECOY SHADOW plate clear of bait guard', decoyPlate && !overlaps(decoyPlate.rect, baitGuard),
-  decoyPlate ? JSON.stringify(decoyPlate.rect) : 'plate missing');
-check('GUARD TAKES THE BAIT plate clear of EXIT', baitPlate && !overlaps(baitPlate.rect, exitBox),
-  baitPlate ? JSON.stringify(baitPlate.rect) : 'plate missing');
+check('all shot callout plates inside stage viewport y108-632',
+  callouts.length === 4 && callouts.every(c =>
+    c.rect.x >= 8 && c.rect.x + c.rect.w <= 1272 &&
+    c.rect.y >= 108 && c.rect.y + c.rect.h <= 632),
+  callouts.map(c => `${c.text}@${Math.round(c.rect.x)},${Math.round(c.rect.y)}`).join(' | '));
+// Cover screen boxes (camera 1.3x cx255 cy155).
+const coverBoxes = {
+  guard: { x: 845, y: 219, w: 78, h: 130 },
+  exitPlate: { x: 1079, y: 242, w: 174, h: 94 },
+  pillar: { x: 659, y: 216, w: 70, h: 153 },
+  thief: { x: 566, y: 289, w: 78, h: 120 },
+  youPlate: { x: 546, y: 237, w: 117, h: 62 },
+  bubble: { x: 840, y: 117, w: 88, h: 88 }
+};
+for (const t of ['MOVING LAMP', 'SHADOW IN CONE = ?']) {
+  const plate = findCallout(t);
+  const bad = plate && Object.entries(coverBoxes)
+    .filter(([, box]) => overlaps(plate.rect, box)).map(([n]) => n);
+  check(`cover ${t} plate clear of guard/EXIT/pillar/thief/YOU/?`,
+    !!plate && bad.length === 0, bad && bad.length ? bad.join(',') : JSON.stringify(plate && plate.rect));
+}
+check('cover ? bubble clear of pillar crate',
+  !overlaps(coverBoxes.bubble, coverBoxes.pillar),
+  `bubble x${coverBoxes.bubble.x}-${coverBoxes.bubble.x + coverBoxes.bubble.w} pillar x${coverBoxes.pillar.x}-${coverBoxes.pillar.x + coverBoxes.pillar.w}`);
+check('cover thief body fully west of pillar (behind cover)',
+  coverBoxes.thief.x + coverBoxes.thief.w < coverBoxes.pillar.x,
+  `thief right ${coverBoxes.thief.x + coverBoxes.thief.w} pillar left ${coverBoxes.pillar.x}`);
+// Puppet screen boxes (camera 1.3x cx241 cy160).
+const puppetBoxes = {
+  puppet: { x: 381, y: 220, w: 68, h: 120 },
+  baitGuard: { x: 818, y: 391, w: 78, h: 130 },
+  thief: { x: 259, y: 438, w: 78, h: 120 },
+  exitPlate: { x: 1097, y: 238, w: 174, h: 94 },
+  bubble: { x: 813, y: 290, w: 88, h: 88 },
+  southCrateW: { x: 116, y: 566, w: 338, h: 57 },
+  southCrateE: { x: 792, y: 566, w: 312, h: 57 },
+  wallS: { x: 493, y: 514, w: 36, h: 114 }
+};
+for (const t of ['PUPPET (Q)', 'DECOY = ?']) {
+  const plate = findCallout(t);
+  const bad = plate && Object.entries(puppetBoxes)
+    .filter(([, box]) => overlaps(plate.rect, box)).map(([n]) => n);
+  check(`puppet ${t} plate clear of bodies/EXIT/?/crates/wall`,
+    !!plate && bad.length === 0, bad && bad.length ? bad.join(',') : JSON.stringify(plate && plate.rect));
+}
 check('puppet shot banner + caption explain the rule',
   shotSrc.includes('A SHADOW WITH NOBODY IN IT') &&
   shotSrc.includes('Q PLANTS A PUPPET'));
-// Routes shot: TIMING label (760,290) vs the YOU plate over the thief at
-// (700,540) — plate() baseline is y-62, so its rect is y 444-478.
-const timingRect = SP.plateRect('TIMING', 36, 760, 290, 'center');
-const youRect = SP.plateRect('YOU', 28, 700, 478, 'center');
-check('routes TIMING label clear of YOU plate', !overlaps(timingRect, youRect),
-  JSON.stringify({ timingRect, youRect }));
-// Debrief: left-aligned 54px title starting x90 vs the exit door box.
-const titleW = 'CURTAIN CALL — SHADOW'.length * 54 * 0.62 + 24;
-check('debrief title clear of exit door', !overlaps({ x: 90, y: 210 - 54 - 6, w: titleW, h: 54 + 20 }, exitBox),
-  `title width ~${Math.round(titleW)}px`);
-// Debrief guard 0 (moved from (180,560), where its head sat behind the
-// SPOTTED ladder row) at (820,580): body rect must clear the ladder text
-// zone, the PLAY AGAIN button, and the thief's shadow spine (thief
-// (1000,340) -> tip ~(926,631)); shadow must stay visible.
-const debriefGuard = { x: 790, y: 530, w: 60, h: 100 }; // guard body at (820,580)
-const ladderZone = { x: 90, y: 432, w: 580, h: 128 }; // rows y460/500/540, 28px
-const playAgainBtn = { x: 498, y: 558, w: 284, h: 72 }; // centred (640,600)
-check('debrief guard clear of grade ladder text', !overlaps(debriefGuard, ladderZone),
-  JSON.stringify({ debriefGuard, ladderZone }));
-check('debrief guard clear of PLAY AGAIN button', !overlaps(debriefGuard, playAgainBtn),
-  JSON.stringify({ debriefGuard, playAgainBtn }));
+// Routes labels (screen-space layout) vs YOU / EXIT / guards / masks.
+const routeLayout = SP.routeLabelLayout(
+  { level: SP.LEVELS[1], shotCamera: { scale: 1.19, cx: 215, cy: 163 } });
+const routeBoxes = {
+  youPlate: { x: 524, y: 442, w: 107, h: 57 },
+  exitPlate: { x: 1035, y: 221, w: 159, h: 86 },
+  guard0: { x: 184, y: 147, w: 71, h: 119 },
+  guard1: { x: 922, y: 364, w: 71, h: 119 },
+  maskCentre: { x: 469, y: 359, w: 71, h: 71 },
+  maskNE: { x: 851, y: 162, w: 71, h: 71 }
+};
+for (const lab of routeLayout) {
+  const bad = Object.entries(routeBoxes)
+    .filter(([, box]) => overlaps(lab.rect, box)).map(([n]) => n);
+  const other = routeLayout.filter(o => o !== lab && overlaps(lab.rect, o.rect))
+    .map(o => o.text);
+  check(`routes ${lab.text} label clear of YOU/EXIT/guards/masks/labels`,
+    bad.length === 0 && other.length === 0,
+    [...bad, ...other].join(',') || JSON.stringify(lab.rect));
+}
+// Debrief compact panel vs screen bodies (camera 1.22x cx210 cy162):
+// panel covers empty south-west floor only, level visible around it.
+const panel = SP.SHOT_DEBRIEF_PANEL;
+const debriefBoxes = {
+  thief: { x: 927, y: 257, w: 73, h: 112 },
+  exitDoor: { x: 1108, y: 110, w: 83, h: 127 },
+  sweeper: { x: 488, y: 284, w: 73, h: 134 },
+  lampBearer: { x: 1037, y: 533, w: 73, h: 122 },
+  patrol: { x: 12, y: 264, w: 73, h: 122 }
+};
+check('debrief compact panel inside stage, clear of every body/EXIT',
+  !!panel && panel.y >= 108 && panel.y + panel.h <= 632 && panel.w <= 520 &&
+  Object.values(debriefBoxes).every(box => !overlaps(panel, box)),
+  JSON.stringify(panel));
 function distToSeg(px, py, x1, y1, x2, y2) {
   const dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy;
   let t = len2 ? ((px - x1) * dx + (py - y1) * dy) / len2 : 0;
   t = Math.max(0, Math.min(1, t));
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 }
-check('debrief guard clear of thief shadow spine',
-  distToSeg(820, 580, 1000, 340, 926, 631) > 70,
-  `centre-to-spine ${Math.round(distToSeg(820, 580, 1000, 340, 926, 631))}px`);
+check('debrief panel clear of thief shadow spine (shadow visible)',
+  distToSeg(panel.x + panel.w, panel.y, 964, 325, 886, 680) > 300,
+  `panel corner to spine ${Math.round(distToSeg(panel.x + panel.w, panel.y, 964, 325, 886, 680))}px`);
 docCheck('HUD scope says 3 GUARD TYPES, 4 acts, 12 routes', hudSrc.includes('4 ACTS · 12 ROUTES · 3 GUARD TYPES') && !hudSrc.includes('2 GUARDS') && !hudSrc.includes('3 ACTS'));
 // HUD/typography QA (2026-12-17): ?/! glyph at the 64px floor (was 58),
 // MASKS value at the 40px HUD-value floor (was 29), room labels drawn
@@ -551,6 +614,9 @@ function puppetStaging() {
     G.puppetMsg = ''; G.puppetMsgFor = 0;
     G.masksTaken = G.level.masks.map(() => false);
     G.actTime = 0; G.toastFor = 7; G.showRoutes = false;
+    // Mirror main.js: starting an act clears every shot field.
+    G.shotName = null; G.shotBanner = null; G.shotCaption = null;
+    G.shotCallouts = null; G.shotCamera = null;
     G.stats = { shadowSeen: 0, bodySeen: 0, fooled: 0 }; G.seenFlags = {};
     SP.updateMovingStageLamps(G.lamps, G.time || 0, 0);
     SP.refreshDerived(G);
@@ -575,12 +641,33 @@ function puppetStaging() {
     SP.applyShotState(G, shot);
     G.showAnnotations = true;
     const plates = SP.annotationPlates(G);
-    const bodies = [{ x: G.thief.x - 30, y: G.thief.y - 56, w: 60, h: 92 },
-      ...G.guards.map(g => ({ x: g.x - 30, y: g.y - 84, w: 60, h: 134 })),
-      ...G.puppets.map(p => ({ x: p.x - 26, y: p.y - 54, w: 52, h: 96 }))];
+    // Display-space bodies: annotation plates are screen px under
+    // the shot camera, so body boxes map through it too.
+    const bodies = [SP.screenRect(G, { x: G.thief.x - 30, y: G.thief.y - 56, w: 60, h: 92 }),
+      ...G.guards.map(g => SP.screenRect(G, { x: g.x - 30, y: g.y - 84, w: 60, h: 134 })),
+      ...G.puppets.map(p => SP.screenRect(G, { x: p.x - 26, y: p.y - 54, w: 52, h: 96 }))];
     const bad = [];
     const shotPlates = (G.shotCallouts || []).map(c => ({
       text: c.text, rect: SP.plateRect(c.text, c.size, c.bx, c.by, 'center') }));
+    if (G.showRoutes) {
+      SP.routeLabelLayout(G).forEach(l => shotPlates.push({ text: l.text, rect: l.rect }));
+    }
+    shotPlates.push({ text: 'EXIT', rect: SP.screenRect(G,
+      { x: G.level.exit.x - 67, y: G.level.exit.y + 42, w: 134, h: 72 }) });
+    G.guards.forEach(g => {
+      if (g.glyph) shotPlates.push({ text: 'glyph', rect: SP.screenRect(G,
+        { x: g.x - 34, y: g.y - 130, w: 94, h: 68 }) });
+    });
+    G.level.masks.forEach((mask, idx) => {
+      if (!G.masksTaken[idx]) shotPlates.push({ text: 'mask', rect: SP.screenRect(G,
+        { x: mask.x - 30, y: mask.y - 30, w: 60, h: 60 }) });
+    });
+    plates.forEach(plate => {
+      if (plate.rect.x < 8 || plate.rect.x + plate.rect.w > 1272 ||
+          plate.rect.y < 108 || plate.rect.y + plate.rect.h > 632) {
+        bad.push(plate.text + ' outside stage viewport');
+      }
+    });
     plates.forEach((plate, i) => {
       shotPlates.forEach(other => {
         if (overlaps(plate.rect, other.rect)) bad.push(plate.text + ' vs shot ' + other.text);
@@ -593,6 +680,92 @@ function puppetStaging() {
     const dupes = plates.filter((plate, i) => plates.findIndex(p => p.text === plate.text) !== i);
     check(`H annotations de-collided in ${shot} shot`, bad.length === 0 && dupes.length === 0,
       bad.join('; ') || plates.map(p => p.text).join(' | '));
+  }
+}
+
+{
+  // Applied shot states under the camera: exposure honesty, shadow
+  // visible in frame 4/4, GHOST debrief consistency. Reuses the
+  // startAct/refreshDerived stubs defined in the H block above.
+  const fresh = () => ({ mode: 'menu', actIndex: 0, level: SP.LEVELS[0], time: 0,
+    thief: SP.makeThief(SP.LEVELS[0].start), guards: [], lamps: [], sources: [],
+    pebbles: [], puppets: [], puppetsLeft: 2, puppetMsg: '', puppetMsgFor: 0,
+    shadow: null, detection: { value: 0, cause: 'shadow', guard: null },
+    masksTaken: [false, false, false], dousable: null, actTime: 0,
+    toastFor: 0, showRoutes: false, showAnnotations: false, frozen: false,
+    stats: { shadowSeen: 0, bodySeen: 0, fooled: 0 }, seenFlags: {} });
+  const inStage = pt => pt.x >= 0 && pt.x <= 1280 && pt.y >= 108 && pt.y <= 632;
+  for (const shot of ['cover', 'puppet', 'routes', 'debrief']) {
+    const G = fresh();
+    SP.applyShotState(G, shot);
+    const thiefS = SP.worldToScreen(G, G.thief.x, G.thief.y);
+    const tipS = SP.worldToScreen(G, G.shadow.tip.x, G.shadow.tip.y);
+    // Shadow visible: long, not a dark stub, and its spine crosses
+    // the stage (thief in frame; tip in frame except debrief, where
+    // the 300px shadow exits the bottom edge behind the thief).
+    check(`${shot} shot: camera + one-line banner + shadow visible in frame`,
+      !!G.shotCamera && !!G.shotBanner && !!G.shotCaption &&
+      !G.shadow.dark && G.shadow.length >= 90 && inStage(thiefS) &&
+      (shot === 'debrief' ? tipS.y > 632 : inStage(tipS)),
+      `scale=${G.shotCamera && G.shotCamera.scale} shadow=${Math.round(G.shadow.length)}px tipScreen=${Math.round(tipS.x)},${Math.round(tipS.y)} masks=${G.masksTaken.filter(Boolean).length}/3`);
+    const exitS = SP.worldToScreen(G, G.level.exit.x, G.level.exit.y);
+    check(`${shot} shot: YOU + EXIT in frame`, inStage(thiefS) && inStage(exitS),
+      `thief=${Math.round(thiefS.x)},${Math.round(thiefS.y)} exit=${Math.round(exitS.x)},${Math.round(exitS.y)}`);
+  }
+  { // Cover: shadow caught, body behind pillar, cone occlusion real.
+    const G = fresh(); SP.applyShotState(G, 'cover');
+    const exp = SP.hasLineOfSightToThiefOrShadow(G.guards[0], G.thief, G.shadow, G.level);
+    check('cover shot: shadow exposure, body LOS blocked by pillar',
+      exp.kind === 'shadow' &&
+      !SP.hasLineOfSight(G.guards[0].x, G.guards[0].y, G.thief.x, G.thief.y, G.level) &&
+      SP.shadowTipExposedToGuard(G.guards[0], G.thief, G.shadow, G.level),
+      `exposure=${exp.kind} meter=${G.guards[0].meter}`);
+  }
+  { // Puppet: decoy bait real, real thief/shadow exposure none.
+    const G = fresh(); SP.applyShotState(G, 'puppet');
+    const real = G.guards.map(g =>
+      SP.hasLineOfSightToThiefOrShadow(g, G.thief, G.shadow, G.level).kind);
+    const decoy = SP.decoyExposure(G.guards[1], G.puppets,
+      G.puppets.map(p => p.shadow), G.level);
+    check('puppet shot: decoy exposure, real exposure none, counts agree',
+      decoy.kind === 'decoy' && real.every(k => k === 'none') &&
+      G.stats.fooled === 1 && G.puppetsLeft === 1 &&
+      G.masksTaken.filter(Boolean).length === 2,
+      `decoy=${decoy.kind} real=${real.join(',')} decoyTip=${Math.round(G.puppets[0].shadow.tip.x)},${Math.round(G.puppets[0].shadow.tip.y)}`);
+  }
+  { // Routes: plan on, detection 0, masks 0/3 all on stage.
+    const G = fresh(); SP.applyShotState(G, 'routes');
+    check('routes shot: plan on, detection 0, masks 0/3',
+      G.showRoutes && G.detection.value === 0 &&
+      G.masksTaken.every(m => !m), `detection=${G.detection.value}`);
+  }
+  { // Debrief GHOST: solver-consistent no-puppet staging.
+    const G = fresh(); SP.applyShotState(G, 'debrief');
+    check('debrief shot: GHOST stats, no puppet spent, no caution, masks 2/3',
+      G.mode === 'debrief' && G.stats.shadowSeen === 0 && G.stats.bodySeen === 0 &&
+      G.stats.fooled === 0 && G.puppetsLeft === 2 && G.puppets.length === 0 &&
+      G.masksTaken.filter(Boolean).length === 2 && G.actTime === 72 &&
+      G.guards.every(g => g.meter === 0 && !g.glyph && !(g.cautionFor > 0) &&
+        g.state === 'patrol'),
+      `stats=${JSON.stringify(G.stats)} puppetsLeft=${G.puppetsLeft} guards=${G.guards.map(g => g.kind + ':' + g.state).join(',')}`);
+    const proof = JSON.parse(readFileSync(join(here, 'solutions.json'), 'utf8'))
+      .puppetProofSearch.routes;
+    const ghostProof = ['act4-TIMING', 'act4-SHADOW'].every(k => {
+      const gr = proof[k].noPuppet.ghostReplay;
+      return gr && gr.grade === 'GHOST' && gr.shadowSeen === 0 &&
+        gr.bodySeen === 0 && gr.fooled === 0;
+    });
+    check('debrief GHOST backed by recorded no-puppet Act IV GHOST replays',
+      ghostProof, 'act4-TIMING + act4-SHADOW ghostReplay in solutions.json');
+  }
+  { // Shot fields never leak: startAct clears camera/banner/callouts.
+    const G = fresh(); SP.applyShotState(G, 'cover');
+    SP.startAct(G, 0);
+    check('startAct clears shot camera/banner/callouts (normal play 1x)',
+      !G.shotCamera && !G.shotBanner && !G.shotCallouts && !G.shotName);
+    docCheck('main.js startAct clears shot fields',
+      gameMainSrc.includes('G.shotCamera = null') &&
+      gameMainSrc.includes('G.shotCallouts = null'));
   }
 }
 

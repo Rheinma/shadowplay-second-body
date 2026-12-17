@@ -1,6 +1,14 @@
 // Deterministic screenshot states (?shot=cover|puppet|routes|debrief).
 // Each is a reachable moment of real play, frozen: same level geometry,
-// same guards, lamps and HUD — only the instant is chosen.
+// same guards, lamps and HUD — only the instant is chosen. Critique
+// round 2: the four dossier shots also set G.shotCamera, a shot-only
+// ~1.3x camera cropped to the action area with a one-line banner
+// (hook + caption legend on one line; see render-stage.js). No level,
+// spawn, solver or gameplay state changes for the zoom — staging
+// positions below are recomposed inside the same reachable moments,
+// callout plates are screen-space (bx/by screen px, tx/ty world
+// targets), and SP.startAct clears every shot field so normal play
+// always renders the full stage.
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -8,12 +16,13 @@ SP.applyShotState = function (G, name) {
   G.frozen = true;
   G.mode = 'play';
   G.toastFor = 0;
-  G.shotName = name;
   G.shotCallouts = null;
   G.shotBanner = null;
   G.shotCaption = null;
+  G.shotCamera = null;
   if (name.indexOf('spawn') === 0) {
     // Playtest state: the exact first frame of an act, thief at spawn.
+    // No camera, no banner override: normal-play render, unchanged.
     SP.startAct(G, Math.min(SP.LEVELS.length - 1, Math.max(0, parseInt(name.slice(5), 10) || 0)));
     G.toastFor = 0;
   } else if (name === 'cover') {
@@ -29,6 +38,11 @@ SP.applyShotState = function (G, name) {
     // south edge into the cone: hot from t~0.45, tip (868,402) inside
     // the cone with clear line of sight. Cover hides the body; the
     // shadow still betrays it. ?
+    // Camera 1.3x at (255,155): thief screen ~(605,368) fully west of
+    // the pillar (screen x660-730), ? bubble screen centre ~(884,174)
+    // clear of the pillar, EXIT plate fully in frame at right, lamp
+    // in frame at left. West + south masks taken (2/3): the west mask
+    // would otherwise sit half-cropped on the camera's left edge.
     SP.startAct(G, 0);
     G.time = 4.2;
     G.lamps[0].x = 370; G.lamps[0].y = 228;
@@ -38,29 +52,39 @@ SP.applyShotState = function (G, name) {
     guard.facing = 2.64; // between thief (through pillar) and shadow tip
     guard.meter = 0.68; guard.cause = 'shadow'; guard.state = 'suspicious';
     guard.stimulus = { x: 868, y: 402 }; guard.glyph = '?';
-    G.masksTaken = [true, false, false]; // south mask taken: clear of the SHADOW plate
+    G.masksTaken = [true, false, true]; // south + west taken, east mask visible
     G.actTime = 47;
+    G.shotCamera = { scale: 1.3, cx: 255, cy: 155 };
     G.shotBanner = 'YOUR SHADOW IS A SECOND BODY';
-    G.shotCaption = '? = SHADOW SEEN  ·  BODY BEHIND COVER  ·  HIDE THE BODY, MIND THE SHADOW';
+    G.shotCaption = '? = SHADOW SEEN  ·  BODY BEHIND COVER';
     G.shotCallouts = [
-      { bx: 500, by: 190, tx: 370, ty: 228, text: 'MOVING LAMP', size: 28, fg: '#ffd98a' },
-      // Plate on empty floor (x~318-632, y~562-592), leader up to the
-      // shadow tip in the cone, clear of the guard body (x913-957).
-      { bx: 475, by: 592, tx: 868, ty: 402, text: 'SHADOW IN CONE = ?', size: 24, fg: '#ffffff' }
+      // Screen plates: MOVING LAMP on empty floor north-west, leader
+      // down to the lamp; SHADOW plate on empty floor south-west,
+      // leader up to the shadow tip in the cone. Neither plate nor
+      // leader crosses the thief, pillar, guard, ? bubble or EXIT.
+      { bx: 310, by: 168, tx: 370, ty: 228, text: 'MOVING LAMP', size: 28, fg: '#ffd98a' },
+      { bx: 430, by: 590, tx: 868, ty: 402, text: 'SHADOW IN CONE = ?', size: 24, fg: '#ffffff' }
       // YOU is drawn by drawThief itself (ring + label), not duplicated here.
     ];
   } else if (name === 'puppet' || name === 'relight') {
     // Act II: paper puppet planted in the left lamp pool; its decoy
     // shadow falls east into the lamp-bearer's cone and earns a ?
-    // while the real thief waits dark, fully visible clear of the
-    // mask disc and HUD strip. Puppet (560,300) lit by lamp (400,222),
-    // decoy tip ~(822,428), guard (900,428) decoy exposure, real
-    // exposure none; shadow spine clears the gold mask at (634,404).
+    // while the real thief waits dark between the west crates.
+    // Puppet (560,300) lit by lamp (340,222) — moved west on its rail
+    // so the lamp itself is in frame, clear of the patrol guard's
+    // head — decoy tip ~(809,388), guard (900,428) decoy exposure,
+    // real exposure none (thief (470,470) is outside both cones; his
+    // own black shadow, cast west by the bearer's lantern, stays
+    // visible and distinct from the hatched decoy). Centre + south-
+    // west masks taken (2/3): the centre mask sat half behind the
+    // wall under the decoy spine; the north-east mask stays visible.
+    // Camera 1.3x at (241,160): EXIT plate right edge at screen
+    // ~1271, puppet/thief/guard all clear of the HUD strip.
     SP.startAct(G, 1);
     G.time = 9.6;
-    G.lamps[0].x = 400; G.lamps[0].y = 222;
+    G.lamps[0].x = 340; G.lamps[0].y = 222;
     G.lamps[1].x = 920; G.lamps[1].y = 588;
-    G.thief.x = 310; G.thief.y = 562; G.thief.facing = -0.5; G.thief.crouching = true;
+    G.thief.x = 470; G.thief.y = 470; G.thief.facing = -0.5; // standing: full-length shadow
     G.puppets = [{ x: 560, y: 300, facing: 0.6, age: 3, shadow: null, fooledGuards: { 1: true } }];
     G.puppetsLeft = 1;
     G.stats.fooled = 1;
@@ -68,63 +92,84 @@ SP.applyShotState = function (G, name) {
     g0.x = 400; g0.y = 246; g0.facing = 0; g0.meter = 0; g0.cause = 'shadow';
     var g1 = G.guards[1];
     g1.x = 900; g1.y = 428;
-    g1.facing = Math.atan2(428 - 428, 822 - 900);
+    g1.facing = Math.atan2(388 - 428, 809 - 900);
     g1.meter = 0.58; g1.cause = 'decoy'; g1.state = 'investigate';
-    g1.stimulus = { x: 822, y: 428 }; g1.glyph = '?';
-    G.masksTaken = [false, false, false];
+    g1.stimulus = { x: 809, y: 388 }; g1.glyph = '?';
+    G.masksTaken = [true, true, false];
     G.actTime = 83;
+    G.shotCamera = { scale: 1.3, cx: 241, cy: 160 };
     G.shotBanner = 'A SHADOW WITH NOBODY IN IT';
-    G.shotCaption = 'Q PLANTS A PUPPET  ·  GUARDS WATCH SHADOWS, NOT PEOPLE';
+    G.shotCaption = 'Q PLANTS A PUPPET  ·  GUARD WATCHES THE DECOY';
     G.shotCallouts = [
-      { bx: 610, by: 215, tx: 560, ty: 252, text: 'PUPPET (Q)', size: 28, fg: '#ffb35c' },
-      { bx: 690, by: 592, tx: 822, ty: 428, text: 'DECOY SHADOW = ?', size: 28, fg: '#ffb35c' },
-      // Leader ends at the cone edge, clear of the ? disc over the guard.
-      { bx: 880, by: 250, tx: 840, ty: 470, text: 'GUARD TAKES THE BAIT', size: 26, fg: '#ffffff' }
+      // Two plates only: the ? bubble already shows the bait taken,
+      // so the old GUARD TAKES THE BAIT plate (which covered the
+      // north-east mask under zoom) is retired. PUPPET plate north
+      // of the puppet, clear of the centre wall; DECOY plate in the
+      // floor gap between the south crates, leader to the decoy tip.
+      { bx: 390, by: 205, tx: 560, ty: 252, text: 'PUPPET (Q)', size: 28, fg: '#ffb35c' },
+      { bx: 620, by: 610, tx: 809, ty: 388, text: 'DECOY = ?', size: 28, fg: '#ffb35c' }
     ];
   } else if (name === 'routes') {
     // Act II stage plan: three dashed routes over the live level.
+    // Camera 1.19x at (215,163), not 1.3x: a plan shot must keep the
+    // west SHADOW leg, the EXIT plate and the bottom lamp in frame
+    // together, and that span (~999px wide, ~439px tall in world
+    // units) cannot fit a 1.3x viewport (985x403). 1.19x plus the
+    // one-line banner still renders the plan materially larger than
+    // the old full-stage shot. Thief at (700,540): clear of every
+    // route line, and the second lamp (1000,588) throws a long
+    // shadow west across open floor — visible in this shot too.
+    // Route labels are screen-space (SP.routeLabelLayout).
     SP.startAct(G, 1);
     G.time = 6.1;
     G.lamps[0].x = 300; G.lamps[0].y = 222;
     G.lamps[1].x = 1000; G.lamps[1].y = 588;
-    // Thief at (700,540): clear of every route line, and the second
-    // lamp (1000,588) throws a long shadow west across open floor into
-    // the lamp-bearer's cone — the shadow is visible in this shot too.
     G.thief.x = 700; G.thief.y = 540; G.thief.facing = -0.3;
+    G.shotCamera = { scale: 1.19, cx: 215, cy: 163 }; // cx215: PROP STORE label fully out of frame, no clipped letter
     G.shotBanner = 'THREE ROUTES — ONE EXIT';
-    G.shotCaption = 'STAGE PLAN  ·  TIMING WAITS  ·  SHADOW DUMPS  ·  RISK CUTS THROUGH';
+    G.shotCaption = 'TIMING WAITS  ·  SHADOW DUMPS  ·  RISK CUTS THROUGH';
     G.guards[0].x = 400; G.guards[0].y = 246; G.guards[0].facing = 0;
     G.guards[1].x = 1020; G.guards[1].y = 428; G.guards[1].facing = Math.PI;
     G.showRoutes = true;
     G.actTime = 64;
   } else if (name === 'debrief') {
-    // Shot 4: CURTAIN CALL — final-act (Act IV) debrief, the run's final grade.
-    // Shadow-seen vs YOU-seen counts, masks and time; a real end-of-act
-    // state, not a composited image. Shadow still visible: the thief
-    // stands at the exit with the third lamp's shadow behind him.
+    // Shot 4: CURTAIN CALL — final-act (Act IV) GHOST debrief as a
+    // compact panel over a live action frame, not a modal covering
+    // the level (panel layout in hud-detection.js, shot camera only;
+    // normal-play debrief is unchanged). Honest GHOST staging: the
+    // bounded puppet-necessity search found executed Act IV GHOST
+    // replays with NO puppet (tools/solutions.json puppetProofSearch
+    // act4-TIMING/SHADOW, shadowSeen 0, bodySeen 0, fooled 0), so
+    // this frame spends no puppet (puppetsLeft 2, fooled 0), carries
+    // no CAUTION, and every guard sits on its real patrol/station
+    // facing away from the thief and his shadow: patrol heading
+    // north at (250,340), sweeper on its pedestal (640,360) sweeping
+    // south-east, lamp-bearer at its east waypoint (1090,560) facing
+    // east. East mask taken (1/3, HUD agrees; centre mask visible,
+    // west mask outside the crop), time 1:12 for a careful human
+    // GHOST run. Thief stands short of the exit with the third
+    // lamp's long shadow behind him — visible in this shot too.
+    // Camera 1.22x at (210,162): EXIT plate, thief, sweeper,
+    // lamp-bearer and centre mask all fully in frame; the compact
+    // panel (screen x24-520, y420-616) covers only empty south-west
+    // floor, clear of every body.
     SP.startAct(G, SP.LEVELS.length - 1);
     G.time = 14.0;
+    G.lamps[0].x = 400; G.lamps[0].y = 222; // east end of its rail, in frame
     G.lamps[2].x = 1030; G.lamps[2].y = 222;
-    // Thief just short of the exit, not on it: lamp 2 (1030,222) throws
-    // his shadow down-left across open floor to the floor's edge (on the
-    // door itself the shadow would run off-stage east and be invisible).
     G.thief.x = 1000; G.thief.y = 340; G.thief.facing = 1.2;
-    // Keep the debrief text zone clear: the final-act patrol used to sit
-    // at (180,560), its head behind the SPOTTED ladder row. It now stands
-    // at (820,580) — east of the ladder text (ends ~x660), clear of the
-    // PLAY AGAIN button (ends ~x784), the wall (x850-878, body ends
-    // x847), the crates, and the thief's shadow spine (passes x~939 at
-    // y580), so the shadow stays visible.
-    G.guards[0].x = 820; G.guards[0].y = 580;
-    G.guards[0].state = 'return'; G.guards[0].cautionFor = 5; // torn puppet price
-    G.guards[1].x = 830; G.guards[1].y = 320; // sweeper clear of the stats panel
-    G.guards[2].state = 'return'; // second fooling already cooled down
-    G.puppetsLeft = 0; // both puppets spent: fooled 2 matches the HUD
-    G.stats = { shadowSeen: 2, bodySeen: 0, fooled: 2 };
-    G.masksTaken = [true, true, false];
-    G.actTime = 178;
+    G.guards[0].x = 250; G.guards[0].y = 340;
+    G.guards[0].facing = -Math.PI / 2; // patrol heading north
+    G.guards[1].facing = 0.35; // sweeper (640,360) sweeping south-east
+    G.guards[2].x = 1090; G.guards[2].y = 560;
+    G.guards[2].facing = 0; // lamp-bearer at east waypoint, facing east
+    G.puppetsLeft = 2; // no puppet spent: GHOST without the decoy
+    G.stats = { shadowSeen: 0, bodySeen: 0, fooled: 0 };
+    G.masksTaken = [true, false, true];
+    G.actTime = 72;
+    G.shotCamera = { scale: 1.22, cx: 210, cy: 162 };
     G.shotBanner = 'CURTAIN CALL — EVERY SHADOW COUNTS';
-    G.shotCaption = 'GHOST: NEVER SEEN  ·  SHADOW: ONLY THE SHADOW  ·  SPOTTED: BODY SEEN';
+    G.shotCaption = 'GHOST = NEVER SEEN AT ALL';
     G.mode = 'debrief';
   } else if (name === 'alert') {
     // Act III escalated: lit body, !, meter near full, exit in reach.
@@ -132,6 +177,7 @@ SP.applyShotState = function (G, name) {
     G.time = 12.8;
     G.lamps[0].x = 280; G.lamps[0].y = 222;
     G.lamps[1].x = 660; G.lamps[1].y = 468;
+    G.lamps[0].x = 400; G.lamps[0].y = 222; // east end of its rail, in frame
     G.lamps[2].x = 1030; G.lamps[2].y = 222;
     G.thief.x = 990; G.thief.y = 330; G.thief.facing = -0.7; G.thief.sprinting = true; G.thief.moving = true;
     var a0 = G.guards[2];
@@ -144,6 +190,9 @@ SP.applyShotState = function (G, name) {
     G.masksTaken = [true, true, false];
     G.actTime = 121;
   }
+  // Set after startAct (which clears shot fields) so the YOU plate and
+  // shot-only HUD suppression key off the right name.
+  G.shotName = name;
   G.toastFor = 0;
   SP.refreshDerived(G);
 };

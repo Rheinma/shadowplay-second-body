@@ -23,7 +23,7 @@ Or open `game/index.html` straight from disk — classic scripts, no modules, no
 - **Click** throw a pebble: noise pulls guards to investigate, never full-alerts alone
 - **Tab** stage plan (3 routes) · **P** pause · **R** restart act · **M** mute · **H** toggle live annotations (lamp / guard / YOU callouts, same language as the screenshots)
 
-`?shot=cover|puppet|routes|debrief` renders a frozen, reachable moment of real play with screenshot overlays (per-shot banner, caption legend, callouts) — the same code path as normal play, only the instant is chosen.
+`?shot=cover|puppet|routes|debrief` renders a frozen, reachable moment of real play with screenshot overlays (one-line banner merging hook and caption legend, callouts, and a shot-only ~1.3x camera cropped to the action area — 1.19x for the routes plan and 1.22x for the debrief action frame, the largest scales that keep those full actions in frame; the debrief shot is a compact GHOST card over the live level) — the same code path as normal play, only the instant and camera are chosen; normal play always renders the full stage at 1x.
 - In darkness you are an ink silhouette with a red scarf; in lamplight you are full colour — and so is your shadow's danger. Reach the EXIT unseen, collect 3 masks per act, earn GHOST / SHADOW / SPOTTED.
 
 ---
