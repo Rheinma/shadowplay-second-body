@@ -92,12 +92,47 @@ SP.plannerBuildSchedules = function (actIndex, maxTicks) {
   return { guardPoses: guardPoses, lampPoses: lampPoses, allPatrol: allPatrol };
 };
 
-// Exposure of a crouched thief at pos during tick t: guards at their
-// t-1 poses (the real game checks exposure before moving the guards),
-// lamps at their t poses. Body cones are expanded by 0.15 rad / 30 px
-// and shadow cones by 0.05 rad, so a few px of execution wobble at
-// corners cannot turn a planned-clean tick into a real exposure.
+// Planner-local line of sight: same blockers and same segment/rect test
+// as SP.hasLineOfSight, with a bounding-box reject first (exact: a
+// segment whose bbox misses a rect cannot cross it). The strict search
+// calls this millions of times; game code stays untouched.
+SP.plannerLOS = function (ax, ay, bx, by, level) {
+  var blockers = level._plannerBlockers ||
+    (level._plannerBlockers = level.walls.concat(level.crates, level.curtains));
+  var minX = Math.min(ax, bx), maxX = Math.max(ax, bx);
+  var minY = Math.min(ay, by), maxY = Math.max(ay, by);
+  for (var i = 0; i < blockers.length; i++) {
+    var r = blockers[i];
+    if (maxX < r.x || minX > r.x + r.w || maxY < r.y || minY > r.y + r.h) continue;
+    if (SP.segmentCrossesRect(ax, ay, bx, by, r)) return false;
+  }
+  return true;
+};
+
+// Exposure of a thief at pos during tick t: guards at their t-1 poses
+// (the real game checks exposure before moving the guards), lamps at
+// their t poses. Body cones are expanded by 0.06 rad / 4 px and shadow
+// cones by 0.05 rad / 12 px, so a few px of execution wobble at corners
+// cannot turn a planned-clean tick into a real exposure. (The shadow
+// range margin matters: without it a strict Act III plan executed with
+// a shadow sighting on the exit tick, a sample point ~311 px from a
+// 312 px cone. The body range margin is only 4 px because Act IV's
+// south strip runs ~315 px from a 312 px patrol cone: a 12 px margin
+// makes the spawn itself planner-dirty from tick 3 and no strict
+// trajectory can leave it, which would fake puppet necessity.) Results are memoised per schedule object: the 2D
+// search rescans the same (tick, position) from many arrivals, and the
+// cache is exact (same inputs, same answer), so it changes speed only.
 SP.plannerExposureAt = function (level, schedules, t, pos, crouching, strict) {
+  var cache = schedules._expCache || (schedules._expCache = new Map());
+  var key = t + '|' + pos.x + '|' + pos.y + '|' + (crouching ? 1 : 0) + '|' + (strict ? 1 : 0);
+  var hit = cache.get(key);
+  if (hit !== undefined) return hit;
+  var result = SP.plannerExposureAtUncached(level, schedules, t, pos, crouching, strict);
+  if (cache.size > 1500000) cache.clear();
+  cache.set(key, result);
+  return result;
+};
+SP.plannerExposureAtUncached = function (level, schedules, t, pos, crouching, strict) {
   var gp = schedules.guardPoses[t - 1], lp = schedules.lampPoses[t];
   var i, g;
   // Body check first. The planner does not distinguish body-lit from
@@ -106,14 +141,16 @@ SP.plannerExposureAt = function (level, schedules, t, pos, crouching, strict) {
   // then angle, then line of sight only when the angle passes.
   for (i = 0; i < gp.length; i++) {
     g = gp[i];
-    var d = SP.dist(g.x, g.y, pos.x, pos.y);
-    if (d <= g.coneRange + 12) {
-      var inCone = d <= 34;
+    var bdx = pos.x - g.x, bdy = pos.y - g.y;
+    var bd2 = bdx * bdx + bdy * bdy;
+    var brange = g.coneRange + 4;
+    if (bd2 <= brange * brange) {
+      var inCone = bd2 <= 34 * 34;
       if (!inCone) {
-        var a = Math.atan2(pos.y - g.y, pos.x - g.x);
+        var a = Math.atan2(bdy, bdx);
         inCone = Math.abs(SP.angleDiff(a, g.facing)) <= g.coneHalf + 0.06;
       }
-      if (inCone && SP.hasLineOfSight(g.x, g.y, pos.x, pos.y, level)) return 'body';
+      if (inCone && SP.plannerLOS(g.x, g.y, pos.x, pos.y, level)) return 'body';
     }
   }
   if (!strict) return 'none';
@@ -122,28 +159,50 @@ SP.plannerExposureAt = function (level, schedules, t, pos, crouching, strict) {
   // cannot be seen from anywhere on this tick.
   var near = false;
   for (i = 0; i < gp.length; i++) {
-    if (SP.dist(gp[i].x, gp[i].y, pos.x, pos.y) < gp[i].coneRange + 310) { near = true; break; }
+    var ndx = pos.x - gp[i].x, ndy = pos.y - gp[i].y;
+    var nrange = gp[i].coneRange + 310;
+    if (ndx * ndx + ndy * ndy < nrange * nrange) { near = true; break; }
   }
   if (!near) return 'none';
-  var sources = [], j;
-  for (j = 0; j < lp.length; j++) if (lp[j].lit) sources.push({ x: lp[j].x, y: lp[j].y, radius: lp[j].radius });
-  for (j = 0; j < gp.length; j++) if (gp[j].kind === 'lamp-bearer') sources.push({ x: gp[j].x, y: gp[j].y, radius: 185 });
+  // Nearest visible source, same choice as
+  // SP.shadowLengthFromNearestLamp (min distance among sources with
+  // line of sight, < 540 px): sorting by distance first means the
+  // first visible candidate is that minimum, usually after one LOS
+  // test instead of one per source. Candidate order (lamps, then
+  // lamp-bearers) matches the game, so exact ties break the same way.
+  var candidates = [], j;
+  for (j = 0; j < lp.length; j++) if (lp[j].lit) candidates.push({ x: lp[j].x, y: lp[j].y, radius: lp[j].radius });
+  for (j = 0; j < gp.length; j++) if (gp[j].kind === 'lamp-bearer') candidates.push({ x: gp[j].x, y: gp[j].y, radius: 185 });
+  for (j = 0; j < candidates.length; j++) {
+    var cdx = pos.x - candidates[j].x, cdy = pos.y - candidates[j].y;
+    candidates[j].d2 = cdx * cdx + cdy * cdy;
+  }
+  candidates.sort(function (u, v) { return u.d2 - v.d2; });
   var thief = { x: pos.x, y: pos.y, facing: pos.facing || 0, crouching: !!crouching, lit: false };
-  var source = SP.shadowLengthFromNearestLamp(thief, sources, level);
+  var source = null;
+  for (j = 0; j < candidates.length; j++) {
+    if (candidates[j].d2 >= 540 * 540) break;
+    if (SP.plannerLOS(candidates[j].x, candidates[j].y, pos.x, pos.y, level)) { source = candidates[j]; break; }
+  }
   var shadow = SP.castShadowPolygon(thief, source);
   if (shadow.dark) return 'none';
+  var pts = SP.shadowSamplePoints(thief, shadow);
   for (i = 0; i < gp.length; i++) {
     g = gp[i];
-    var pts = SP.shadowSamplePoints(thief, shadow);
+    var sdx = pos.x - g.x, sdy = pos.y - g.y;
+    var srange = g.coneRange + 12 + shadow.length;
+    if (sdx * sdx + sdy * sdy > srange * srange) continue;
+    var prange = g.coneRange + 12;
     for (j = pts.length - 1; j >= 0; j--) {
-      var pd = SP.dist(g.x, g.y, pts[j].x, pts[j].y);
-      if (pd > g.coneRange) continue;
-      var pin = pd <= 34;
+      var pdx = pts[j].x - g.x, pdy = pts[j].y - g.y;
+      var pd2 = pdx * pdx + pdy * pdy;
+      if (pd2 > prange * prange) continue;
+      var pin = pd2 <= 34 * 34;
       if (!pin) {
-        var pa = Math.atan2(pts[j].y - g.y, pts[j].x - g.x);
+        var pa = Math.atan2(pdy, pdx);
         pin = Math.abs(SP.angleDiff(pa, g.facing)) <= g.coneHalf + 0.05;
       }
-      if (pin && SP.hasLineOfSight(g.x, g.y, pts[j].x, pts[j].y, level)) return 'shadow';
+      if (pin && SP.plannerLOS(g.x, g.y, pts[j].x, pts[j].y, level)) return 'shadow';
     }
   }
   return 'none';
@@ -277,7 +336,16 @@ SP.plannerReconstructTube = function (pts, cum, L, parents, tGoal, bGoal, modeGo
 // radius ends the plan at that tick (exposure on the exit tick itself is
 // still checked, matching main.js). Returns {posAt, modes, ticks} or
 // null. The replay in validate.mjs, not this search, is the proof.
-SP.plannerSolveRoute2D = function (level, route, schedules, corridorPx) {
+// STRICT mode (strict=true, used by tools/puppet-proof.mjs) additionally
+// forbids shadow exposure on every wait and traversal tick, i.e. it
+// searches for a GHOST trajectory; the same bounded search (grid,
+// corridor, arrival/departure caps) runs with and without a puppet
+// plant so the two sides stay comparable. Search effort of the last
+// call is left in SP.PLANNER_LAST_2D for reporting.
+SP.plannerSolveRoute2D = function (level, route, schedules, corridorPx, strict, opts) {
+  opts = opts || {};
+  var startPos = opts.startPos || level.start;
+  var startTick = opts.startTick || 0;
   var t0 = Date.now();
   var cell = 32, b = SP.BOUNDS;
   var cols = Math.ceil(b.w / cell), rows = Math.ceil(b.h / cell);
@@ -330,9 +398,9 @@ SP.plannerSolveRoute2D = function (level, route, schedules, corridorPx) {
     var c = cellCenter(ci, cj);
     if (distToPoly(c.x, c.y) <= corridorPx) inCorridor[idx] = 1;
   }
-  var startCell = cellOf(level.start);
+  var startCell = cellOf(startPos);
   function nodePos(idx) {
-    if (idx === START) return { x: level.start.x, y: level.start.y };
+    if (idx === START) return { x: startPos.x, y: startPos.y };
     return cellCenter(idx % cols, (idx / cols) | 0);
   }
   var DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -359,12 +427,12 @@ SP.plannerSolveRoute2D = function (level, route, schedules, corridorPx) {
     }
     return out;
   }
-  var MAX_TICKS = SP.PLANNER_MAX_TICKS, MAX_WAIT = 1500, MAX_POPS = 30000;
+  var MAX_TICKS = opts.maxTicks || SP.PLANNER_MAX_TICKS, MAX_WAIT = 1500, MAX_POPS = opts.maxPops || 30000;
   var ARR_GAP = 240, MAX_ARR = 3;
   var CROUCH_TICK = 92 / 60, WALK_TICK = 178 / 60;
   var arrivals = new Array(N + 2), a;
   for (a = 0; a <= N + 1; a++) arrivals[a] = [];
-  arrivals[START].push({ t: 0, parent: -1, parentArr: -1, dep: 0, speed: 'crouch', T: 0, exitT: -1, to: START });
+  arrivals[START].push({ t: startTick, parent: -1, parentArr: -1, dep: startTick, speed: 'crouch', T: 0, exitT: -1, to: START });
   var heap = [];
   function heapPush(time, node, arrIdx) {
     heap.push([time, node, arrIdx]);
@@ -390,7 +458,7 @@ SP.plannerSolveRoute2D = function (level, route, schedules, corridorPx) {
     }
     return top;
   }
-  heapPush(0, START, 0);
+  heapPush(startTick, START, 0);
   var pops = 0, checks = 0, goalArr = null;
   while (heap.length && pops < MAX_POPS) {
     var item = heapPop();
@@ -403,7 +471,8 @@ SP.plannerSolveRoute2D = function (level, route, schedules, corridorPx) {
     var w = time + 1, wEnd = Math.min(time + MAX_WAIT, MAX_TICKS);
     while (w <= wEnd) {
       checks++;
-      if (SP.plannerExposureAt(level, schedules, w, upos, true, false) === 'body') break;
+      var waitExp = SP.plannerExposureAt(level, schedules, w, upos, true, !!strict);
+      if (strict ? waitExp !== 'none' : waitExp === 'body') break;
       w++;
     }
     var nbs = neighbours(u);
@@ -440,7 +509,8 @@ SP.plannerSolveRoute2D = function (level, route, schedules, corridorPx) {
             // (x blocked, y free) for a tick or two, so the diagonal
             // lerp there is 1-2 px inside the radius-15 zone.
             if ((u !== START || k > 3) && SP.circleHitsSolid(px, py, 15, level)) { ok = false; break; }
-            if (SP.plannerExposureAt(level, schedules, tk, pos, speed === 'crouch', false) === 'body') { ok = false; break; }
+            var travExp = SP.plannerExposureAt(level, schedules, tk, pos, speed === 'crouch', !!strict);
+            if (strict ? travExp !== 'none' : travExp === 'body') { ok = false; break; }
             if (speed === 'walk' && SP.plannerNoiseRisk(schedules, tk, pos)) { ok = false; break; }
             if (SP.dist(px, py, level.exit.x, level.exit.y) < 46) { exitTick = tk; break; }
           }
@@ -476,6 +546,10 @@ SP.plannerSolveRoute2D = function (level, route, schedules, corridorPx) {
         reached.slice(0, 10).map(function (r) { return '(' + r.x + ',' + r.y + ')@' + r.t; }).join(' '));
     }
   }
+  SP.PLANNER_LAST_2D = {
+    corridorPx: corridorPx, strict: !!strict, startTick: startTick, pops: pops, checks: checks,
+    goal: !!goalArr, elapsedMs: Date.now() - t0
+  };
   if (!goalArr) return null;
   var chain = [], cur = goalArr, curNode = GOAL;
   while (cur.parent !== -1) {
@@ -483,7 +557,7 @@ SP.plannerSolveRoute2D = function (level, route, schedules, corridorPx) {
     curNode = cur.parent;
     cur = arrivals[curNode][cur.parentArr];
   }
-  var posAt = [nodePos(START)], modes = ['crouch'], tick = 0;
+  var posAt = [nodePos(START)], modes = ['crouch'], tick = startTick;
   for (var e = 0; e < chain.length; e++) {
     var edge = chain[e];
     var fromPos = nodePos(edge.from), toPos = nodePos(edge.to);
@@ -502,5 +576,5 @@ SP.plannerSolveRoute2D = function (level, route, schedules, corridorPx) {
       modes.push(edge.speed);
     }
   }
-  return { posAt: posAt, modes: modes, ticks: tick };
+  return { posAt: posAt, modes: modes, ticks: tick - startTick, goalTick: tick, startTick: startTick };
 };

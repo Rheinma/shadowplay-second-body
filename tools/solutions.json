@@ -254,5 +254,474 @@
     "note": "Same recorded frames as act1-RISK plus one puppet plant (bit 64) at tick 430. With puppet: exit, grade GHOST, shadowSeen 0, fooled 1. Same frames without the puppet bit: exit, grade GHOST, shadowSeen 0, fooled 0. This proves a guard can be fooled during a recorded exit; it does not prove a sighting reduction or a puppet-only win.",
     "ticks": 859,
     "frames": "CGCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCGGGEEEEEEEEEEEEEEEEEEFFBBBBBBBBBFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFEFFFFFFFFFFFFFFFFFFFBBBBBBBBBBBRRVVVVVVVVVVVVVVVVVUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUVVVQZZZZYYQSWSWSWSSWSWSSWSWSSWSWSSWSWSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS[SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSWWUUUUUUUUUUUUUUUUUUWUWWUWWUWWUWWSSaSaaaaSaaaaSaaaaaYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSCEEEEEEEEEECIKKKKCGGGCGGGCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCGGGGEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+  },
+  "puppetProofSearch": {
+    "generated": "2026-12-17T15:18:46.014Z",
+    "bounds": {
+      "acts": [
+        3,
+        4
+      ],
+      "planner": "strict 2D (32px grid, crouch/walk/wait, body+shadow forbidden, expanded cones)",
+      "corridorsPx": [
+        100,
+        192
+      ],
+      "tickCap": 3600,
+      "plantCandidates": "recorded-replay prefix positions every 15 ticks before first sighting",
+      "maxPhase2ReplansPerRoute": 12,
+      "excludedToolsBothSides": [
+        "pebble",
+        "douse",
+        "sprint"
+      ]
+    },
+    "routes": {
+      "act3-TIMING": {
+        "act": 3,
+        "route": "TIMING",
+        "noPuppet": {
+          "searches": [
+            {
+              "corridorPx": 100,
+              "planTicks": 608,
+              "pops": 242,
+              "checks": 521140,
+              "executed": {
+                "outcome": "exit",
+                "grade": "GHOST",
+                "shadowSeen": 0,
+                "bodySeen": 0,
+                "fooled": 0,
+                "ticks": 608,
+                "maxLag": 3.4
+              }
+            }
+          ],
+          "bestGrade": "GHOST",
+          "recordedBest": {
+            "grade": "SHADOW",
+            "shadowSeen": 1,
+            "bodySeen": 0,
+            "ticks": 598,
+            "method": "planner-2d-100"
+          },
+          "ghostReplay": {
+            "corridorPx": 100,
+            "outcome": "exit",
+            "grade": "GHOST",
+            "shadowSeen": 0,
+            "bodySeen": 0,
+            "fooled": 0,
+            "ticks": 608,
+            "maxLag": 3.4,
+            "frames": "UUWUWUWUWUWUWUUWUWUWUWUWWWWWWWWWUWWWWWWWWWWWWWWWWWWWWWWSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSUSWWWWWWWWWWWWWWWWWWWWUSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWUSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWUSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWUSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWUSWWWWWWWWWWWSSSSSSSSSSSSSSSSSSSSSWWWWWWWWWWWWUWWWWWWWSWWWWWWWWWWWWWWWWWWWWWWWWWWWUWWWWWWWSWWWWWWWWWWWWWWWWWWWWWWWWWWWUWWWWWWWWSWWWWWWWWWWWWWWWWWWWWWWWWWWSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSQSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+          }
+        },
+        "puppet": null
+      },
+      "act3-SHADOW": {
+        "act": 3,
+        "route": "SHADOW",
+        "noPuppet": {
+          "searches": [
+            {
+              "corridorPx": 100,
+              "planTicks": 837,
+              "pops": 205,
+              "checks": 416861,
+              "executed": {
+                "outcome": "exit",
+                "grade": "GHOST",
+                "shadowSeen": 0,
+                "bodySeen": 0,
+                "fooled": 0,
+                "ticks": 836,
+                "maxLag": 3.7
+              }
+            }
+          ],
+          "bestGrade": "GHOST",
+          "recordedBest": {
+            "grade": "SHADOW",
+            "shadowSeen": 1,
+            "bodySeen": 0,
+            "ticks": 698,
+            "method": "planner-2d-100"
+          },
+          "ghostReplay": {
+            "corridorPx": 100,
+            "outcome": "exit",
+            "grade": "GHOST",
+            "shadowSeen": 0,
+            "bodySeen": 0,
+            "fooled": 0,
+            "ticks": 836,
+            "maxLag": 3.7,
+            "frames": "SaaSaaSaaSaaSaaSaaSaaSaaaSaaSaaSaaSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSQSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSUUUUUUUUUUUUUUQUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUSWWWWWWWWUWWWWWWWWWWWWWWWWWWWWWWWSWWWWWWWWWWWUWWWWWWWWWWWWWWUUUUUUUUUUUUUUUUUUUUUQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQSWWWWWWWWWWWWWWWWWWWWUWWWWWWWWQQQQQUUUUUUUUUUUUUUUUUUUUUQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQSSSSSSSSSSSSSSSSSSSSSUUUUUUUUUUUUUUUUUUUUUQQQSWWWWWWWWWWWWWWWUSWWWWWWWWWWWWSSSSSSSSSSSSSSSSSSSSSS"
+          }
+        },
+        "puppet": null
+      },
+      "act3-RISK": {
+        "act": 3,
+        "route": "RISK",
+        "noPuppet": {
+          "searches": [
+            {
+              "corridorPx": 100,
+              "planTicks": null,
+              "pops": 243,
+              "checks": 627323,
+              "executed": null
+            },
+            {
+              "corridorPx": 192,
+              "planTicks": 608,
+              "pops": 519,
+              "checks": 1665630,
+              "executed": {
+                "outcome": "exit",
+                "grade": "GHOST",
+                "shadowSeen": 0,
+                "bodySeen": 0,
+                "fooled": 0,
+                "ticks": 607,
+                "maxLag": 3.4
+              }
+            }
+          ],
+          "bestGrade": "GHOST",
+          "recordedBest": {
+            "grade": "SHADOW",
+            "shadowSeen": 1,
+            "bodySeen": 0,
+            "ticks": 598,
+            "method": "planner-2d-192"
+          },
+          "ghostReplay": {
+            "corridorPx": 192,
+            "outcome": "exit",
+            "grade": "GHOST",
+            "shadowSeen": 0,
+            "bodySeen": 0,
+            "fooled": 0,
+            "ticks": 607,
+            "maxLag": 3.4,
+            "frames": "UUWUWUWUWUWUWUUWUWUWUWUWWWWWWWWWUWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWUWWWWSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWUWWWWSWWWWWWWWSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSQSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWUSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWUSWWWWWWWWWWWWWWWWWWWWWWSSSSSSSSSSSSSSSSSSSSSWUWWWWWWWWSWWWWWWWWWWWWWWWWWWWWWWWWWWUWWWWWWWWSWWWWWWWWWWWWWWWWWWWWWWWWWWUWWWWWWWWSWWWWWWWWWWWWWWWWWWWWWWWWWWWUWWWWWWWSWSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+          }
+        },
+        "puppet": null
+      },
+      "act4-TIMING": {
+        "act": 4,
+        "route": "TIMING",
+        "noPuppet": {
+          "searches": [
+            {
+              "corridorPx": 100,
+              "planTicks": null,
+              "pops": 9,
+              "checks": 2049,
+              "executed": null
+            },
+            {
+              "corridorPx": 192,
+              "planTicks": 1058,
+              "pops": 361,
+              "checks": 528942,
+              "executed": {
+                "outcome": "exit",
+                "grade": "GHOST",
+                "shadowSeen": 0,
+                "bodySeen": 0,
+                "fooled": 0,
+                "ticks": 1058,
+                "maxLag": 3.9
+              }
+            }
+          ],
+          "bestGrade": "GHOST",
+          "recordedBest": {
+            "grade": "SHADOW",
+            "shadowSeen": 2,
+            "bodySeen": 0,
+            "ticks": 1004,
+            "method": "planner-2d-192"
+          },
+          "ghostReplay": {
+            "corridorPx": 192,
+            "outcome": "exit",
+            "grade": "GHOST",
+            "shadowSeen": 0,
+            "bodySeen": 0,
+            "fooled": 0,
+            "ticks": 1058,
+            "maxLag": 3.9,
+            "frames": "CCCCCCCGCCCCCCCCCCCCCCCCCCCCCCCCCCCCACCCCCCCCCCSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSQSSSSSSQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQSYaaaaaaaaaaaaSYaaaaaaaaaaaaaaSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSUWWWWWWWWWWWWWWWWWWWWWWSUWWWWSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSUUUUUUUUUUUUUUUUUUUUUSSSSSSSSSSSSSSSSSSSSSWWWWWWWWWWWWWWWWWWUSWWWWWWWWWWSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUURUVVVVVVVVVVVVVVVVVVVVVVVVVRUVUWWWWWWWSUWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWSUWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWSUWWWWWWWWSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSWWWWWWWWWWWW"
+          }
+        },
+        "puppet": null
+      },
+      "act4-SHADOW": {
+        "act": 4,
+        "route": "SHADOW",
+        "noPuppet": {
+          "searches": [
+            {
+              "corridorPx": 100,
+              "planTicks": null,
+              "pops": 8,
+              "checks": 2009,
+              "executed": null
+            },
+            {
+              "corridorPx": 192,
+              "planTicks": 1016,
+              "pops": 356,
+              "checks": 516625,
+              "executed": {
+                "outcome": "exit",
+                "grade": "GHOST",
+                "shadowSeen": 0,
+                "bodySeen": 0,
+                "fooled": 0,
+                "ticks": 1017,
+                "maxLag": 3.9
+              }
+            }
+          ],
+          "bestGrade": "GHOST",
+          "recordedBest": {
+            "grade": "SHADOW",
+            "shadowSeen": 5,
+            "bodySeen": 0,
+            "ticks": 986,
+            "method": "planner-2d-192"
+          },
+          "ghostReplay": {
+            "corridorPx": 192,
+            "outcome": "exit",
+            "grade": "GHOST",
+            "shadowSeen": 0,
+            "bodySeen": 0,
+            "fooled": 0,
+            "ticks": 1017,
+            "maxLag": 3.9,
+            "frames": "CCCCCCCGCCCCCCCCCCCCCCCCCCCCCCCCCCCCACCCCCCCCCCSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSQSSSSSSQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQSYaaaaaaaaaaaaSYaaaaaaaaaaaaaaSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSQWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWUSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWUSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWUSWWWWWWWWUUUUUUUUUUUUUUUUUUUUUWWWWWWWWWWWWWWWWWWWWWWWWWWUSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUQUUUUUUUUUSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSUWWWWWWWWWWWW"
+          }
+        },
+        "puppet": null
+      },
+      "act4-RISK": {
+        "act": 4,
+        "route": "RISK",
+        "noPuppet": {
+          "searches": [
+            {
+              "corridorPx": 100,
+              "planTicks": null,
+              "pops": 8,
+              "checks": 2009,
+              "executed": null
+            },
+            {
+              "corridorPx": 192,
+              "planTicks": null,
+              "pops": 81,
+              "checks": 114876,
+              "executed": null
+            }
+          ],
+          "bestGrade": "SHADOW",
+          "recordedBest": {
+            "grade": "SHADOW",
+            "shadowSeen": 2,
+            "bodySeen": 0,
+            "ticks": 1069,
+            "method": "planner-2d-192"
+          },
+          "ghostReplay": null
+        },
+        "puppet": {
+          "candidatePlantPoints": 31,
+          "foolingCandidates": 30,
+          "firstSightingTickRecorded": 489,
+          "attempts": [
+            {
+              "plantTick": 225,
+              "plantPos": {
+                "x": 538.1,
+                "y": 408.1
+              },
+              "firstFooledTick": 381,
+              "firstFooledGuard": "patrol#0",
+              "investigated": true,
+              "planTicks": null,
+              "pops": 20,
+              "checks": 36015,
+              "executed": null
+            },
+            {
+              "plantTick": 210,
+              "plantPos": {
+                "x": 520,
+                "y": 420
+              },
+              "firstFooledTick": 483,
+              "firstFooledGuard": "patrol#0",
+              "investigated": true,
+              "planTicks": null,
+              "pops": 25,
+              "checks": 47312,
+              "executed": null
+            },
+            {
+              "plantTick": 195,
+              "plantPos": {
+                "x": 503.8,
+                "y": 436.3
+              },
+              "firstFooledTick": 500,
+              "firstFooledGuard": "patrol#0",
+              "investigated": true,
+              "planTicks": null,
+              "pops": 33,
+              "checks": 51750,
+              "executed": null
+            },
+            {
+              "plantTick": 180,
+              "plantPos": {
+                "x": 483.2,
+                "y": 440
+              },
+              "firstFooledTick": 501,
+              "firstFooledGuard": "patrol#0",
+              "investigated": true,
+              "planTicks": null,
+              "pops": 45,
+              "checks": 52822,
+              "executed": null
+            },
+            {
+              "plantTick": 165,
+              "plantPos": {
+                "x": 467.9,
+                "y": 447.7
+              },
+              "firstFooledTick": 503,
+              "firstFooledGuard": "patrol#0",
+              "investigated": true,
+              "planTicks": null,
+              "pops": 53,
+              "checks": 64963,
+              "executed": null
+            },
+            {
+              "plantTick": 150,
+              "plantPos": {
+                "x": 467.9,
+                "y": 470.7
+              },
+              "firstFooledTick": 505,
+              "firstFooledGuard": "patrol#0",
+              "investigated": true,
+              "planTicks": null,
+              "pops": 59,
+              "checks": 71515,
+              "executed": null
+            },
+            {
+              "plantTick": 135,
+              "plantPos": {
+                "x": 467.9,
+                "y": 493.7
+              },
+              "firstFooledTick": 507,
+              "firstFooledGuard": "patrol#0",
+              "investigated": true,
+              "planTicks": null,
+              "pops": 62,
+              "checks": 76509,
+              "executed": null
+            },
+            {
+              "plantTick": 120,
+              "plantPos": {
+                "x": 467.9,
+                "y": 516.7
+              },
+              "firstFooledTick": 508,
+              "firstFooledGuard": "patrol#0",
+              "investigated": true,
+              "planTicks": null,
+              "pops": 63,
+              "checks": 81206,
+              "executed": null
+            },
+            {
+              "plantTick": 105,
+              "plantPos": {
+                "x": 467.9,
+                "y": 539.7
+              },
+              "firstFooledTick": 508,
+              "firstFooledGuard": "patrol#0",
+              "investigated": true,
+              "planTicks": null,
+              "pops": 63,
+              "checks": 89395,
+              "executed": null
+            },
+            {
+              "plantTick": 90,
+              "plantPos": {
+                "x": 467.9,
+                "y": 562.7
+              },
+              "firstFooledTick": 520,
+              "firstFooledGuard": "patrol#0",
+              "investigated": true,
+              "planTicks": null,
+              "pops": 64,
+              "checks": 91816,
+              "executed": null
+            },
+            {
+              "plantTick": 75,
+              "plantPos": {
+                "x": 445.2,
+                "y": 588.5
+              },
+              "firstFooledTick": 578,
+              "firstFooledGuard": "patrol#0",
+              "investigated": true,
+              "planTicks": null,
+              "pops": 64,
+              "checks": 97604,
+              "executed": null
+            },
+            {
+              "plantTick": 480,
+              "plantPos": {
+                "x": 596.4,
+                "y": 408.1
+              },
+              "firstFooledTick": 481,
+              "firstFooledGuard": "patrol#0",
+              "investigated": false,
+              "planTicks": null,
+              "pops": 1,
+              "checks": 280,
+              "executed": null
+            }
+          ],
+          "win": null,
+          "controlNoPlant": null
+        }
+      }
+    },
+    "necessityFound": false
   }
 }

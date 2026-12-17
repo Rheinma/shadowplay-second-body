@@ -24,7 +24,7 @@
 //    body exposure but allows shadow exposure; the replay then decides
 //    whether the shadow exposure cascaded into a sighting or a catch.
 //    The planner is conservative on purpose: body cones are expanded
-//    by 0.15 rad / 30 px and shadow cones by 0.05 rad, so a few px of
+//    by 0.06 rad / 4 px and shadow cones by 0.05 rad / 12 px, so a few px of
 //    execution wobble at corners cannot turn a planned-clean tick
 //    into a real exposure.
 //    The 1D tube cannot leave the fine path, so it cannot detour around
@@ -329,17 +329,19 @@ for (let a = 0; a < 4; a++) {
   // Full run replaces solutions.json; a partial run (--act/--route)
   // merges its routes into the existing file, preserving the rest.
   const solPath = join(here, 'solutions.json');
-  let merged = results, puppetDemo = null;
+  let merged = results, puppetDemo = null, puppetProofSearch = null;
   if (existsSync(solPath)) {
     const prev = JSON.parse(readFileSync(solPath, 'utf8'));
     puppetDemo = prev.puppetDemo || null;
+    puppetProofSearch = prev.puppetProofSearch || null;
     if (onlyAct !== null || onlyRoute !== null) merged = { ...prev.results, ...results };
   }
   writeFileSync(solPath, JSON.stringify({
     generated: new Date().toISOString(),
     note: 'Recorded solver input frames, one char per 1/60s tick (bits left=1 right=2 up=4 down=8 crouch=16 sprint=32 puppet=64). Replay with tools/validate.mjs.',
     results: merged,
-    ...(puppetDemo ? { puppetDemo } : {})
+    ...(puppetDemo ? { puppetDemo } : {}),
+    ...(puppetProofSearch ? { puppetProofSearch } : {})
   }, null, 2) + '\n');
   console.log('wrote tools/solutions.json');
 }

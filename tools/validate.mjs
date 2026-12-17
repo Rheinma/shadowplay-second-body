@@ -311,6 +311,55 @@ if (!existsSync(solPath)) {
       without.G.stats.fooled === 0 && without.G.stats.shadowSeen === withP.G.stats.shadowSeen,
       `without: ${without.outcome} grade=${without.grade} shadowSeen=${without.G.stats.shadowSeen} fooled=${without.G.stats.fooled}`);
   }
+  // Puppet-necessity bounded search (tools/puppet-proof.mjs): replay
+  // its recorded frames. A no-puppet GHOST replay must reproduce
+  // GHOST with no plant bit anywhere; a puppet win must reproduce
+  // GHOST + fooled, and the necessity flag may only be set when a
+  // puppet win exists on a route with no no-puppet GHOST replay.
+  const proof = sol.puppetProofSearch;
+  check('puppet-proof search report exists (run node tools/puppet-proof.mjs)',
+    !!proof && !!proof.routes && typeof proof.necessityFound === 'boolean');
+  if (proof) {
+    const replay = (act, frames) => {
+      const G = newGame(simSP, act - 1);
+      let outcome = 'timeout';
+      for (const input of frames) {
+        const res = step(simSP, G, input);
+        if (res !== 'play') { outcome = res; break; }
+      }
+      return { outcome, G, grade: gradeOf(G) };
+    };
+    for (const [key, entry] of Object.entries(proof.routes)) {
+      const ghost = entry.noPuppet && entry.noPuppet.ghostReplay;
+      if (ghost) {
+        const frames = decodeFrames(ghost.frames);
+        const run = replay(entry.act, frames);
+        check(`puppet-proof ${key}: no-puppet strict replay is GHOST`,
+          run.outcome === 'exit' && run.grade === 'GHOST' &&
+          run.G.stats.fooled === 0 && !frames.some(f => f.puppet) &&
+          frames.length === ghost.ticks,
+          `${run.outcome} grade=${run.grade} shadowSeen=${run.G.stats.shadowSeen} bodySeen=${run.G.stats.bodySeen} ticks=${frames.length}`);
+      }
+      const win = entry.puppet && entry.puppet.win;
+      if (win) {
+        const frames = decodeFrames(win.frames);
+        const run = replay(entry.act, frames);
+        const plants = frames.filter(f => f.puppet).length;
+        check(`puppet-proof ${key}: puppet replay is GHOST and fools a guard`,
+          run.outcome === 'exit' && run.grade === 'GHOST' &&
+          run.G.stats.fooled >= 1 && plants === 1 && frames.length === win.ticks,
+          `${run.outcome} grade=${run.grade} fooled=${run.G.stats.fooled} plants=${plants} ticks=${frames.length}`);
+      }
+    }
+    const qualifying = Object.values(proof.routes).some(e =>
+      !(e.noPuppet && e.noPuppet.ghostReplay) && e.puppet && e.puppet.win &&
+      e.puppet.controlNoPlant &&
+      (!e.puppet.controlNoPlant.executed ||
+        e.puppet.controlNoPlant.executed.grade !== 'GHOST'));
+    check('puppet-proof necessity flag matches recorded replays',
+      proof.necessityFound === qualifying,
+      `necessityFound=${proof.necessityFound}`);
+  }
 }
 
 // ---- Puppet decoy behaviour (Q) ----
