@@ -65,9 +65,10 @@ SP.castGuardVisionConeClippedByWalls = function (guard, level) {
   return pts;
 };
 
-// Decoy exposure: a puppet's shadow inside the cone. Only patrol and
-// lamp-bearer guards take the bait (a sweeper never walks, an alert
-// guard already has the real thief); the paper body itself triggers
+// Decoy exposure: a puppet's shadow inside the cone. Patrol and
+// lamp-bearer guards walk to the bait; a sweeper never walks but
+// turns its cone toward the decoy shadow, opening the arc it was
+// guarding. An alert guard already has the real thief. The paper body itself triggers
 // nothing. Callers evaluate this only when real exposure is 'none', so
 // the real body/shadow always wins. The stimulus is the visible sample
 // point itself, clamped to reachable floor: the geometric tip can sit
@@ -75,7 +76,7 @@ SP.castGuardVisionConeClippedByWalls = function (guard, level) {
 // against a wall until the investigate timer expires.
 SP.decoyExposure = function (guard, puppets, shadows, level) {
   var none = { kind: 'none', x: guard.x, y: guard.y, distance: 0, visibility: 0 };
-  if (guard.kind === 'sweeper' || guard.state === 'alert') return none;
+  if (guard.state === 'alert') return none;
   for (var i = 0; i < puppets.length; i++) {
     var shadow = shadows[i];
     if (!shadow || shadow.dark) continue;

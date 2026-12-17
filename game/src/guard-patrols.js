@@ -145,9 +145,18 @@ SP.updateGuardPatrols = function (guard, thief, exposure, dt, level, events) {
     }
     case 'suspicious': {
       if (guard.kind === 'sweeper') {
-        guard.sweepT += dt;
-        guard.facing = guard.baseFacing +
-          guard.sweepAmp * Math.sin(2 * Math.PI * guard.sweepT / guard.sweepPeriod);
+        // A decoy shadow turns the sweeper: it stares at the bait
+        // (sweep paused) instead of walking to it, so the arc it was
+        // guarding opens while the puppet lives. Real exposure still
+        // wins because decoy is only evaluated when real is none.
+        if (guard.stimulus && guard.cause === 'decoy') {
+          guard.facing = SP.turnToward(guard.facing,
+            Math.atan2(guard.stimulus.y - guard.y, guard.stimulus.x - guard.x), dt * 2.2);
+        } else {
+          guard.sweepT += dt;
+          guard.facing = guard.baseFacing +
+            guard.sweepAmp * Math.sin(2 * Math.PI * guard.sweepT / guard.sweepPeriod);
+        }
         if (guard.meter < 0.1) guard.state = 'patrol';
         break;
       }

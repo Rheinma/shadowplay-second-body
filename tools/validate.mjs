@@ -437,14 +437,19 @@ function puppetStaging() {
   check('puppet: decoy meter caps at 0.82, never alert',
     Math.abs(guard.meter - 0.82) < 1e-9 && guard.state !== 'alert',
     `meter=${guard.meter.toFixed(2)} state=${guard.state}`);
-  // 5. Alert guard and sweeper ignore decoys.
+  // 5. Alert guard ignores decoys; a sweeper turns toward the decoy
+  // shadow instead of walking (critique round 2, Option A mechanic).
   guard.state = 'alert';
   const alertExp = simSP.decoyExposure(guard, G.puppets, [G.puppets[0].shadow], G.level);
   const G4 = newGame(simSP, 3);
   const sweeper = G4.guards.find(g => g.kind === 'sweeper');
-  const sweepExp = simSP.decoyExposure(sweeper, G.puppets, [G.puppets[0].shadow], G4.level);
-  check('puppet: alert guard and sweeper ignore decoys',
-    alertExp.kind === 'none' && sweepExp.kind === 'none');
+  sweeper.facing = 0;
+  G4.puppets = [{ x: 840, y: 300, facing: 0.6, age: 0, shadow: null, fooledGuards: {} }];
+  simRefresh(simSP, G4);
+  const sweepExp = simSP.decoyExposure(sweeper, G4.puppets, [G4.puppets[0].shadow], G4.level);
+  check('puppet: alert guard ignores decoy, sweeper takes the bait',
+    alertExp.kind === 'none' && sweepExp.kind === 'decoy',
+    `alert=${alertExp.kind} sweeper=${sweepExp.kind}`);
 }
 {
   // 5b. Real exposure wins over decoy in the full step.
