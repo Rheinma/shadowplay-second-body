@@ -1,4 +1,4 @@
-// Deterministic screenshot states (?shot=cover|relight|routes|alert).
+// Deterministic screenshot states (?shot=cover|puppet|routes|debrief).
 // Each is a reachable moment of real play, frozen: same level geometry,
 // same guards, lamps and HUD — only the instant is chosen.
 'use strict';
@@ -27,6 +27,7 @@ SP.applyShotState = function (G, name) {
     guard.facing = Math.atan2(585 - 470, 732 - 900);
     guard.meter = 0.68; guard.cause = 'shadow'; guard.state = 'suspicious';
     guard.stimulus = { x: 732, y: 585 }; guard.glyph = '?';
+    G.masksTaken = [true, false, false]; // south mask taken: clear of the SHADOW plate
     G.actTime = 47;
     G.shotBanner = 'YOUR SHADOW IS A SECOND BODY';
     G.shotCaption = '? = SHADOW SEEN  ·  ! = BODY SEEN  ·  HIDE THE BODY, MIND THE SHADOW';
@@ -37,41 +38,35 @@ SP.applyShotState = function (G, name) {
       { bx: 475, by: 592, tx: 732, ty: 585, text: 'SHADOW IN CONE = ?', size: 24, fg: '#ffffff' }
       // YOU is drawn by drawThief itself (ring + label), not duplicated here.
     ];
-  } else if (name === 'relight') {
-    // Act II: doused lamp smoking, guard relighting, lamp-bearer approaching,
-    // pebble noise ring pulling eyes the other way.
+  } else if (name === 'puppet' || name === 'relight') {
+    // Act II: paper puppet planted in the left lamp pool; its decoy
+    // shadow falls south-east into the lamp-bearer's cone and earns a ?
+    // while the real thief waits dark at spawn. Verified with the real
+    // functions: puppet (560,340) lit by lamp (400,222), decoy tip
+    // ~(786,507), guard (900,428) decoy exposure, real exposure none.
     SP.startAct(G, 1);
     G.time = 9.6;
     G.lamps[0].x = 400; G.lamps[0].y = 222;
-    G.lamps[0].lit = false; G.lamps[0].smoke = 1; G.lamps[0].dousedFor = 1.2;
     G.lamps[1].x = 920; G.lamps[1].y = 588;
-    // Standing (not crouched) in the right lamp pool: the lamp throws a
-    // long shadow north-west straight into the lamp-bearer's cone.
-    G.thief.x = 820; G.thief.y = 520; G.thief.facing = -2.5; G.thief.crouching = false;
+    G.thief.x = 300; G.thief.y = 598; G.thief.facing = -0.5; G.thief.crouching = true;
+    G.puppets = [{ x: 560, y: 340, facing: 0.6, age: 3, shadow: null, fooledGuards: { 1: true } }];
+    G.puppetsLeft = 1;
+    G.stats.fooled = 1;
     var g0 = G.guards[0];
-    g0.x = 366; g0.y = 296; g0.facing = Math.atan2(222 - 296, 400 - 366);
-    g0.state = 'relight'; g0.relightLamp = G.lamps[0]; g0.relightFor = 1.5;
-    g0.meter = 0.36; g0.cause = 'noise'; g0.glyph = '?';
-    G.lamps[0].relightBy = g0;
+    g0.x = 400; g0.y = 246; g0.facing = 0; g0.meter = 0; g0.cause = 'shadow';
     var g1 = G.guards[1];
-    g1.x = 952; g1.y = 428; g1.facing = Math.PI; g1.meter = 0; g1.cause = 'shadow';
-    g1.cautionFor = 9; // wary patrol after a failed search (CAUTION label + HUD)
-    G.pebbles = [{ x0: 820, y0: 520, x: 700, y: 452, t: 1, landed: true, ringFor: 0.45 }];
-    G.masksTaken = [true, false, false];
-    G.thief.pebbles = 4;
+    g1.x = 900; g1.y = 428;
+    g1.facing = Math.atan2(507 - 428, 786 - 900);
+    g1.meter = 0.58; g1.cause = 'decoy'; g1.state = 'investigate';
+    g1.stimulus = { x: 786, y: 507 }; g1.glyph = '?';
+    G.masksTaken = [false, false, false];
     G.actTime = 83;
-    G.shotBanner = 'DOUSE THE LAMP — IT COMES BACK LIT';
-    G.shotCaption = 'SMOKE MEANS DOUSED  ·  ? = GUARD IS CURIOUS  ·  NOISE NEVER ALERTS ALONE';
+    G.shotBanner = 'A SHADOW WITH NOBODY IN IT';
+    G.shotCaption = 'Q PLANTS A PUPPET  ·  GUARDS WATCH SHADOWS, NOT PEOPLE';
     G.shotCallouts = [
-      // Leader targets the smoke curl (408,190), not the lamp body and
-      // not the guard's ? disc (x332-400, y168-236): the horizontal leader
-      // at y190 starts at x408, just clear of the disc's right edge.
-      // NOTE: plate baseline must stay >=184 — the stage clip starts at
-      // y150, so a higher plate's text is cut off (tried by=148: invisible).
-      { bx: 560, by: 190, tx: 408, ty: 190, text: 'DOUSED LAMP', size: 28, fg: '#ffd98a' },
-      { bx: 700, by: 380, tx: 700, ty: 452, text: 'PEBBLE NOISE', size: 28, fg: '#ffffff' }
-      // CAUTION is already on the guard (plate) and in the HUD strip;
-      // a third callout overlapped the guard's own label.
+      { bx: 560, by: 248, tx: 560, ty: 292, text: 'PUPPET (Q)', size: 28, fg: '#ffb35c' },
+      { bx: 690, by: 592, tx: 786, ty: 507, text: 'DECOY SHADOW = ?', size: 28, fg: '#ffb35c' },
+      { bx: 880, by: 285, tx: 900, ty: 360, text: 'GUARD TAKES THE BAIT', size: 26, fg: '#ffffff' }
     ];
   } else if (name === 'routes') {
     // Act II stage plan: three dashed routes over the live level.
@@ -86,7 +81,7 @@ SP.applyShotState = function (G, name) {
     G.shotBanner = 'THREE ROUTES — ONE EXIT';
     G.shotCaption = 'STAGE PLAN  ·  TIMING WAITS  ·  SHADOW DUMPS  ·  RISK CUTS THROUGH';
     G.guards[0].x = 400; G.guards[0].y = 246; G.guards[0].facing = 0;
-    G.guards[1].x = 920; G.guards[1].y = 428; G.guards[1].facing = Math.PI;
+    G.guards[1].x = 1020; G.guards[1].y = 428; G.guards[1].facing = Math.PI;
     G.showRoutes = true;
     G.actTime = 64;
   } else if (name === 'debrief') {
@@ -108,7 +103,8 @@ SP.applyShotState = function (G, name) {
     // x847), the crates, and the thief's shadow spine (passes x~939 at
     // y580), so the shadow stays visible.
     G.guards[0].x = 820; G.guards[0].y = 580;
-    G.stats = { shadowSeen: 2, bodySeen: 0 };
+    G.guards[1].x = 830; G.guards[1].y = 320; // sweeper clear of the stats panel
+    G.stats = { shadowSeen: 2, bodySeen: 0, fooled: 2 };
     G.masksTaken = [true, true, false];
     G.actTime = 178;
     G.shotBanner = 'CURTAIN CALL — EVERY SHADOW COUNTS';

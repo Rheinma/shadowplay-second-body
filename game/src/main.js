@@ -12,11 +12,12 @@ var statusEl = document.getElementById('status');
 var G = {
   mode: 'menu', actIndex: 0, level: SP.LEVELS[0],
   thief: SP.makeThief(SP.LEVELS[0].start),
-  guards: [], lamps: [], sources: [], pebbles: [],
+  guards: [], lamps: [], sources: [], pebbles: [], puppets: [], puppetsLeft: 2,
+  puppetMsg: '', puppetMsgFor: 0,
   shadow: null, detection: { value: 0, cause: 'shadow', guard: null },
   masksTaken: [false, false, false], dousable: null,
   time: 0, actTime: 0, toastFor: 0, showRoutes: false, showAnnotations: false, frozen: false,
-  stats: { shadowSeen: 0, bodySeen: 0 }, seenFlags: {}
+  stats: { shadowSeen: 0, bodySeen: 0, fooled: 0 }, seenFlags: {}
 };
 
 SP.startAct = function (G, actIndex) {
@@ -26,11 +27,14 @@ SP.startAct = function (G, actIndex) {
   G.guards = G.level.guards.map(function (def, i) { return SP.makeGuard(def, i); });
   G.lamps = G.level.lamps.map(SP.makeLamp);
   G.pebbles = [];
+  G.puppets = [];
+  G.puppetsLeft = G.level.puppets != null ? G.level.puppets : SP.PUPPET_ALLOWANCE;
+  G.puppetMsg = ''; G.puppetMsgFor = 0;
   G.masksTaken = G.level.masks.map(function () { return false; });
   G.actTime = 0;
   G.toastFor = 7;
   G.showRoutes = false;
-  G.stats = { shadowSeen: 0, bodySeen: 0 };
+  G.stats = { shadowSeen: 0, bodySeen: 0, fooled: 0 };
   G.seenFlags = {};
   SP.updateMovingStageLamps(G.lamps, G.time, 0);
   SP.refreshDerived(G);
@@ -42,6 +46,7 @@ SP.refreshDerived = function (G) {
   G.thief.lit = SP.thiefIsLit(G.thief, G.sources, G.level);
   var source = SP.shadowLengthFromNearestLamp(G.thief, G.sources, G.level);
   G.shadow = SP.castShadowPolygon(G.thief, source);
+  G.puppets.forEach(function (puppet) { puppet.shadow = SP.puppetShadow(G, puppet); });
   G.detection = SP.shadowDetectionMeter(G.guards);
   G.dousable = SP.nearestDousableLamp(G.thief, G.lamps);
 };
@@ -51,6 +56,11 @@ var actions = {
     if (G.mode !== 'play' || !G.dousable) return;
     SP.douseLamp(G.dousable, G.guards);
     SP.soundDouse();
+    SP.refreshDerived(G);
+  },
+  puppet: function () {
+    if (G.mode !== 'play') return;
+    SP.plantPuppet(G);
     SP.refreshDerived(G);
   },
   throwAt: function (x, y) {
@@ -85,6 +95,7 @@ function update(dt) {
   if (G.mode !== 'play' || G.frozen) return;
   G.actTime += dt;
   if (G.toastFor > 0) G.toastFor -= dt;
+  if (G.puppetMsgFor > 0) G.puppetMsgFor -= dt;
   var events = [];
   SP.updateMovingStageLamps(G.lamps, G.time, dt);
   SP.updateThiefMovement(G.thief, input, dt, G.level, events);
@@ -101,6 +112,17 @@ function update(dt) {
   }
   G.guards.forEach(function (guard) {
     var exposure = SP.hasLineOfSightToThiefOrShadow(guard, G.thief, G.shadow, G.level);
+    var realKind = exposure.kind;
+    if (realKind === 'none') {
+      // Real exposure always wins; only then may a decoy shadow bait.
+      exposure = SP.decoyExposure(guard, G.puppets,
+        G.puppets.map(function (p) { return p.shadow; }), G.level);
+      if (exposure.kind === 'decoy' && exposure.puppet &&
+          !exposure.puppet.fooledGuards[guard.index]) {
+        exposure.puppet.fooledGuards[guard.index] = true;
+        G.stats.fooled++;
+      }
+    }
     var flagKey = guard.index + ':' + exposure.kind;
     if (exposure.kind === 'shadow' && !G.seenFlags[flagKey]) {
       G.stats.shadowSeen++; G.seenFlags[flagKey] = true;
@@ -108,13 +130,14 @@ function update(dt) {
     if ((exposure.kind === 'body-lit' || exposure.kind === 'body-dark') && !G.seenFlags[flagKey]) {
       G.stats.bodySeen++; G.seenFlags[flagKey] = true;
     }
-    if (exposure.kind === 'none') {
+    if (realKind === 'none') {
       delete G.seenFlags[guard.index + ':shadow'];
       delete G.seenFlags[guard.index + ':body-lit'];
       delete G.seenFlags[guard.index + ':body-dark'];
     }
     SP.updateGuardPatrols(guard, G.thief, exposure, dt, G.level, events);
   });
+  SP.updatePuppets(G, dt, events);
   SP.updatePebbles(G.pebbles, dt, G.guards, G.level, events);
   SP.refreshDerived(G);
   events.forEach(function (e) {
@@ -183,6 +206,7 @@ window.gameState = function () {
   return JSON.stringify({
     mode: G.mode, act: G.actIndex, thief: { x: G.thief.x, y: G.thief.y, lit: G.thief.lit },
     shadowLength: Math.round(G.shadow.length), detection: G.detection.value,
+    puppets: G.puppets.length, puppetsLeft: G.puppetsLeft, fooled: G.stats.fooled,
     guards: G.guards.map(function (g) { return { state: g.state, meter: g.meter }; })
   });
 };

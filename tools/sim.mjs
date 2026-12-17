@@ -33,6 +33,7 @@ export function refreshDerived(SP, G) {
   G.thief.lit = SP.thiefIsLit(G.thief, G.sources, G.level);
   const source = SP.shadowLengthFromNearestLamp(G.thief, G.sources, G.level);
   G.shadow = SP.castShadowPolygon(G.thief, source);
+  G.puppets.forEach((puppet) => { puppet.shadow = SP.puppetShadow(G, puppet); });
   G.detection = SP.shadowDetectionMeter(G.guards);
   G.dousable = SP.nearestDousableLamp(G.thief, G.lamps);
 }
@@ -41,11 +42,13 @@ export function newGame(SP, actIndex) {
   const G = {
     mode: 'play', actIndex, level: SP.LEVELS[actIndex],
     thief: SP.makeThief(SP.LEVELS[actIndex].start),
-    guards: [], lamps: [], sources: [], pebbles: [],
+    guards: [], lamps: [], sources: [], pebbles: [], puppets: [],
+    puppetsLeft: SP.LEVELS[actIndex].puppets ?? SP.PUPPET_ALLOWANCE,
+    puppetMsg: '', puppetMsgFor: 0,
     shadow: null, detection: { value: 0, cause: 'shadow', guard: null },
     masksTaken: [false, false, false], dousable: null,
     time: 0, actTime: 0, toastFor: 0, showRoutes: false, showAnnotations: false, frozen: false,
-    stats: { shadowSeen: 0, bodySeen: 0 }, seenFlags: {}
+    stats: { shadowSeen: 0, bodySeen: 0, fooled: 0 }, seenFlags: {}
   };
   G.guards = G.level.guards.map((def, i) => SP.makeGuard(def, i));
   G.lamps = G.level.lamps.map(SP.makeLamp);
@@ -60,6 +63,8 @@ export function step(SP, G, input) {
   G.actTime += DT;
   const events = [];
   SP.updateMovingStageLamps(G.lamps, G.time, DT);
+  if (input.puppet) SP.plantPuppet(G);
+  if (G.puppetMsgFor > 0) G.puppetMsgFor -= DT;
   SP.updateThiefMovement(G.thief, input, DT, G.level, events);
   refreshDerived(SP, G);
   const noise = SP.thiefNoiseRadius(G.thief);
@@ -71,17 +76,26 @@ export function step(SP, G, input) {
     });
   }
   G.guards.forEach((guard) => {
-    const exposure = SP.hasLineOfSightToThiefOrShadow(guard, G.thief, G.shadow, G.level);
+    let exposure = SP.hasLineOfSightToThiefOrShadow(guard, G.thief, G.shadow, G.level);
+    const realKind = exposure.kind;
+    if (realKind === 'none') {
+      exposure = SP.decoyExposure(guard, G.puppets, G.puppets.map((p) => p.shadow), G.level);
+      if (exposure.kind === 'decoy' && exposure.puppet && !exposure.puppet.fooledGuards[guard.index]) {
+        exposure.puppet.fooledGuards[guard.index] = true;
+        G.stats.fooled++;
+      }
+    }
     const flagKey = guard.index + ':' + exposure.kind;
     if (exposure.kind === 'shadow' && !G.seenFlags[flagKey]) { G.stats.shadowSeen++; G.seenFlags[flagKey] = true; }
     if ((exposure.kind === 'body-lit' || exposure.kind === 'body-dark') && !G.seenFlags[flagKey]) { G.stats.bodySeen++; G.seenFlags[flagKey] = true; }
-    if (exposure.kind === 'none') {
+    if (realKind === 'none') {
       delete G.seenFlags[guard.index + ':shadow'];
       delete G.seenFlags[guard.index + ':body-lit'];
       delete G.seenFlags[guard.index + ':body-dark'];
     }
     SP.updateGuardPatrols(guard, G.thief, exposure, DT, G.level, events);
   });
+  SP.updatePuppets(G, DT, events);
   SP.updatePebbles(G.pebbles, DT, G.guards, G.level, events);
   refreshDerived(SP, G);
   G.level.masks.forEach((mask, i) => {
@@ -111,13 +125,14 @@ export function probeExposure(SP, G) {
 }
 
 // Frame codec: one character per tick, bits left=1 right=2 up=4 down=8
-// crouch=16 sprint=32. The solver always crouches and never sprints,
+// crouch=16 sprint=32 puppet=64. The solver always crouches and never sprints,
 // so frames are mostly 'Q' (right+crouch) and friends.
-export const FRAME_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+export const FRAME_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_' +
+  '!#$%&()*+,.:;<=>?@[]^`{|}~' + '§¶©®°±×÷øå'; // index >= 64 carries the puppet bit
 export function encodeFrames(frames) {
   return frames.map((f) => FRAME_ALPHABET[
     (f.left ? 1 : 0) | (f.right ? 2 : 0) | (f.up ? 4 : 0) | (f.down ? 8 : 0) |
-    (f.crouch ? 16 : 0) | (f.sprint ? 32 : 0)]).join('');
+    (f.crouch ? 16 : 0) | (f.sprint ? 32 : 0) | (f.puppet ? 64 : 0)]).join('');
 }
 export function decodeFrames(str) {
   return [...str].map((ch) => {
@@ -125,7 +140,7 @@ export function decodeFrames(str) {
     if (v < 0) throw new Error('bad frame char ' + JSON.stringify(ch));
     return {
       left: !!(v & 1), right: !!(v & 2), up: !!(v & 4), down: !!(v & 8),
-      crouch: !!(v & 16), sprint: !!(v & 32)
+      crouch: !!(v & 16), sprint: !!(v & 32), puppet: !!(v & 64)
     };
   });
 }

@@ -102,9 +102,11 @@ SP.updateGuardPatrols = function (guard, thief, exposure, dt, level, events) {
   var gainDt = exposure.kind !== 'none' && guard.cautionFor > 0 ? dt * 1.5 : dt;
   SP.gradualDetectionFromShadowExposure(guard, exposure, gainDt);
   if (exposure.kind !== 'none') {
-    guard.cause = exposure.kind === 'shadow' ? 'shadow' : 'body';
+    guard.cause = exposure.kind === 'shadow' ? 'shadow' :
+      exposure.kind === 'decoy' ? 'decoy' : 'body';
     guard.stimulus = { x: exposure.x, y: exposure.y };
-    guard.lastSeen = { x: thief.x, y: thief.y };
+    // A decoy must never leak the real position: lastSeen stays put.
+    if (exposure.kind !== 'decoy') guard.lastSeen = { x: thief.x, y: thief.y };
     if (wasMeter < 0.25 && guard.meter >= 0.25) events.push({ type: 'suspicious', guard: guard });
     if (exposure.kind === 'body-lit' && guard.meter > 0.82 && guard.state !== 'alert') {
       guard.state = 'alert'; guard.navPath = null;

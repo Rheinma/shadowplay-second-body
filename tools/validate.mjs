@@ -22,6 +22,15 @@ function check(name, ok, detail = '') {
   console.log((ok ? 'PASS' : 'FAIL') + ' ' + name + (detail ? ' — ' + detail : ''));
   if (!ok) failures++;
 }
+// Documentation checks are reported separately from behaviour tests:
+// string presence proves a claim is written down, never that it works.
+function docCheck(name, ok, detail = '') {
+  console.log((ok ? 'DOC PASS' : 'DOC FAIL') + ' ' + name + (detail ? ' — ' + detail : ''));
+  if (!ok) failures++;
+}
+const simSP = loadSimSP();
+import { refreshDerived as simRefresh } from './sim.mjs';
+console.log('-- behaviour --');
 
 // Every act: 3 routes, all reachable, risk spread real.
 SP.LEVELS.forEach((level, i) => {
@@ -125,7 +134,7 @@ const shotSrc = readFileSync(join(here, '..', 'game', 'src', 'shot-states.js'), 
 const hudSrc = readFileSync(join(here, '..', 'game', 'src', 'hud-detection.js'), 'utf8');
 const mainSrc = readFileSync(join(here, '..', 'main.ts'), 'utf8');
 check('plateRect geometry helper exists', typeof SP.plateRect === 'function');
-check('per-shot banner + caption band exist', renderSrc.includes('G.shotBanner') && renderSrc.includes('G.shotCaption'));
+docCheck('per-shot banner + caption band exist', renderSrc.includes('G.shotBanner') && renderSrc.includes('G.shotCaption'));
 const callouts = [...shotSrc.matchAll(/\{\s*bx:\s*(\d+),\s*by:\s*(\d+),\s*tx:\s*\d+,\s*ty:\s*\d+,\s*text:\s*'([^']+)',\s*size:\s*(\d+)/g)]
   .map(m => ({ bx: +m[1], by: +m[2], text: m[3], size: +m[4], rect: SP.plateRect(m[3], +m[4], +m[1], +m[2], 'center') }));
 const findCallout = t => callouts.find(c => c.text === t);
@@ -135,11 +144,20 @@ const exitBox = { x: 1118, y: 164, w: 68, h: 104 }; // exit door at (1152,216)
 check('cover SHADOW plate clear of guard body', shadowPlate && !overlaps(shadowPlate.rect, guardBody),
   shadowPlate ? JSON.stringify(shadowPlate.rect) : 'plate missing');
 check('cover SHADOW plate clear of EXIT', shadowPlate && !overlaps(shadowPlate.rect, exitBox));
-const doused = findCallout('DOUSED LAMP');
-const qDisc = { x: 332, y: 168, w: 68, h: 68 }; // relight guard ? disc, centre (366,202) r34
-check('DOUSED LAMP plate clear of guard ? disc', doused && !overlaps(doused.rect, qDisc),
-  doused ? JSON.stringify(doused.rect) : 'plate missing');
-check('DOUSED leader targets the smoke, not the disc', /text: 'DOUSED LAMP'/.test(shotSrc) && shotSrc.includes('tx: 408, ty: 190'));
+const puppetPlate = findCallout('PUPPET (Q)');
+const decoyPlate = findCallout('DECOY SHADOW = ?');
+const baitPlate = findCallout('GUARD TAKES THE BAIT');
+const puppetBody = { x: 530, y: 288, w: 60, h: 92 }; // puppet at (560,340)
+const baitGuard = { x: 870, y: 378, w: 60, h: 100 }; // lamp-bearer at (900,428)
+check('PUPPET plate clear of puppet body', puppetPlate && !overlaps(puppetPlate.rect, puppetBody),
+  puppetPlate ? JSON.stringify(puppetPlate.rect) : 'plate missing');
+check('DECOY SHADOW plate clear of bait guard', decoyPlate && !overlaps(decoyPlate.rect, baitGuard),
+  decoyPlate ? JSON.stringify(decoyPlate.rect) : 'plate missing');
+check('GUARD TAKES THE BAIT plate clear of EXIT', baitPlate && !overlaps(baitPlate.rect, exitBox),
+  baitPlate ? JSON.stringify(baitPlate.rect) : 'plate missing');
+check('puppet shot banner + caption explain the rule',
+  shotSrc.includes('A SHADOW WITH NOBODY IN IT') &&
+  shotSrc.includes('Q PLANTS A PUPPET'));
 // Routes shot: TIMING label (760,290) vs the YOU plate over the thief at
 // (700,540) — plate() baseline is y-62, so its rect is y 444-478.
 const timingRect = SP.plateRect('TIMING', 36, 760, 290, 'center');
@@ -170,13 +188,13 @@ function distToSeg(px, py, x1, y1, x2, y2) {
 check('debrief guard clear of thief shadow spine',
   distToSeg(820, 580, 1000, 340, 926, 631) > 70,
   `centre-to-spine ${Math.round(distToSeg(820, 580, 1000, 340, 926, 631))}px`);
-check('HUD scope says 3 GUARD TYPES, 4 acts, 12 routes', hudSrc.includes('4 ACTS · 12 ROUTES · 3 GUARD TYPES') && !hudSrc.includes('2 GUARDS') && !hudSrc.includes('3 ACTS'));
+docCheck('HUD scope says 3 GUARD TYPES, 4 acts, 12 routes', hudSrc.includes('4 ACTS · 12 ROUTES · 3 GUARD TYPES') && !hudSrc.includes('2 GUARDS') && !hudSrc.includes('3 ACTS'));
 // HUD/typography QA (2026-12-17): ?/! glyph at the 64px floor (was 58),
 // MASKS value at the 40px HUD-value floor (was 29), room labels drawn
 // after curtains so no curtain swallows a letter (Act II PROP STORE O).
-check('?/! glyph is 64px (floor)', renderSrc.includes('900 64px system-ui') && !renderSrc.includes('900 58px'));
-check('MASKS value is 40px (HUD-value floor)', hudSrc.includes("900 40px system-ui") && !hudSrc.includes("900 29px system-ui"));
-check('room labels drawn after curtains', renderSrc.indexOf('level.curtains.forEach') < renderSrc.indexOf("fillText(room.name"));
+docCheck('?/! glyph is 64px (floor)', renderSrc.includes('900 64px system-ui') && !renderSrc.includes('900 58px'));
+docCheck('MASKS value is 40px (HUD-value floor)', hudSrc.includes("900 40px system-ui") && !hudSrc.includes("900 29px system-ui"));
+docCheck('room labels drawn after curtains', renderSrc.indexOf('level.curtains.forEach') < renderSrc.indexOf("fillText(room.name"));
 
 // Tier 3: pause resumes by click or Enter, not only P/Esc. Click calls
 // confirm() for any non-play mode (input.js), so confirm() must handle
@@ -185,12 +203,12 @@ check('room labels drawn after curtains', renderSrc.indexOf('level.curtains.forE
 const gameMainSrc = readFileSync(join(here, '..', 'game', 'src', 'main.js'), 'utf8');
 const confirmSrc = gameMainSrc.slice(gameMainSrc.indexOf('confirm: function'));
 const pauseResumes = (gameMainSrc.match(/\(G\.mode === 'pause'\)[^;]*G\.mode = 'play';/g) || []).length;
-check('confirm() resumes from pause (click / Enter)', confirmSrc.includes("mode === 'pause'") && pauseResumes >= 2,
+docCheck('confirm() resumes from pause (click / Enter)', confirmSrc.includes("mode === 'pause'") && pauseResumes >= 2,
   `pause->play branches: ${pauseResumes} (pause toggle + confirm)`);
-check('pause overlay advertises click / Enter resume', hudSrc.includes('Click / Enter / P / Esc resume'));
+docCheck('pause overlay advertises click / Enter resume', hudSrc.includes('Click / Enter / P / Esc resume'));
 for (const f of ['shots.mjs', 'playtest.mjs']) {
   const toolSrc = readFileSync(join(here, f), 'utf8');
-  check(`${f} Playwright path is env var or $HOME default, no hardcoded home`,
+  docCheck(`${f} Playwright path is env var or $HOME default, no hardcoded home`,
     toolSrc.includes('PLAYWRIGHT_PACKAGE_JSON') && toolSrc.includes('process.env.HOME') &&
     !toolSrc.includes('/home/hatch'));
 }
@@ -218,9 +236,9 @@ const act4Report = SP.validateThreeRoutesDifferentRisk(act4);
 check('Act IV routes reachable with real risk spread', act4Report.ok,
   act4Report.routes.map(r => `${r.name} danger=${r.danger.toFixed(2)}`).join(', ') +
   ` spread=${act4Report.riskSpread.toFixed(2)}`);
-check('main.ts no longer claims ES modules', !mainSrc.includes('its ES') && mainSrc.includes('classic scripts'));
-check('README claims reachability check, not a solver', !readFileSync(join(here, '..', 'README.md'), 'utf8').includes('route solver'));
-for (const f of ['1-shadow-in-the-cone.jpg', '2-doused-lamp-relight.jpg', '3-three-routes.jpg', '4-debrief-grade.jpg']) {
+docCheck('main.ts no longer claims ES modules', !mainSrc.includes('its ES') && mainSrc.includes('classic scripts'));
+docCheck('README claims reachability check, not a solver', !readFileSync(join(here, '..', 'README.md'), 'utf8').includes('route solver'));
+for (const f of ['1-shadow-in-the-cone.jpg', '2-puppet-decoy.jpg', '3-three-routes.jpg', '4-debrief-grade.jpg']) {
   const p = join(here, '..', 'screenshots', f);
   check(`screenshot ${f} exists and <= 262144 bytes`, existsSync(p) && statSync(p).size <= 262144,
     existsSync(p) ? `${statSync(p).size} bytes` : 'missing');
@@ -239,7 +257,6 @@ if (!existsSync(solPath)) {
   check('solver solutions.json exists (run node tools/solve.mjs first)', false, 'missing');
 } else {
   const sol = JSON.parse(readFileSync(solPath, 'utf8'));
-  const simSP = loadSimSP();
   for (const [key, r] of Object.entries(sol.results)) {
     const frames = decodeFrames(r.frames);
     const G = newGame(simSP, r.act - 1);
@@ -260,7 +277,168 @@ if (!existsSync(solPath)) {
       criteriaMet && reproduced && r.criteriaMet,
       reproduced ? '' : `recorded grade=${r.grade} bodySeen=${r.bodySeen} shadowSeen=${r.shadowSeen} ticks=${r.ticks}`);
   }
+  // No two routes in an act may share identical recorded frames
+  // (Act II TIMING/SHADOW once did), and Act II trajectories must stay
+  // within 100px of their redrawn route polylines.
+  for (let act = 1; act <= 4; act++) {
+    const frames = ['TIMING', 'SHADOW', 'RISK'].map(n => sol.results[`act${act}-${n}`].frames);
+    check(`act ${act} route recordings are pairwise distinct`,
+      new Set(frames).size === 3);
+  }
+  check('act 2 trajectories within 100px of route polylines',
+    ['TIMING', 'SHADOW', 'RISK'].every(n => sol.results[`act2-${n}`].maxDev <= 100),
+    ['TIMING', 'SHADOW', 'RISK'].map(n => `${n}=${sol.results[`act2-${n}`].maxDev}px`).join(' '));
+  // Puppet replay: same frames, one puppet plant at tick 210.
+  const demo = sol.puppetDemo;
+  check('puppet demo recording exists with puppet bit', !!demo &&
+    decodeFrames(demo.frames).some(f => f.puppet));
+  if (demo) {
+    const runDemo = (frames) => {
+      const G = newGame(simSP, demo.act - 1);
+      let outcome = 'timeout';
+      for (const input of frames) {
+        const res = step(simSP, G, input);
+        if (res !== 'play') { outcome = res; break; }
+      }
+      return { outcome, G, grade: gradeOf(G) };
+    };
+    const withP = runDemo(decodeFrames(demo.frames));
+    const without = runDemo(decodeFrames(demo.frames).map(f => ({ ...f, puppet: false })));
+    check('puppet replay reaches exit unseen (bodySeen 0) and fools a guard',
+      withP.outcome === 'exit' && withP.G.stats.bodySeen === 0 && withP.G.stats.fooled >= 1,
+      `grade=${withP.grade} shadowSeen=${withP.G.stats.shadowSeen} fooled=${withP.G.stats.fooled}`);
+    check('same frames without puppet are worse (more shadow sightings)',
+      without.outcome !== 'exit' || without.G.stats.shadowSeen > withP.G.stats.shadowSeen,
+      `without: ${without.outcome} grade=${without.grade} shadowSeen=${without.G.stats.shadowSeen}`);
+  }
 }
+
+// ---- Puppet decoy behaviour (Q) ----
+{
+  // 1. Allowance: two plants, third refused; too-close refused.
+  const G = newGame(simSP, 0);
+  G.thief.x = 500; G.thief.y = 500; simRefresh(simSP, G);
+  const p1 = simSP.plantPuppet(G);
+  G.thief.x = 530;
+  const tooClose = simSP.plantPuppet(G);
+  G.thief.x = 650;
+  const p2 = simSP.plantPuppet(G);
+  G.thief.x = 800;
+  const third = simSP.plantPuppet(G);
+  check('puppet: plant reduces allowance, third and too-close refused',
+    !!p1 && !tooClose && !!p2 && !third && G.puppets.length === 2 && G.puppetsLeft === 0,
+    `left=${G.puppetsLeft} planted=${G.puppets.length} msg=${G.puppetMsg}`);
+}
+function puppetStaging() {
+  const G = newGame(simSP, 1);
+  // Freeze lamp rails so step() cannot move the staging lamps away.
+  G.lamps[0].x = G.lamps[0].x1 = G.lamps[0].x2 = 400;
+  G.lamps[0].y = G.lamps[0].y1 = G.lamps[0].y2 = 222;
+  G.lamps[1].x = G.lamps[1].x1 = G.lamps[1].x2 = 920;
+  G.lamps[1].y = G.lamps[1].y1 = G.lamps[1].y2 = 588;
+  G.thief.x = 300; G.thief.y = 598; G.thief.crouching = true;
+  G.guards[0].x = 400; G.guards[0].y = 246; G.guards[0].facing = 0;
+  G.guards[1].x = 900; G.guards[1].y = 428;
+  G.puppets = [{ x: 560, y: 340, facing: 0.6, age: 0, shadow: null, fooledGuards: {} }];
+  G.puppetsLeft = 1;
+  simRefresh(simSP, G);
+  G.guards[1].facing = Math.atan2(G.puppets[0].shadow.tip.y - 428, G.puppets[0].shadow.tip.x - 900);
+  return G;
+}
+{
+  // 2. Light vs dark shadow.
+  const G = puppetStaging();
+  const litShadow = G.puppets[0].shadow;
+  const darkShadow = simSP.puppetShadow(G, { x: 300, y: 598, facing: 0 });
+  check('puppet: lamplight shadow is long, darkness is a stub',
+    !litShadow.dark && litShadow.length > 200 && darkShadow.dark && darkShadow.length < 60,
+    `lit=${Math.round(litShadow.length)}px dark=${Math.round(darkShadow.length)}px`);
+  // 3. Decoy exposure: guard investigates the tip, lastSeen untouched.
+  const guard = G.guards[1];
+  guard.lastSeen = { x: 111, y: 222 };
+  guard.meter = 0.6;
+  const exposure = simSP.decoyExposure(guard, G.puppets, [litShadow], G.level);
+  const distBefore = simSP.dist(guard.x, guard.y, litShadow.tip.x, litShadow.tip.y);
+  simSP.updateGuardPatrols(guard, G.thief, exposure, 1 / 60, G.level, []);
+  for (let i = 0; i < 120; i++) {
+    simSP.updateGuardPatrols(guard, G.thief, exposure, 1 / 60, G.level, []);
+  }
+  check('puppet: decoy in cone, guard heads to shadow tip, lastSeen unchanged',
+    exposure.kind === 'decoy' && guard.stimulus.x === litShadow.tip.x &&
+    guard.lastSeen.x === 111 && guard.lastSeen.y === 222 &&
+    simSP.dist(guard.x, guard.y, litShadow.tip.x, litShadow.tip.y) < distBefore,
+    `stimulus=(${Math.round(guard.stimulus.x)},${Math.round(guard.stimulus.y)}) state=${guard.state}`);
+  // 7. Doused lamp kills the decoy.
+  G.lamps[0].lit = false;
+  simRefresh(simSP, G);
+  const dousedShadow = G.puppets[0].shadow;
+  check('puppet: doused lamp means no decoy exposure',
+    dousedShadow.dark &&
+    simSP.decoyExposure(G.guards[1], G.puppets, [dousedShadow], G.level).kind === 'none');
+}
+{
+  // 4. Meter cap: decoy alone never alerts.
+  const G = puppetStaging();
+  const guard = G.guards[1];
+  const exposure = simSP.decoyExposure(guard, G.puppets, [G.puppets[0].shadow], G.level);
+  for (let i = 0; i < 1200; i++) {
+    simSP.updateGuardPatrols(guard, G.thief, exposure, 1 / 60, G.level, []);
+  }
+  check('puppet: decoy meter caps at 0.82, never alert',
+    Math.abs(guard.meter - 0.82) < 1e-9 && guard.state !== 'alert',
+    `meter=${guard.meter.toFixed(2)} state=${guard.state}`);
+  // 5. Alert guard and sweeper ignore decoys.
+  guard.state = 'alert';
+  const alertExp = simSP.decoyExposure(guard, G.puppets, [G.puppets[0].shadow], G.level);
+  const G4 = newGame(simSP, 3);
+  const sweeper = G4.guards.find(g => g.kind === 'sweeper');
+  const sweepExp = simSP.decoyExposure(sweeper, G.puppets, [G.puppets[0].shadow], G4.level);
+  check('puppet: alert guard and sweeper ignore decoys',
+    alertExp.kind === 'none' && sweepExp.kind === 'none');
+}
+{
+  // 5b. Real exposure wins over decoy in the full step.
+  const G = puppetStaging();
+  G.thief.x = 840; G.thief.y = 460; // lit body in the lamp-bearer's cone
+  simRefresh(simSP, G);
+  step(simSP, G, { left: false, right: false, up: false, down: false, crouch: false, sprint: false, puppet: false });
+  check('puppet: real exposure overrides decoy',
+    G.guards[1].cause === 'body' && G.stats.fooled === 0,
+    `cause=${G.guards[1].cause} fooled=${G.stats.fooled}`);
+  // 8. Decoy sightings count as fooled, never shadow/body seen.
+  const G2 = puppetStaging();
+  G2.guards[1].meter = 0.58; G2.guards[1].state = 'investigate';
+  G2.guards[1].stimulus = { ...G2.puppets[0].shadow.tip };
+  for (let i = 0; i < 60; i++) {
+    step(simSP, G2, { left: false, right: false, up: false, down: false, crouch: true, sprint: false, puppet: false });
+  }
+  check('puppet: decoy counts fooled, not shadowSeen/bodySeen',
+    G2.stats.fooled >= 1 && G2.stats.shadowSeen === 0 && G2.stats.bodySeen === 0,
+    `fooled=${G2.stats.fooled} shadowSeen=${G2.stats.shadowSeen} bodySeen=${G2.stats.bodySeen}`);
+}
+{
+  // 6. Tear + caution, and expiry.
+  const G = puppetStaging();
+  G.guards[1].x = 590; G.guards[1].y = 350;
+  const events = [];
+  simSP.updatePuppets(G, 1 / 60, events);
+  check('puppet: guard within 40px tears it and enters CAUTION 8s',
+    G.puppets.length === 0 && G.guards[1].cautionFor >= 7.9 && G.stats.fooled === 1,
+    `caution=${G.guards[1].cautionFor.toFixed(1)}s fooled=${G.stats.fooled}`);
+  const G2 = puppetStaging();
+  G2.puppets[0].age = 25.1;
+  simSP.updatePuppets(G2, 1 / 60, []);
+  check('puppet: expires after 25s', G2.puppets.length === 0);
+}
+console.log('-- documentation --');
+docCheck('README explains puppet rule and ?shot= states',
+  readFileSync(join(here, '..', 'README.md'), 'utf8').includes('paper puppet') &&
+  readFileSync(join(here, '..', 'README.md'), 'utf8').includes('?shot=cover|puppet|routes|debrief'));
+docCheck('main.ts outline explains puppet rule',
+  mainSrc.includes('paper puppet') && mainSrc.includes('never alerts'));
+docCheck('HUD strip shows Q=PUPPET allowance', hudSrc.includes('Q=PUPPET'));
+docCheck('menu help line explains Q puppet', hudSrc.includes('Q plant a paper puppet'));
+
 
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL CHECKS PASS');
 process.exit(failures ? 1 : 0);

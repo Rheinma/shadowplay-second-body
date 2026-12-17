@@ -19,7 +19,7 @@ const out = join(here, '..', 'screenshots');
 mkdirSync(out, { recursive: true });
 const shots = [
   ['1-shadow-in-the-cone.jpg', 'cover'],
-  ['2-doused-lamp-relight.jpg', 'relight'],
+  ['2-puppet-decoy.jpg', 'puppet'],
   ['3-three-routes.jpg', 'routes'],
   ['4-debrief-grade.jpg', 'debrief'],
 ];

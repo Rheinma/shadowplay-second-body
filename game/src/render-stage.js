@@ -131,6 +131,7 @@ SP.renderStage = function (ctx, G) {
   // stay black there — only the exposed tip segment turns red.
   G.guards.forEach(function (guard) { drawVisionCone(ctx, G, guard); });
   drawPatrolPaths(ctx, G);
+  drawDecoyShadows(ctx, G);
   drawCastShadow(ctx, G);
   // Route plan sits UNDER entities: dashed lines never cross the player
   // or the EXIT plate, which is drawn last (topmost).
@@ -157,6 +158,7 @@ SP.renderStage = function (ctx, G) {
   G.lamps.forEach(function (lamp) { drawStageLamp(ctx, lamp, G.time); });
   drawPebbles(ctx, G);
   G.guards.forEach(function (guard) { drawGuard(ctx, G, guard); });
+  (G.puppets || []).forEach(function (puppet) { drawPuppet(ctx, G, puppet); });
   drawThief(ctx, G);
   drawExitDoor(ctx, G);
   if (G.showRoutes) drawRouteLabels(ctx, G);
@@ -506,6 +508,69 @@ function drawCauseGlyph(ctx, guard, x, y) {
     ctx.beginPath(); ctx.arc(x, y, 3.4, 0, 7); ctx.fill();
   }
 }
+
+// Decoy shadow: warm hatched outline, deliberately unlike the thief's
+// pitch-black shadow — the judge (and player) must tell bait from body
+// at thumbnail size. Dark stub when the puppet stands out of lamplight.
+function drawDecoyShadows(ctx, G) {
+  (G.puppets || []).forEach(function (puppet) {
+    var shadow = puppet.shadow;
+    if (!shadow) return;
+    ctx.save();
+    ctx.beginPath();
+    shadow.points.forEach(function (pt, i) { i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y); });
+    ctx.closePath();
+    ctx.fillStyle = shadow.dark ? 'rgba(255,170,80,0.10)' : 'rgba(255,150,60,0.30)';
+    ctx.fill();
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(255,190,100,0.75)'; ctx.lineWidth = 3;
+    var px = -Math.sin(shadow.angle), py = Math.cos(shadow.angle);
+    for (var d = 14; d < shadow.length; d += 26) {
+      var cx = puppet.x + Math.cos(shadow.angle) * d;
+      var cy = puppet.y + Math.sin(shadow.angle) * d;
+      ctx.beginPath();
+      ctx.moveTo(cx - px * 30, cy - py * 30);
+      ctx.lineTo(cx + px * 30, cy + py * 30);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.beginPath();
+    shadow.points.forEach(function (pt, i) { i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y); });
+    ctx.closePath();
+    ctx.strokeStyle = '#ffb35c'; ctx.lineWidth = 3.5;
+    ctx.setLineDash([9, 6]); ctx.stroke(); ctx.setLineDash([]);
+  });
+}
+// Paper puppet silhouette on a stick: cream cut-out, stitched edge,
+// painted eyes. Nobody inside it — that is the point.
+function drawPuppet(ctx, G, puppet) {
+  var x = puppet.x, y = puppet.y;
+  ctx.strokeStyle = '#8a6a3b'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, y + 8); ctx.lineTo(x, y + 38); ctx.stroke();
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(x, y + 38, 24, 8, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f3e3c2';
+  ctx.beginPath();
+  ctx.moveTo(x - 22, y + 20); ctx.lineTo(x - 15, y - 18);
+  ctx.quadraticCurveTo(x, y - 28, x + 15, y - 18);
+  ctx.lineTo(x + 22, y + 20); ctx.quadraticCurveTo(x, y + 27, x - 22, y + 20);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#8a6a3b'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(138,106,59,0.8)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - 17, y + 16); ctx.lineTo(x - 11, y - 14);
+  ctx.quadraticCurveTo(x, y - 22, x + 11, y - 14);
+  ctx.lineTo(x + 17, y + 16);
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#f3e3c2';
+  ctx.beginPath(); ctx.arc(x, y - 34, 16, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#8a6a3b'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#2c1a38';
+  ctx.beginPath(); ctx.arc(x - 5, y - 36, 2.6, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 5, y - 36, 2.6, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#b3543f'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x - 6, y - 27); ctx.quadraticCurveTo(x, y - 23, x + 6, y - 27); ctx.stroke();
+}
 function drawThief(ctx, G) {
   var t = G.thief;
   // "YOU" marker: a gold ring at the feet always, plus a label in
@@ -592,6 +657,13 @@ function drawAnnotations(ctx, G) {
   if (guard) callout(ctx, guard.x, Math.max(196, guard.y - 150), guard.x, guard.y - 70,
     guard.glyph ? 'GUARD ' + guard.glyph : (guard.cautionFor > 0 ? 'GUARD · CAUTION' : 'GUARD'), 24, '#ffffff');
   callout(ctx, G.thief.x, Math.max(196, G.thief.y - 110), G.thief.x, G.thief.y - 40, 'YOU — HIDE BODY + SHADOW', 24, '#ffd98a');
+  (G.puppets || []).forEach(function (puppet) {
+    callout(ctx, Math.min(1120, puppet.x + 180), Math.max(196, puppet.y - 120), puppet.x, puppet.y - 52, 'PUPPET (Q)', 24, '#ffb35c');
+    if (puppet.shadow && !puppet.shadow.dark) {
+      var tip = puppet.shadow.tip;
+      callout(ctx, tip.x, Math.max(196, tip.y - 90), tip.x, tip.y, 'DECOY SHADOW', 24, '#ffb35c');
+    }
+  });
 }
 function pointAlongRoute(points, fraction) {
   var total = 0, i, seg;

@@ -17,6 +17,7 @@ SP.makeInput = function (canvas, G, actions) {
     if (e.code === 'Tab') { G.showRoutes = true; e.preventDefault(); }
     if (e.repeat) return;
     if (e.code === 'KeyE') actions.douse();
+    if (e.code === 'KeyQ') { actions.puppet(); e.preventDefault(); }
     if (e.code === 'KeyP' || e.code === 'Escape') actions.pause();
     if (e.code === 'KeyR') actions.restart();
     if (e.code === 'KeyM') { SP.audio.muted = !SP.audio.muted; }

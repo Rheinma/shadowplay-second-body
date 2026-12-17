@@ -47,7 +47,7 @@
 // Run: node tools/solve.mjs [--act N] [--route NAME]
 // Writes tools/solutions.json and prints a per-route table.
 // It never submits, pays, or touches screenshots.
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -278,7 +278,8 @@ function solveRoute(actIndex, routeIndex, schedules) {
     const hit = tryPlan(planRoute(level, route, schedules, strict), strict ? 'planner-strict' : 'planner-relaxed');
     if (hit) return hit;
   }
-  const hit2d = tryPlan(planRoute2D(level, route, schedules, 192), 'planner-2d-192')
+  const hit2d = tryPlan(planRoute2D(level, route, schedules, 100), 'planner-2d-100')
+    || tryPlan(planRoute2D(level, route, schedules, 192), 'planner-2d-192')
     || tryPlan(planRoute2D(level, route, schedules, 1e9), 'planner-2d-wide');
   if (hit2d) return hit2d;
   const greedy = greedyRoute(actIndex, routeIndex);
@@ -324,11 +325,21 @@ for (let a = 0; a < 4; a++) {
     for (const at of res.attempts) console.log(`      ${at}`);
   }
 }
-if (onlyAct === null && onlyRoute === null) {
-  writeFileSync(join(here, 'solutions.json'), JSON.stringify({
+{
+  // Full run replaces solutions.json; a partial run (--act/--route)
+  // merges its routes into the existing file, preserving the rest.
+  const solPath = join(here, 'solutions.json');
+  let merged = results, puppetDemo = null;
+  if (existsSync(solPath)) {
+    const prev = JSON.parse(readFileSync(solPath, 'utf8'));
+    puppetDemo = prev.puppetDemo || null;
+    if (onlyAct !== null || onlyRoute !== null) merged = { ...prev.results, ...results };
+  }
+  writeFileSync(solPath, JSON.stringify({
     generated: new Date().toISOString(),
-    note: 'Recorded solver input frames, one char per 1/60s tick (bits left=1 right=2 up=4 down=8 crouch=16 sprint=32). Replay with tools/validate.mjs.',
-    results
+    note: 'Recorded solver input frames, one char per 1/60s tick (bits left=1 right=2 up=4 down=8 crouch=16 sprint=32 puppet=64). Replay with tools/validate.mjs.',
+    results: merged,
+    ...(puppetDemo ? { puppetDemo } : {})
   }, null, 2) + '\n');
   console.log('wrote tools/solutions.json');
 }

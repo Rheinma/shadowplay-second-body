@@ -1,4 +1,5 @@
-// Thief tools edit the room, never act as keys: douse a lamp (E), throw a
+// Thief tools edit the room, never act as keys: douse a lamp (E), plant a
+// paper puppet whose shadow draws guards (Q), throw a
 // pebble to pull a guard's eyes (click), crouch to shorten your shadow and
 // silence your steps (C / Ctrl), sprint loud and fast (Shift).
 'use strict';
@@ -70,6 +71,58 @@ SP.updatePebbles = function (pebbles, dt, guards, level, events) {
     } else {
       p.ringFor += dt;
       if (p.ringFor > 1.5) pebbles.splice(i, 1);
+    }
+  }
+};
+
+// Puppet decoy (Q): a paper silhouette planted at your feet. It is not
+// hiding and grants no immunity — guards watch shadows, so in lamplight
+// its shadow earns a ? and an investigation at the shadow tip, capped
+// below alert. Two per act; a guard who reaches it tears it and stays
+// cautious, which is the price of the trick.
+SP.PUPPET_ALLOWANCE = 2;
+SP.PUPPET_LIFETIME = 25;
+SP.plantPuppet = function (G) {
+  function refuse(msg) { G.puppetMsg = msg; G.puppetMsgFor = 2.2; return null; }
+  if (G.puppetsLeft <= 0) return refuse('NO PUPPETS LEFT');
+  if (SP.circleHitsSolid(G.thief.x, G.thief.y, 15, G.level)) return refuse('NO ROOM FOR A PUPPET');
+  for (var i = 0; i < G.puppets.length; i++) {
+    if (SP.dist(G.thief.x, G.thief.y, G.puppets[i].x, G.puppets[i].y) < 60) {
+      return refuse('TOO CLOSE TO A PUPPET');
+    }
+  }
+  var puppet = {
+    x: G.thief.x, y: G.thief.y, facing: G.thief.facing,
+    age: 0, shadow: null, fooledGuards: {}
+  };
+  G.puppets.push(puppet);
+  G.puppetsLeft--;
+  var lit = SP.thiefIsLit(puppet, G.sources, G.level);
+  G.puppetMsg = lit ? 'PUPPET PLANTED — ITS SHADOW IS LIVE' : 'PUPPET NEEDS LIGHT';
+  G.puppetMsgFor = 2.2;
+  return puppet;
+};
+SP.updatePuppets = function (G, dt, events) {
+  for (var i = G.puppets.length - 1; i >= 0; i--) {
+    var puppet = G.puppets[i];
+    puppet.age += dt;
+    var tornBy = null;
+    for (var j = 0; j < G.guards.length; j++) {
+      var guard = G.guards[j];
+      if (guard.kind === 'sweeper') continue;
+      if (SP.dist(guard.x, guard.y, puppet.x, puppet.y) < 40) { tornBy = guard; break; }
+    }
+    if (tornBy) {
+      if (!puppet.fooledGuards[tornBy.index]) {
+        puppet.fooledGuards[tornBy.index] = true;
+        G.stats.fooled++;
+      }
+      SP.guardEntersCautionAfterFailedSearch(tornBy, 8);
+      G.puppets.splice(i, 1);
+      events.push({ type: 'puppet-torn', guard: tornBy, x: puppet.x, y: puppet.y });
+    } else if (puppet.age > SP.PUPPET_LIFETIME) {
+      G.puppets.splice(i, 1);
+      events.push({ type: 'puppet-expired', x: puppet.x, y: puppet.y });
     }
   }
 };

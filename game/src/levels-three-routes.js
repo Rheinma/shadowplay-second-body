@@ -16,11 +16,12 @@ SP.LEVELS = [
   {
     name: 'ACT I — THE REHEARSAL',
     teach: 'Cover blocks cones. Lamps cast your shadow. Shadow in a cone earns a ?',
+    puppets: 2,
     start: { x: 300, y: 598 },
     exit: { x: 1152, y: 216 },
     rooms: [
       { name: 'BACKSTAGE', x: 60, y: 170, w: 200, h: 110 },
-      { name: 'FOYER', x: 900, y: 430, w: 200, h: 120 }
+      { name: 'FOYER', x: 950, y: 430, w: 200, h: 120 }
     ],
     walls: [
       { x: 980, y: 150, w: 28, h: 150 },
@@ -47,6 +48,7 @@ SP.LEVELS = [
   {
     name: 'ACT II — THE PROP STORE',
     teach: 'Two lamps, opposite patrols. Douse a lamp and a guard relights it.',
+    puppets: 2,
     start: { x: 420, y: 598 },
     exit: { x: 1152, y: 216 },
     rooms: [
@@ -76,14 +78,15 @@ SP.LEVELS = [
     ],
     masks: [{ x: 634, y: 404 }, { x: 240, y: 598 }, { x: 960, y: 238 }],
     routes: [
-      { name: 'TIMING', points: [{ x: 420, y: 598 }, { x: 420, y: 440 }, { x: 634, y: 430 }, { x: 920, y: 428 }, { x: 1152, y: 216 }] },
-      { name: 'SHADOW', points: [{ x: 420, y: 598 }, { x: 240, y: 598 }, { x: 180, y: 440 }, { x: 634, y: 430 }, { x: 920, y: 428 }, { x: 1152, y: 216 }] },
-      { name: 'RISK', points: [{ x: 420, y: 598 }, { x: 398, y: 246 }, { x: 634, y: 430 }, { x: 923, y: 588 }, { x: 1152, y: 216 }] }
+      { name: 'TIMING', points: [{ x: 420, y: 598 }, { x: 620, y: 598 }, { x: 800, y: 500 }, { x: 852, y: 404 }, { x: 760, y: 320 }, { x: 950, y: 294 }, { x: 1152, y: 216 }] },
+      { name: 'SHADOW', points: [{ x: 420, y: 598 }, { x: 220, y: 600 }, { x: 260, y: 487 }, { x: 520, y: 487 }, { x: 690, y: 500 }, { x: 760, y: 598 }, { x: 980, y: 598 }, { x: 1100, y: 540 }, { x: 1140, y: 340 }, { x: 1152, y: 216 }] },
+      { name: 'RISK', points: [{ x: 420, y: 598 }, { x: 700, y: 598 }, { x: 1000, y: 598 }, { x: 1100, y: 560 }, { x: 1060, y: 444 }, { x: 1108, y: 370 }, { x: 1152, y: 216 }] }
     ]
   },
   {
     name: 'ACT III — OPENING NIGHT',
     teach: 'Three lamps, overlapping cones. Wait for two lamps at once.',
+    puppets: 2,
     start: { x: 580, y: 598 },
     exit: { x: 1152, y: 216 },
     rooms: [
@@ -126,6 +129,7 @@ SP.LEVELS = [
   {
     name: 'ACT IV — THE ENCORE',
     teach: 'A sweeper stands still and sweeps its cone. Time the sweep, not the walk.',
+    puppets: 2,
     start: { x: 300, y: 598 },
     exit: { x: 1152, y: 216 },
     rooms: [

@@ -137,7 +137,7 @@ SP.detectionGainFromExposure = function (kind, distance, coneRange, visibility) 
   var near = SP.clamp(1.25 - distance / coneRange, 0.35, 1.25);
   if (kind === 'body-lit') return 0.62 * near;
   if (kind === 'body-dark') return 0.26 * near;
-  return 0.34 * near * visibility; // shadow exposure
+  return 0.34 * near * visibility; // shadow and decoy-shadow exposure
 };
 // Graded meter with recovery. Shadow-only exposure caps below alert:
 // it earns a ?, an investigation, and danger — never an instant catch.
@@ -150,7 +150,7 @@ SP.gradualDetectionFromShadowExposure = function (guard, exposure, dt) {
   guard.meter += gain * dt;
   // Shadow-only and dark-body exposure cap below alert: they earn a ?
   // and an investigation, never an instant catch. Only a lit body alerts.
-  if (exposure.kind === 'shadow' || exposure.kind === 'body-dark') {
+  if (exposure.kind === 'shadow' || exposure.kind === 'body-dark' || exposure.kind === 'decoy') {
     guard.meter = Math.min(guard.meter, 0.82);
   }
   guard.meter = SP.clamp(guard.meter, 0, 1);
@@ -164,4 +164,20 @@ SP.shadowDetectionMeter = function (guards) {
   }
   if (!best) return { value: 0, cause: 'shadow', guard: null };
   return { value: best.meter, cause: best.cause || 'shadow', guard: best };
+};
+
+// Puppet decoy shadow: same light, same geometry as the thief's shadow,
+// cast by a paper silhouette with nobody in it. In darkness (or when the
+// only lamp that lit it is doused) it shrinks to a harmless stub: a
+// puppet only betrays in a lamp pool, so it needs light to work.
+SP.puppetShadow = function (G, puppet) {
+  var pseudo = { x: puppet.x, y: puppet.y, facing: puppet.facing, crouching: false, boxed: false };
+  if (!SP.thiefIsLit(pseudo, G.sources, G.level)) {
+    return SP.castShadowPolygon(pseudo, null);
+  }
+  var source = SP.shadowLengthFromNearestLamp(pseudo, G.sources, G.level);
+  return SP.castShadowPolygon(pseudo, source);
+};
+SP.puppetVisibility = function (puppet, shadow) {
+  return SP.shadowVisibility({ crouching: false }, shadow);
 };
