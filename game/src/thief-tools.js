@@ -1,7 +1,7 @@
 // Thief tools edit the room, never act as keys: douse a lamp (E), plant a
 // paper puppet whose shadow draws guards (Q), throw a
 // pebble to pull a guard's eyes (click), crouch to shorten your shadow and
-// silence your steps (C / Ctrl), sprint loud and fast (Shift).
+// silence your steps (Backspace / C / Ctrl), sprint loud and fast (Shift).
 'use strict';
 var SP = window.SP || (window.SP = {});
 

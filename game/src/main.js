@@ -53,7 +53,7 @@ SP.refreshDerived = function (G) {
   G.sources = SP.unionLampLightMap(G.lamps, G.guards);
   G.thief.lit = SP.thiefIsLit(G.thief, G.sources, G.level);
   var source = SP.shadowLengthFromNearestLamp(G.thief, G.sources, G.level);
-  G.shadow = SP.castShadowPolygon(G.thief, source);
+  G.shadow = SP.castShadowPolygon(G.thief, source, G.level);
   G.puppets.forEach(function (puppet) { puppet.shadow = SP.puppetShadow(G, puppet); });
   G.detection = SP.shadowDetectionMeter(G.guards);
   G.dousable = SP.nearestDousableLamp(G.thief, G.lamps);
@@ -212,7 +212,7 @@ var shot = new URLSearchParams(window.location.search).get('shot');
 if (shot) SP.applyShotState(G, shot);
 window.gameState = function () {
   return JSON.stringify({
-    mode: G.mode, act: G.actIndex, thief: { x: G.thief.x, y: G.thief.y, lit: G.thief.lit },
+    mode: G.mode, act: G.actIndex, thief: { x: G.thief.x, y: G.thief.y, lit: G.thief.lit, crouching: G.thief.crouching, sprinting: G.thief.sprinting },
     shadowLength: Math.round(G.shadow.length), detection: G.detection.value,
     puppets: G.puppets.length, puppetsLeft: G.puppetsLeft, fooled: G.stats.fooled,
     shot: G.shotName || null, camera: G.shotCamera || null,

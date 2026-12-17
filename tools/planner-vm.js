@@ -184,7 +184,7 @@ SP.plannerExposureAtUncached = function (level, schedules, t, pos, crouching, st
     if (candidates[j].d2 >= 540 * 540) break;
     if (SP.plannerLOS(candidates[j].x, candidates[j].y, pos.x, pos.y, level)) { source = candidates[j]; break; }
   }
-  var shadow = SP.castShadowPolygon(thief, source);
+  var shadow = SP.castShadowPolygon(thief, source, level);
   if (shadow.dark) return 'none';
   var pts = SP.shadowSamplePoints(thief, shadow);
   for (i = 0; i < gp.length; i++) {

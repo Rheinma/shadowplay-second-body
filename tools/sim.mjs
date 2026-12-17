@@ -32,7 +32,7 @@ export function refreshDerived(SP, G) {
   G.sources = SP.unionLampLightMap(G.lamps, G.guards);
   G.thief.lit = SP.thiefIsLit(G.thief, G.sources, G.level);
   const source = SP.shadowLengthFromNearestLamp(G.thief, G.sources, G.level);
-  G.shadow = SP.castShadowPolygon(G.thief, source);
+  G.shadow = SP.castShadowPolygon(G.thief, source, G.level);
   G.puppets.forEach((puppet) => { puppet.shadow = SP.puppetShadow(G, puppet); });
   G.detection = SP.shadowDetectionMeter(G.guards);
   G.dousable = SP.nearestDousableLamp(G.thief, G.lamps);

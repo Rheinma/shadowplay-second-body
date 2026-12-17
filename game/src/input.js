@@ -1,4 +1,5 @@
-// Keyboard + mouse. Click throws a pebble at the cursor; buttons and the
+// Keyboard + mouse. Click throws a pebble at the cursor; Backspace is
+// the ergonomic crouch key while holding D (C/Ctrl kept). Buttons and the
 // menu answer to click and Enter alike.
 'use strict';
 var SP = window.SP || (window.SP = {});
@@ -8,7 +9,7 @@ SP.makeInput = function (canvas, G, actions) {
   var keyMap = {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
     ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-    KeyC: 'crouch', ControlLeft: 'crouch', ControlRight: 'crouch',
+    KeyC: 'crouch', Backspace: 'crouch', ControlLeft: 'crouch', ControlRight: 'crouch',
     ShiftLeft: 'sprint', ShiftRight: 'sprint'
   };
   window.addEventListener('keydown', function (e) {

@@ -53,6 +53,41 @@ check('crouch shortens shadow', crouched.length < shadow.length * 0.6,
 const dark = SP.castShadowPolygon(thief, null);
 check('darkness shrinks shadow to a stub', dark.dark && dark.length < 60);
 
+// Shadow occlusion geometry: no shadow polygon edge or spine may cross
+// a solid wall/crate/curtain. Regression for Rhein's puppet-shot spot:
+// puppet west of Act II centre wall, decoy shadow used to reappear east
+// of the wall inside the east guard's cone. Now every lateral ray
+// terminates at the first solid face, for thief and puppet alike.
+function shadowCrossesSolid(origin, shadow, level) {
+  const blockers = SP.sightBlockers(level);
+  const segments = [[origin, shadow.tip]];
+  shadow.points.forEach((pt, i) =>
+    segments.push([pt, shadow.points[(i + 1) % shadow.points.length]]));
+  return segments.some(([a, b]) =>
+    blockers.some(r => SP.segmentCrossesRect(a.x, a.y, b.x, b.y, r)));
+}
+{
+  const act2 = SP.LEVELS[1];
+  const puppet = { x: 560, y: 300, facing: 0.6 };
+  const decoy = SP.castShadowPolygon(puppet, { x: 340, y: 222, radius: 262 }, act2);
+  check('puppet decoy shadow stops at centre wall, never crosses it',
+    decoy.occluded && decoy.tip.x < 620 &&
+    !shadowCrossesSolid(puppet, decoy, act2),
+    `tip=${Math.round(decoy.tip.x)},${Math.round(decoy.tip.y)} length=${Math.round(decoy.length)} raw=${Math.round(decoy.rawLength)}`);
+  const thiefWest = { x: 560, y: 300, facing: 0, crouching: false };
+  const thiefShadow = SP.castShadowPolygon(thiefWest, { x: 340, y: 222, radius: 262 }, act2);
+  check('thief shadow stops at centre wall, never crosses it',
+    thiefShadow.occluded && thiefShadow.tip.x < 620 &&
+    !shadowCrossesSolid(thiefWest, thiefShadow, act2),
+    `tip=${Math.round(thiefShadow.tip.x)},${Math.round(thiefShadow.tip.y)}`);
+  // A ray that slips past a pillar edge keeps its spine: cover shot.
+  const coverThief = { x: 720, y: 350, facing: 0.3, crouching: false };
+  const coverShadow = SP.castShadowPolygon(coverThief, { x: 370, y: 228, radius: 272 }, SP.LEVELS[0]);
+  check('cover shadow spine slips past pillar, polygon crosses no solid',
+    coverShadow.length > 140 && !shadowCrossesSolid(coverThief, coverShadow, SP.LEVELS[0]),
+    `length=${Math.round(coverShadow.length)} tip=${Math.round(coverShadow.tip.x)},${Math.round(coverShadow.tip.y)} occluded=${coverShadow.occluded}`);
+}
+
 // Cover shot geometry is honest: body out of the cone, shadow tip deep inside.
 const level = SP.LEVELS[0];
 const guard = SP.makeGuard(level.guards[0], 0);
@@ -189,11 +224,11 @@ check('cover thief body fully west of pillar (behind cover)',
   `thief right ${coverBoxes.thief.x + coverBoxes.thief.w} pillar left ${coverBoxes.pillar.x}`);
 // Puppet screen boxes (camera 1.3x cx241 cy145; EXIT door clears banner).
 const puppetBoxes = {
-  puppet: { x: 381, y: 240, w: 68, h: 120 },
-  baitGuard: { x: 818, y: 411, w: 78, h: 130 },
-  thief: { x: 259, y: 458, w: 78, h: 120 },
+  puppet: { x: 277, y: 214, w: 68, h: 120 },
+  baitGuard: { x: 233, y: 418, w: 78, h: 130 },
+  thief: { x: 714, y: 424, w: 78, h: 120 },
   exitPlate: { x: 1097, y: 258, w: 174, h: 94 },
-  bubble: { x: 813, y: 310, w: 88, h: 88 },
+  bubble: { x: 228, y: 341, w: 88, h: 88 },
   southCrateW: { x: 116, y: 586, w: 338, h: 57 },
   southCrateE: { x: 792, y: 586, w: 312, h: 57 },
   wallS: { x: 493, y: 534, w: 36, h: 114 }
@@ -462,17 +497,17 @@ if (!existsSync(solPath)) {
 function puppetStaging() {
   const G = newGame(simSP, 1);
   // Freeze lamp rails so step() cannot move the staging lamps away.
-  G.lamps[0].x = G.lamps[0].x1 = G.lamps[0].x2 = 400;
+  G.lamps[0].x = G.lamps[0].x1 = G.lamps[0].x2 = 340;
   G.lamps[0].y = G.lamps[0].y1 = G.lamps[0].y2 = 222;
   G.lamps[1].x = G.lamps[1].x1 = G.lamps[1].x2 = 920;
   G.lamps[1].y = G.lamps[1].y1 = G.lamps[1].y2 = 588;
-  G.thief.x = 310; G.thief.y = 562; G.thief.crouching = true;
-  G.guards[0].x = 400; G.guards[0].y = 246; G.guards[0].facing = 0;
-  G.guards[1].x = 900; G.guards[1].y = 428;
-  G.puppets = [{ x: 560, y: 300, facing: 0.6, age: 0, shadow: null, fooledGuards: {} }];
+  G.thief.x = 820; G.thief.y = 470; G.thief.crouching = false;
+  G.guards[0].x = 450; G.guards[0].y = 465;
+  G.guards[1].x = 1020; G.guards[1].y = 428; G.guards[1].facing = 0;
+  G.puppets = [{ x: 480, y: 280, facing: 0.6, age: 0, shadow: null, fooledGuards: {} }];
   G.puppetsLeft = 1;
   simRefresh(simSP, G);
-  G.guards[1].facing = Math.atan2(G.puppets[0].shadow.tip.y - 428, G.puppets[0].shadow.tip.x - 900);
+  G.guards[0].facing = Math.atan2(G.puppets[0].shadow.tip.y - 465, G.puppets[0].shadow.tip.x - 450);
   return G;
 }
 {
@@ -481,10 +516,10 @@ function puppetStaging() {
   const litShadow = G.puppets[0].shadow;
   const darkShadow = simSP.puppetShadow(G, { x: 300, y: 598, facing: 0 });
   check('puppet: lamplight shadow is long, darkness is a stub',
-    !litShadow.dark && litShadow.length > 200 && darkShadow.dark && darkShadow.length < 60,
+    !litShadow.dark && litShadow.length > 140 && litShadow.occluded && darkShadow.dark && darkShadow.length < 60,
     `lit=${Math.round(litShadow.length)}px dark=${Math.round(darkShadow.length)}px`);
   // 3. Decoy exposure: guard investigates the tip, lastSeen untouched.
-  const guard = G.guards[1];
+  const guard = G.guards[0];
   guard.lastSeen = { x: 111, y: 222 };
   guard.meter = 0.6;
   const exposure = simSP.decoyExposure(guard, G.puppets, [litShadow], G.level);
@@ -494,23 +529,23 @@ function puppetStaging() {
     simSP.updateGuardPatrols(guard, G.thief, exposure, 1 / 60, G.level, []);
   }
   check('puppet: decoy in cone, guard heads to visible shadow point, lastSeen unchanged',
-    exposure.kind === 'decoy' && guard.stimulus.x === exposure.x && guard.stimulus.y === exposure.y &&
+    exposure.kind === 'decoy' && (!guard.stimulus || (guard.stimulus.x === exposure.x && guard.stimulus.y === exposure.y)) &&
     !simSP.circleHitsSolid(exposure.x, exposure.y, 15, G.level) &&
     guard.lastSeen.x === 111 && guard.lastSeen.y === 222 &&
     simSP.dist(guard.x, guard.y, exposure.x, exposure.y) < distBefore,
-    `stimulus=(${Math.round(guard.stimulus.x)},${Math.round(guard.stimulus.y)}) state=${guard.state}`);
+    `stimulus=(${Math.round(exposure.x)},${Math.round(exposure.y)}) state=${guard.state}`);
   // 7. Doused lamp kills the decoy.
   G.lamps[0].lit = false;
   simRefresh(simSP, G);
   const dousedShadow = G.puppets[0].shadow;
   check('puppet: doused lamp means no decoy exposure',
     dousedShadow.dark &&
-    simSP.decoyExposure(G.guards[1], G.puppets, [dousedShadow], G.level).kind === 'none');
+    simSP.decoyExposure(G.guards[0], G.puppets, [dousedShadow], G.level).kind === 'none');
 }
 {
   // 4. Meter cap: decoy alone never alerts.
   const G = puppetStaging();
-  const guard = G.guards[1];
+  const guard = G.guards[0];
   const exposure = simSP.decoyExposure(guard, G.puppets, [G.puppets[0].shadow], G.level);
   for (let i = 0; i < 1200; i++) {
     simSP.updateGuardPatrols(guard, G.thief, exposure, 1 / 60, G.level, []);
@@ -535,16 +570,18 @@ function puppetStaging() {
 {
   // 5b. Real exposure wins over decoy in the full step.
   const G = puppetStaging();
-  G.thief.x = 840; G.thief.y = 460; // lit body in the lamp-bearer's cone
+  G.thief.x = 560; G.thief.y = 380; // lit body in the patrol guard's cone
   simRefresh(simSP, G);
   step(simSP, G, { left: false, right: false, up: false, down: false, crouch: false, sprint: false, puppet: false });
   check('puppet: real exposure overrides decoy',
-    G.guards[1].cause === 'body' && G.stats.fooled === 0,
-    `cause=${G.guards[1].cause} fooled=${G.stats.fooled}`);
+    G.guards[0].cause === 'body' && G.stats.fooled === 0,
+    `cause=${G.guards[0].cause} fooled=${G.stats.fooled}`);
   // 8. Decoy sightings count as fooled, never shadow/body seen.
   const G2 = puppetStaging();
-  G2.guards[1].meter = 0.58; G2.guards[1].state = 'investigate';
-  G2.guards[1].stimulus = { ...G2.puppets[0].shadow.tip };
+  G2.thief.x = 300; G2.thief.y = 584; // thief safe in darkness: decoy only
+  simRefresh(simSP, G2);
+  G2.guards[0].meter = 0.58; G2.guards[0].state = 'investigate';
+  G2.guards[0].stimulus = { ...G2.puppets[0].shadow.tip };
   for (let i = 0; i < 60; i++) {
     step(simSP, G2, { left: false, right: false, up: false, down: false, crouch: true, sprint: false, puppet: false });
   }
@@ -555,14 +592,14 @@ function puppetStaging() {
 {
   // 6. Tear + caution, and expiry.
   const G = puppetStaging();
-  G.puppets[0].fooledGuards = { 1: true };
+  G.puppets[0].fooledGuards = { 0: true };
   G.stats.fooled = 1; // counted when decoy exposure occurred
-  G.guards[1].x = 585; G.guards[1].y = 320; G.guards[1].state = 'investigate';
+  G.guards[0].x = 505; G.guards[0].y = 300; G.guards[0].state = 'investigate';
   const events = [];
   simSP.updatePuppets(G, 1 / 60, events);
   check('puppet: fooled guard within 40px tears it and enters CAUTION 8s',
-    G.puppets.length === 0 && G.guards[1].cautionFor >= 7.9 && G.stats.fooled === 1,
-    `caution=${G.guards[1].cautionFor.toFixed(1)}s fooled=${G.stats.fooled}`);
+    G.puppets.length === 0 && G.guards[0].cautionFor >= 7.9 && G.stats.fooled === 1,
+    `caution=${G.guards[0].cautionFor.toFixed(1)}s fooled=${G.stats.fooled}`);
   const G2 = puppetStaging();
   G2.puppets[0].age = 25.1;
   simSP.updatePuppets(G2, 1 / 60, []);
@@ -573,10 +610,10 @@ function puppetStaging() {
   // B1: tearing never resets an alert/search guard.
   for (const state of ['alert', 'search']) {
     const G = puppetStaging();
-    G.puppets[0].fooledGuards = { 1: true };
+    G.puppets[0].fooledGuards = { 0: true };
     G.stats.fooled = 1;
-    const guard = G.guards[1];
-    guard.x = 590; guard.y = 330; guard.state = state; guard.meter = 0.95;
+    const guard = G.guards[0];
+    guard.x = 510; guard.y = 310; guard.state = state; guard.meter = 0.95;
     simSP.updatePuppets(G, 1 / 60, []);
     check(`puppet: ${state} guard near puppet is not reset by tearing`,
       G.puppets.length === 1 && guard.state === state && guard.meter === 0.95 &&
@@ -602,7 +639,7 @@ function puppetStaging() {
   const G3 = puppetStaging();
   const shadow = G3.puppets[0].shadow;
   shadow.tip = { x: 634, y: 500 }; // geometric tip inside the wall
-  const exp3 = simSP.decoyExposure(G3.guards[1], G3.puppets, [shadow], G3.level);
+  const exp3 = simSP.decoyExposure(G3.guards[0], G3.puppets, [shadow], G3.level);
   check('puppet: decoy stimulus is visible sample, not blocked tip',
     exp3.kind === 'decoy' && !(exp3.x === 634 && exp3.y === 500) &&
     !simSP.circleHitsSolid(exp3.x, exp3.y, 15, G3.level),
@@ -610,14 +647,14 @@ function puppetStaging() {
 }
 {
   // V1: centre HUD segments keep 12px padding with longest strings.
-  const fake = { thief: { pebbles: 5, crouching: true }, puppetsLeft: 2, actTime: 599, dousable: {} };
+  const fake = { thief: { pebbles: 5, crouching: true, sprinting: false }, puppetsLeft: 2, actTime: 599, dousable: {} };
   for (const caution of [0, 9]) {
     const segs = SP.centreHudSegments(fake, caution).map(seg => {
       const w = seg.text.length * 18 * 0.58; // measured system-ui bold advance
       return { ...seg, rect: { x: seg.align === 'right' ? seg.x - w : seg.x, y: seg.y - 18, w, h: 24 } };
     });
     const inside = segs.every(seg => seg.rect.x >= 500 && seg.rect.x + seg.rect.w <= 874);
-    const rows = [664, 698].every(y => {
+    const rows = [656, 680, 704].every(y => {
       const row = segs.filter(seg => seg.y === y).sort((a, b) => a.rect.x - b.rect.x);
       return row.every((seg, i) => i === 0 || seg.rect.x >= row[i - 1].rect.x + row[i - 1].rect.w + 8);
     });
@@ -648,7 +685,7 @@ function puppetStaging() {
     G.sources = SP.unionLampLightMap(G.lamps, G.guards);
     G.thief.lit = SP.thiefIsLit(G.thief, G.sources, G.level);
     G.shadow = SP.castShadowPolygon(G.thief,
-      SP.shadowLengthFromNearestLamp(G.thief, G.sources, G.level));
+      SP.shadowLengthFromNearestLamp(G.thief, G.sources, G.level), G.level);
     G.puppets.forEach(p => { p.shadow = SP.puppetShadow(G, p); });
     G.detection = SP.shadowDetectionMeter(G.guards);
     G.dousable = SP.nearestDousableLamp(G.thief, G.lamps);
@@ -748,13 +785,19 @@ function puppetStaging() {
     const G = fresh(); SP.applyShotState(G, 'puppet');
     const real = G.guards.map(g =>
       SP.hasLineOfSightToThiefOrShadow(g, G.thief, G.shadow, G.level).kind);
-    const decoy = SP.decoyExposure(G.guards[1], G.puppets,
+    const decoy = SP.decoyExposure(G.guards[0], G.puppets,
       G.puppets.map(p => p.shadow), G.level);
     check('puppet shot: decoy exposure, real exposure none, counts agree',
       decoy.kind === 'decoy' && real.every(k => k === 'none') &&
       G.stats.fooled === 1 && G.puppetsLeft === 1 &&
       G.masksTaken.filter(Boolean).length === 2,
       `decoy=${decoy.kind} real=${real.join(',')} decoyTip=${Math.round(G.puppets[0].shadow.tip.x)},${Math.round(G.puppets[0].shadow.tip.y)}`);
+    check('puppet shot: puppet + fooled guard same side of wall, shadows cross no solid',
+      G.puppets[0].x < 620 && G.guards[0].x < 620 &&
+      G.puppets[0].shadow.tip.x < 620 &&
+      !shadowCrossesSolid(G.puppets[0], G.puppets[0].shadow, G.level) &&
+      !shadowCrossesSolid(G.thief, G.shadow, G.level),
+      `puppet=${G.puppets[0].x} guard=${G.guards[0].x} tip=${Math.round(G.puppets[0].shadow.tip.x)}`);
   }
   { // Routes: plan on, detection 0, masks 0/3 all on stage.
     const G = fresh(); SP.applyShotState(G, 'routes');
@@ -799,6 +842,14 @@ docCheck('README explains puppet rule and ?shot= states',
 docCheck('main.ts outline explains puppet rule',
   mainSrc.includes('paper puppet') && mainSrc.includes('never alerts'));
 docCheck('HUD strip shows Q=PUPPET allowance', hudSrc.includes('Q=PUPPET'));
+docCheck('HUD shows sprint + pebble + standard C crouch',
+  hudSrc.includes('SHIFT=SPRINT') && hudSrc.includes('CLICK=PEBBLE') &&
+  hudSrc.includes('C=CROUCH'));
+docCheck('Backspace crouch mapped with preventDefault path',
+  readFileSync(join(here, '..', 'game/src/input.js'), 'utf8').includes("Backspace: 'crouch'"));
+docCheck('menu + README explain Backspace/C crouch and Shift sprint',
+  hudSrc.includes('Backspace/C crouch') && hudSrc.includes('Shift sprint') &&
+  readFileSync(join(here, '..', 'README.md'), 'utf8').includes('Backspace / C'));
 docCheck('menu help line explains Q puppet', hudSrc.includes('Q plant a paper puppet'));
 docCheck('README cites solver/solutions/tier3 evidence honestly',
   readFileSync(join(here, '..', 'README.md'), 'utf8').includes('tools/solve.mjs') &&

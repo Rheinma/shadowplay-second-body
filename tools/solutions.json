@@ -109,13 +109,16 @@
       "ticks": 394,
       "timeSec": 6.6,
       "grade": "SHADOW",
-      "shadowSeen": 3,
+      "shadowSeen": 4,
       "bodySeen": 0,
       "maxMeter": 0,
       "maxDev": 43,
       "frames": "CCGCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKCCCCCGCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCKCCCCCCCCCGCCCCCCCCCCCCCCCCCCCCCCCCCCCGGEEEEEEEEEJJJJFFFFFFFFEEEEGEEEEEEEEEEEFFFFFBBBBBBFFEEEEEEEEFFFFFFBCCKCCKCCCKCCKCCGGGEEEEEEEEEEEEEEEEEEEEEEEEEEEEEAIIKCGCGCGCGCGGGEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
       "attempts": [
         "planner-relaxed: plan 409 ticks -> exit grade SHADOW bodySeen 0 shadowSeen 3 maxLag 24.4px maxDev 43px"
+      ],
+      "notes": [
+        "shadowSeen re-verified after shadow wall-occlusion fix (Rhein puppet-shot defect): same recorded frames, exit and grade unchanged"
       ]
     },
     "act3-TIMING": {
@@ -213,7 +216,7 @@
       "ticks": 986,
       "timeSec": 16.4,
       "grade": "SHADOW",
-      "shadowSeen": 5,
+      "shadowSeen": 2,
       "bodySeen": 0,
       "maxMeter": 0,
       "maxDev": 177,
@@ -223,6 +226,9 @@
         "planner-relaxed: no trajectory",
         "planner-2d-192: plan 986 ticks -> exit grade SHADOW bodySeen 0 shadowSeen 4 maxLag 4.5px maxDev 177px",
         "replay re-verified after spawn/route raise to y584: exit, grade SHADOW"
+      ],
+      "notes": [
+        "shadowSeen re-verified after shadow wall-occlusion fix (Rhein puppet-shot defect): same recorded frames, exit and grade unchanged"
       ]
     },
     "act4-RISK": {
@@ -235,7 +241,7 @@
       "ticks": 1069,
       "timeSec": 17.8,
       "grade": "SHADOW",
-      "shadowSeen": 2,
+      "shadowSeen": 1,
       "bodySeen": 0,
       "maxMeter": 0,
       "maxDev": 189,
@@ -244,16 +250,19 @@
         "planner-relaxed: no trajectory",
         "planner-2d-192: plan 1069 ticks -> exit grade SHADOW bodySeen 0 shadowSeen 2 maxLag 4.5px maxDev 189px",
         "replay re-verified after spawn/route raise to y584: exit, grade SHADOW"
+      ],
+      "notes": [
+        "shadowSeen re-verified after shadow wall-occlusion fix (Rhein puppet-shot defect): same recorded frames, exit and grade unchanged"
       ]
     }
   },
   "puppetDemo": {
     "act": 1,
-    "route": "RISK",
-    "plantTick": 430,
-    "note": "Same recorded frames as act1-RISK plus one puppet plant (bit 64) at tick 430. With puppet: exit, grade GHOST, shadowSeen 0, fooled 1. Same frames without the puppet bit: exit, grade GHOST, shadowSeen 0, fooled 0. This proves a guard can be fooled during a recorded exit; it does not prove a sighting reduction or a puppet-only win.",
+    "route": 4,
+    "plantTick": 610,
+    "note": "Same recorded frames as act1-RISK plus one puppet plant (bit 64) at tick 610, re-found after the shadow wall-occlusion fix. With puppet: exit, grade GHOST, shadowSeen 0, fooled 1. Same frames without the puppet bit: exit, grade GHOST, shadowSeen 0, fooled 0. This proves a guard can be fooled during a recorded exit; it does not prove a sighting reduction or a puppet-only win.",
     "ticks": 859,
-    "frames": "CGCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCGGGEEEEEEEEEEEEEEEEEEFFBBBBBBBBBFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFEFFFFFFFFFFFFFFFFFFFBBBBBBBBBBBRRVVVVVVVVVVVVVVVVVUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUVVVQZZZZYYQSWSWSWSSWSWSSWSWSSWSWSSWSWSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS[SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSWWUUUUUUUUUUUUUUUUUUWUWWUWWUWWUWWSSaSaaaaSaaaaSaaaaaYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSCEEEEEEEEEECIKKKKCGGGCGGGCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCGGGGEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+    "frames": "CGCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCGGGEEEEEEEEEEEEEEEEEEFFBBBBBBBBBFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFGFEFFFFFFFFFFFFFFFFFFFBBBBBBBBBBBRRVVVVVVVVVVVVVVVVVUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUVVVQZZZZYYQSWSWSWSSWSWSSWSWSSWSWSSWSWSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSWWUUUUUUUUUUUUUUUUUUWUWWUWWUWWUWWSSaSaaaaSaaaaSaaaaaYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY}YYSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSCEEEEEEEEEECIKKKKCGGGCGGGCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCGGGGEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
   },
   "puppetProofSearch": {
     "generated": "2026-12-17T15:18:46.014Z",

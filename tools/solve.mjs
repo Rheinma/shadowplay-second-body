@@ -191,7 +191,7 @@ function probeExposureAt(G, x, y) {
   const sources = SP.unionLampLightMap(G.lamps, G.guards);
   const lit = SP.thiefIsLit(G.thief, sources, G.level);
   const src = SP.shadowLengthFromNearestLamp(G.thief, sources, G.level);
-  const shadow = SP.castShadowPolygon({ ...G.thief, lit }, src);
+  const shadow = SP.castShadowPolygon({ ...G.thief, lit }, src, G.level);
   let worst = 'none';
   for (const guard of G.guards) {
     const e = SP.hasLineOfSightToThiefOrShadow(guard, { ...G.thief, lit }, shadow, G.level);

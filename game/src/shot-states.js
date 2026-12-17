@@ -67,47 +67,48 @@ SP.applyShotState = function (G, name) {
       // YOU is drawn by drawThief itself (ring + label), not duplicated here.
     ];
   } else if (name === 'puppet' || name === 'relight') {
-    // Act II: paper puppet planted in the left lamp pool; its decoy
-    // shadow falls east into the lamp-bearer's cone and earns a ?
-    // while the real thief waits dark between the west crates.
-    // Puppet (560,300) lit by lamp (340,222) — moved west on its rail
-    // so the lamp itself is in frame, clear of the patrol guard's
-    // head — decoy tip ~(809,388), guard (900,428) decoy exposure,
-    // real exposure none (thief (470,470) is outside both cones; his
-    // own black shadow, cast west by the bearer's lantern, stays
-    // visible and distinct from the hatched decoy). Centre + south-
-    // west masks taken (2/3): the centre mask sat half behind the
-    // wall under the decoy spine; the north-east mask stays visible.
+    // Act II, restaged after Rhein spotted the old decoy shadow
+    // apparently crossing the centre wall to the east guard. The
+    // puppet and the guard it fools are now on the SAME (west) side
+    // of that wall: puppet (480,280) in the left lamp pool, decoy
+    // shadow cast south-east and occluded by the centre wall, tip
+    // (618,337) on the wall's west face. Patrol guard (450,465)
+    // faces that visible decoy point and earns the ?. The real thief
+    // waits east at (820,470); his own black shadow is occluded by
+    // the south wall and no guard has real exposure. Lamp-bearer
+    // (1020,428) faces east, away from the bait. Centre + south-west
+    // masks taken (2/3); the north-east mask stays visible.
     // Camera 1.3x at (241,145): EXIT plate right edge at screen
-    // ~1271, puppet/thief/guard all clear of the HUD strip.
+    // ~1271, puppet/thief/guards all clear of the HUD strip.
     SP.startAct(G, 1);
     G.time = 9.6;
     G.lamps[0].x = 340; G.lamps[0].y = 222;
     G.lamps[1].x = 920; G.lamps[1].y = 588;
-    G.thief.x = 470; G.thief.y = 470; G.thief.facing = -0.5; // standing: full-length shadow
-    G.puppets = [{ x: 560, y: 300, facing: 0.6, age: 3, shadow: null, fooledGuards: { 1: true } }];
+    G.thief.x = 820; G.thief.y = 470; G.thief.facing = -0.5;
+    G.puppets = [{ x: 480, y: 280, facing: 0.6, age: 3, shadow: null, fooledGuards: { 0: true } }];
     G.puppetsLeft = 1;
     G.stats.fooled = 1;
     var g0 = G.guards[0];
-    g0.x = 400; g0.y = 246; g0.facing = 0; g0.meter = 0; g0.cause = 'shadow';
+    g0.x = 450; g0.y = 465;
+    g0.facing = Math.atan2(337 - 465, 618 - 450);
+    g0.meter = 0.58; g0.cause = 'decoy'; g0.state = 'investigate';
+    g0.stimulus = { x: 618, y: 337 }; g0.glyph = '?';
     var g1 = G.guards[1];
-    g1.x = 900; g1.y = 428;
-    g1.facing = Math.atan2(388 - 428, 809 - 900);
-    g1.meter = 0.58; g1.cause = 'decoy'; g1.state = 'investigate';
-    g1.stimulus = { x: 809, y: 388 }; g1.glyph = '?';
+    // Pebble noise ring was tried here and skipped: it crowded shot 2
+    // (second ?, east cone over the thief). East guard stays patrol.
+    g1.x = 1020; g1.y = 428; g1.facing = 0;
+    g1.meter = 0; g1.cause = 'shadow'; g1.state = 'patrol'; g1.glyph = '';
     G.masksTaken = [true, true, false];
     G.actTime = 83;
     G.shotCamera = { scale: 1.3, cx: 241, cy: 145 }; // cy145: EXIT door top clears banner
     G.shotBanner = 'A SHADOW WITH NOBODY IN IT';
     G.shotCaption = 'Q PLANTS A PUPPET  ·  GUARD WATCHES THE DECOY';
     G.shotCallouts = [
-      // Two plates only: the ? bubble already shows the bait taken,
-      // so the old GUARD TAKES THE BAIT plate (which covered the
-      // north-east mask under zoom) is retired. PUPPET plate north
-      // of the puppet, clear of the centre wall; DECOY plate in the
-      // floor gap between the south crates, leader to the decoy tip.
-      { bx: 390, by: 205, tx: 560, ty: 252, text: 'PUPPET (Q)', size: 28, fg: '#ffb35c' },
-      { bx: 620, by: 610, tx: 809, ty: 388, text: 'DECOY = ?', size: 28, fg: '#ffb35c' }
+      // PUPPET plate north-west of the puppet; DECOY plate west of
+      // the centre wall, leader to the occluded decoy tip on the
+      // wall's west face. Neither plate covers a body, ? or EXIT.
+      { bx: 300, by: 180, tx: 480, ty: 232, text: 'PUPPET (Q)', size: 28, fg: '#ffb35c' },
+      { bx: 100, by: 500, tx: 618, ty: 337, text: 'DECOY = ?', size: 28, fg: '#ffb35c' }
     ];
   } else if (name === 'routes') {
     // Act II stage plan: three dashed routes over the live level.
@@ -116,15 +117,16 @@ SP.applyShotState = function (G, name) {
     // together, and that span (~999px wide, ~439px tall in world
     // units) cannot fit a 1.3x viewport (985x403). 1.19x plus the
     // one-line banner still renders the plan materially larger than
-    // the old full-stage shot. Thief at (700,540): clear of every
-    // route line, and the second lamp (1000,588) throws a long
-    // shadow west across open floor — visible in this shot too.
+    // the old full-stage shot. Thief at (700,460): clear of every
+    // route line, and the second lamp (1086,588) throws a long
+    // shadow west across open floor (occlusion-checked) — visible in this shot too.
     // Route labels are screen-space (SP.routeLabelLayout).
     SP.startAct(G, 1);
     G.time = 6.1;
     G.lamps[0].x = 300; G.lamps[0].y = 222;
-    G.lamps[1].x = 1000; G.lamps[1].y = 588;
-    G.thief.x = 700; G.thief.y = 540; G.thief.facing = -0.3;
+    G.lamps[1].x = G.lamps[1].x1 = G.lamps[1].x2 = 1086;
+    G.lamps[1].y = G.lamps[1].y1 = G.lamps[1].y2 = 588; // frozen rail end
+    G.thief.x = 700; G.thief.y = 460; G.thief.facing = -0.3;
     G.shotCamera = { scale: 1.19, cx: 215, cy: 146 }; // cy146: EXIT door top clears banner; cx215 keeps PROP STORE out
     G.shotBanner = 'THREE ROUTES — ONE EXIT';
     G.shotCaption = 'TIMING WAITS  ·  SHADOW DUMPS  ·  RISK CUTS THROUGH';

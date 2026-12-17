@@ -79,41 +79,99 @@ SP.raycastRects = function (ox, oy, angle, rects, maxDist) {
 // The one detection shadow: cast away from the nearest lit lamp (or a
 // lamp-bearer's lantern). Closer to the lamp = longer shadow. In darkness
 // the shadow shrinks to a faint stub and stops betraying you.
-SP.castShadowPolygon = function (thief, source) {
+//
+// Occlusion: a shadow is floor geometry, so walls/crates/curtains stop
+// it. Each lateral ray of the tapered quad is raycast against the same
+// sight blockers that clip vision cones and terminates at the first
+// solid face. That keeps rendering and detection one geometry: the
+// spine length below is the centre ray, shadowSamplePoints walk that
+// occluded spine, and no part of the polygon reappears on the far side
+// of a wall. A ray that slips past a pillar edge keeps its full length,
+// so cover can notch the shadow without shortening the exposed spine.
+SP.castShadowPolygon = function (thief, source, level) {
+  var angle, length, halfBase, halfTip, dark;
   if (!source) {
-    var a = thief.facing + Math.PI;
-    return {
-      points: shadowQuad(thief.x, thief.y, a, 44, 15, 6),
-      tip: { x: thief.x + Math.cos(a) * 44, y: thief.y + Math.sin(a) * 44 },
-      angle: a, length: 44, dark: true, source: null
-    };
+    angle = thief.facing + Math.PI;
+    length = 44; halfBase = 15; halfTip = 6; dark = true;
+  } else {
+    var dx = thief.x - source.x, dy = thief.y - source.y;
+    var d = Math.max(24, Math.sqrt(dx * dx + dy * dy));
+    angle = Math.atan2(dy, dx);
+    length = SP.clamp(380 - d * 0.5, 130, 300);
+    // Beyond the lamp pool the shadow fades shorter: a distant lamp does
+    // not throw a full-length shadow across the whole stage (or off it).
+    if (source.radius && d > source.radius) {
+      length *= Math.pow(source.radius / d, 0.7);
+    }
+    if (thief.crouching) length *= 0.54; // crouchShortensShadow, geometrically
+    halfBase = 26; halfTip = 12; dark = false;
   }
-  var dx = thief.x - source.x, dy = thief.y - source.y;
-  var d = Math.max(24, Math.sqrt(dx * dx + dy * dy));
-  var angle = Math.atan2(dy, dx);
-  var length = SP.clamp(380 - d * 0.5, 130, 300);
-  // Beyond the lamp pool the shadow fades shorter: a distant lamp does
-  // not throw a full-length shadow across the whole stage (or off it).
-  if (source.radius && d > source.radius) {
-    length *= Math.pow(source.radius / d, 0.7);
+  var blockers = level ? SP.sightBlockers(level) : [];
+  var px = -Math.sin(angle), py = Math.cos(angle);
+  var fractions = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
+  var tips = [], centreLength = length, occluded = false, i, f;
+  for (i = 0; i < fractions.length; i++) {
+    f = fractions[i];
+    var bx = thief.x + px * halfBase * f;
+    var by = thief.y + py * halfBase * f;
+    var intendedX = thief.x + Math.cos(angle) * length + px * halfTip * f;
+    var intendedY = thief.y + Math.sin(angle) * length + py * halfTip * f;
+    var edgeAngle = Math.atan2(intendedY - by, intendedX - bx);
+    var edgeLength = SP.dist(bx, by, intendedX, intendedY);
+    var hit = blockers.length ?
+      SP.raycastRects(bx, by, edgeAngle, blockers, edgeLength) : edgeLength;
+    // Stop a hair before the solid face so the polygon edge never
+    // paints over the wall/crate it terminated against.
+    var rayLength = hit < edgeLength ? Math.max(0, hit - 2) : edgeLength;
+    if (rayLength < edgeLength) occluded = true;
+    var t = edgeLength ? rayLength / edgeLength : 0;
+    if (f === 0) centreLength = length * t;
+    tips.push({ x: bx + (intendedX - bx) * t, y: by + (intendedY - by) * t });
   }
-  if (thief.crouching) length *= 0.54; // crouchShortensShadow, geometrically
+  var points = [{ x: thief.x - px * halfBase, y: thief.y - py * halfBase }]
+    .concat(tips)
+    .concat([{ x: thief.x + px * halfBase, y: thief.y + py * halfBase }]);
+  // Boundary between a terminated ray and a ray that slips past a
+  // corner must walk around that corner, not cut through the solid.
+  // Insert the blocker corner with the shortest detour until no
+  // polygon edge crosses a blocker interior.
+  for (var guardPass = 0; guardPass < 24; guardPass++) {
+    var inserted = false;
+    for (i = 0; i < points.length && !inserted; i++) {
+      var a = points[i], b = points[(i + 1) % points.length];
+      for (var j = 0; j < blockers.length; j++) {
+        var r = blockers[j];
+        if (!SP.segmentCrossesRect(a.x, a.y, b.x, b.y, r)) continue;
+        var corners = [
+          { x: r.x, y: r.y }, { x: r.x + r.w, y: r.y },
+          { x: r.x + r.w, y: r.y + r.h }, { x: r.x, y: r.y + r.h }
+        ];
+        var bestCorner = null, bestDetour = Infinity;
+        corners.forEach(function (c) {
+          if (SP.segmentCrossesRect(a.x, a.y, c.x, c.y, r) ||
+              SP.segmentCrossesRect(c.x, c.y, b.x, b.y, r)) return;
+          var detour = SP.dist(a.x, a.y, c.x, c.y) + SP.dist(c.x, c.y, b.x, b.y);
+          if (detour < bestDetour) { bestDetour = detour; bestCorner = c; }
+        });
+        if (bestCorner) {
+          points.splice(i + 1, 0, bestCorner);
+          inserted = true;
+        }
+        break;
+      }
+    }
+    if (!inserted) break;
+  }
   return {
-    points: shadowQuad(thief.x, thief.y, angle, length, 26, 12),
-    tip: { x: thief.x + Math.cos(angle) * length, y: thief.y + Math.sin(angle) * length },
-    angle: angle, length: length, dark: false, source: source
+    points: points,
+    tip: {
+      x: thief.x + Math.cos(angle) * centreLength,
+      y: thief.y + Math.sin(angle) * centreLength
+    },
+    angle: angle, length: centreLength, rawLength: length,
+    occluded: occluded, dark: dark, source: source || null
   };
 };
-function shadowQuad(x, y, angle, length, halfBase, halfTip) {
-  var px = -Math.sin(angle), py = Math.cos(angle);
-  var tx = x + Math.cos(angle) * length, ty = y + Math.sin(angle) * length;
-  return [
-    { x: x + px * halfBase, y: y + py * halfBase },
-    { x: tx + px * halfTip, y: ty + py * halfTip },
-    { x: tx - px * halfTip, y: ty - py * halfTip },
-    { x: x - px * halfBase, y: y - py * halfBase }
-  ];
-}
 // Sample points along the shadow spine: middle and tip are what guards catch.
 SP.shadowSamplePoints = function (thief, shadow) {
   var pts = [], ts = [0.3, 0.55, 0.8, 1.0], i;
@@ -173,10 +231,10 @@ SP.shadowDetectionMeter = function (guards) {
 SP.puppetShadow = function (G, puppet) {
   var pseudo = { x: puppet.x, y: puppet.y, facing: puppet.facing, crouching: false };
   if (!SP.thiefIsLit(pseudo, G.sources, G.level)) {
-    return SP.castShadowPolygon(pseudo, null);
+    return SP.castShadowPolygon(pseudo, null, G.level);
   }
   var source = SP.shadowLengthFromNearestLamp(pseudo, G.sources, G.level);
-  return SP.castShadowPolygon(pseudo, source);
+  return SP.castShadowPolygon(pseudo, source, G.level);
 };
 SP.puppetVisibility = function (puppet, shadow) {
   return SP.shadowVisibility({ crouching: false }, shadow);

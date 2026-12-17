@@ -49,6 +49,29 @@ await page.keyboard.up('KeyW');
 const north = JSON.parse(await page.evaluate(() => window.gameState()));
 check('thief moves north, objective reachable', north.thief.y < moved.thief.y - 60,
   `y ${Math.round(moved.thief.y)} -> ${Math.round(north.thief.y)} mode=${north.mode}`);
+// Ergonomic crouch: D + Backspace (C kept), then Shift sprint.
+await page.keyboard.press('KeyR');
+await page.waitForTimeout(300);
+const crouchStart = JSON.parse(await page.evaluate(() => window.gameState()));
+await page.keyboard.down('KeyD');
+await page.keyboard.down('Backspace');
+await page.waitForTimeout(700);
+const crouched = JSON.parse(await page.evaluate(() => window.gameState()));
+await page.keyboard.up('Backspace');
+await page.keyboard.up('KeyD');
+check('D+Backspace crouches and moves slowly', crouched.thief.crouching === true &&
+  crouched.thief.x > crouchStart.thief.x + 25 && crouched.thief.x < crouchStart.thief.x + 110,
+  `x ${Math.round(crouchStart.thief.x)} -> ${Math.round(crouched.thief.x)} crouching=${crouched.thief.crouching}`);
+await page.keyboard.down('ShiftLeft');
+await page.keyboard.down('KeyD');
+await page.waitForTimeout(700);
+const sprinted = JSON.parse(await page.evaluate(() => window.gameState()));
+await page.keyboard.up('KeyD');
+await page.keyboard.up('ShiftLeft');
+check('Shift+D sprints faster than crouch', sprinted.thief.sprinting === true &&
+  sprinted.thief.x > crouched.thief.x + 110,
+  `x ${Math.round(crouched.thief.x)} -> ${Math.round(sprinted.thief.x)} sprinting=${sprinted.thief.sprinting}`);
+await page.screenshot({ path: '/tmp/shadowplay-hud-controls.jpg', type: 'jpeg', quality: 88 });
 check('no console/page errors', errors.length === 0, errors.join('; '));
 await browser.close();
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nPLAYTEST ALL PASS');

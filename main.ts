@@ -1,7 +1,7 @@
 // SHADOWPLAY — a shadow-puppet theatre stealth game where your shadow is a second body:
 // moving stage lamps throw it across guard vision cones, so hiding the thief is not enough.
 // Four acts, three routes per act (TIMING / SHADOW / RISK), three guard kinds (patrol,
-// lamp-bearer, stationary sweeper that turns toward decoy shadows), cover-clipped cones, dousable lamps guards relight,
+// lamp-bearer, stationary sweeper that turns toward decoy shadows), cover-clipped cones and wall-occluded cast shadows, dousable lamps guards relight,
 // pebble distractions, a paper puppet decoy whose shadow baits guards and never alerts them (Q, two per act),
 // crouch-shortened shadows, a wary CAUTION phase, three gold masks per act, and a debrief
 // grading GHOST / SHADOW / SPOTTED with shadow-seen, body-seen and guards-fooled counts.

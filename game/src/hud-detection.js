@@ -22,20 +22,25 @@ SP.HUD_PANELS = [
 // Pure centre-HUD layout (panel x488..886): every segment stays inside
 // 12px padding (x500..874) even for the longest caution string.
 SP.centreHudSegments = function (G, caution) {
+  // Tidy 3-row control grid, two columns, 12px padding (x500..874):
+  // tools / movement / act helpers. Sprint and standard C crouch are
+  // always visible (Backspace alternative in menu/help/README); active movement state highlights in place.
   var segs = [
-    { text: 'PEBBLES ' + G.thief.pebbles, x: 500, y: 664, align: 'left', fg: '#ffffff' },
-    { text: 'Q=PUPPET ' + G.puppetsLeft, x: 642, y: 664, align: 'left',
+    { text: 'CLICK=PEBBLE ' + G.thief.pebbles, x: 500, y: 656, align: 'left', fg: '#ffffff' },
+    { text: 'Q=PUPPET ' + G.puppetsLeft, x: 874, y: 656, align: 'right',
       fg: G.puppetsLeft > 0 ? '#ffb35c' : '#8fa3b0' },
-    { text: 'C=CROUCH', x: 874, y: 664, align: 'right',
+    { text: 'SHIFT=SPRINT', x: 500, y: 680, align: 'left',
+      fg: G.thief.sprinting ? '#ffd166' : '#cfe3ee' },
+    { text: 'C=CROUCH', x: 874, y: 680, align: 'right',
       fg: G.thief.crouching ? '#7bf1d3' : '#cfe3ee' }
   ];
   if (caution > 0) {
-    segs.push({ text: 'CAUTION ' + fmtTime(caution) + ' · WARY PATROL', x: 500, y: 698, align: 'left', fg: '#ffb703' });
-    segs.push({ text: 'E=DOUSE', x: 874, y: 698, align: 'right', fg: '#ffd98a' });
+    segs.push({ text: 'CAUTION ' + fmtTime(caution) + ' · WARY', x: 500, y: 704, align: 'left', fg: '#ffb703' });
+    segs.push({ text: 'E=DOUSE', x: 874, y: 704, align: 'right', fg: '#ffd98a' });
   } else {
-    segs.push({ text: fmtTime(G.actTime) + ' · E=DOUSE', x: 500, y: 698, align: 'left',
+    segs.push({ text: fmtTime(G.actTime) + ' · E=DOUSE', x: 500, y: 704, align: 'left',
       fg: G.dousable ? '#ffd98a' : '#cfe3ee' });
-    segs.push({ text: 'TAB=PLAN · H=NOTES', x: 874, y: 698, align: 'right', fg: '#cfe3ee' });
+    segs.push({ text: 'TAB=PLAN · H=NOTES', x: 874, y: 704, align: 'right', fg: '#cfe3ee' });
   }
   return segs;
 };
@@ -94,9 +99,9 @@ SP.renderHud = function (ctx, G) {
   ctx.strokeStyle = caution > 0 ? '#ffb703' : 'rgba(255,255,255,0.22)';
   ctx.lineWidth = caution > 0 ? 4 : 2;
   ctx.stroke();
-  // Two rows, 12px panel padding on both sides, right-hand items
-  // right-aligned to x=874 so nothing sits flush on the panel edge
-  // (C=CROUCH / H=NOTES used to). SP.centreHudSegments is the pure
+  // Three tidy rows, 12px panel padding, right column right-aligned
+  // to x=874 so nothing sits flush on the panel edge.
+  // SP.centreHudSegments is the pure
   // layout the validator geometry-checks with the longest strings.
   SP.centreHudSegments(G, caution).forEach(function (seg) {
     ctx.font = '800 18px system-ui, sans-serif';
@@ -202,7 +207,7 @@ SP.renderOverlay = function (ctx, G) {
     ctx.fillText('Hide your body — your shadow still betrays you.', 640, 320);
     ctx.font = '700 26px system-ui, sans-serif';
     ctx.fillStyle = '#cfe3ee';
-    ctx.fillText('WASD / arrows move · C crouch (short shadow) · Shift sprint (loud)', 640, 380);
+    ctx.fillText('WASD / arrows move · Backspace/C crouch (short shadow) · Shift sprint (loud)', 640, 380);
     ctx.fillText('E douse lamp · Click throw pebble · Tab stage plan · H annotations', 640, 418);
     ctx.fillText('Q plant a paper puppet — its shadow draws guards, never alerts them', 640, 456);
     ctx.fillText('Shadow in a cone earns a ? — a lit body earns a !. Reach the EXIT unseen.', 640, 494);
