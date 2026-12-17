@@ -8,7 +8,11 @@ SP.applyShotState = function (G, name) {
   G.frozen = true;
   G.mode = 'play';
   G.toastFor = 0;
-  if (name === 'cover') {
+  if (name.indexOf('spawn') === 0) {
+    // Playtest state: the exact first frame of an act, thief at spawn.
+    SP.startAct(G, Math.min(2, Math.max(0, parseInt(name.slice(5), 10) || 0)));
+    G.toastFor = 0;
+  } else if (name === 'cover') {
     // Act I: body safe in darkness, long shadow deep inside the cone, ?
     SP.startAct(G, 0);
     G.time = 4.2;
@@ -27,16 +31,17 @@ SP.applyShotState = function (G, name) {
     G.time = 9.6;
     G.lamps[0].x = 400; G.lamps[0].y = 222;
     G.lamps[0].lit = false; G.lamps[0].smoke = 1; G.lamps[0].dousedFor = 1.2;
-    G.lamps[1].x = 920; G.lamps[1].y = 612;
-    G.thief.x = 300; G.thief.y = 452; G.thief.facing = 0.2; G.thief.crouching = true;
+    G.lamps[1].x = 920; G.lamps[1].y = 588;
+    G.thief.x = 520; G.thief.y = 452; G.thief.facing = 0.2; G.thief.crouching = true;
     var g0 = G.guards[0];
     g0.x = 366; g0.y = 296; g0.facing = Math.atan2(222 - 296, 400 - 366);
     g0.state = 'relight'; g0.relightLamp = G.lamps[0]; g0.relightFor = 1.5;
     g0.meter = 0.36; g0.cause = 'noise'; g0.glyph = '?';
     G.lamps[0].relightBy = g0;
     var g1 = G.guards[1];
-    g1.x = 952; g1.y = 428; g1.facing = Math.PI; g1.meter = 0.1; g1.cause = 'shadow';
-    G.pebbles = [{ x0: 300, y0: 452, x: 700, y: 452, t: 1, landed: true, ringFor: 0.45 }];
+    g1.x = 952; g1.y = 428; g1.facing = Math.PI; g1.meter = 0; g1.cause = 'shadow';
+    g1.cautionFor = 9; // wary patrol after a failed search (CAUTION label + HUD)
+    G.pebbles = [{ x0: 520, y0: 452, x: 700, y: 452, t: 1, landed: true, ringFor: 0.45 }];
     G.masksTaken = [true, false, false];
     G.thief.pebbles = 4;
     G.actTime = 83;
@@ -45,7 +50,7 @@ SP.applyShotState = function (G, name) {
     SP.startAct(G, 1);
     G.time = 6.1;
     G.lamps[0].x = 300; G.lamps[0].y = 222;
-    G.lamps[1].x = 1000; G.lamps[1].y = 612;
+    G.lamps[1].x = 1000; G.lamps[1].y = 588;
     G.thief.x = 420; G.thief.y = 440; G.thief.facing = -0.3;
     G.guards[0].x = 400; G.guards[0].y = 246; G.guards[0].facing = 0;
     G.guards[1].x = 920; G.guards[1].y = 428; G.guards[1].facing = Math.PI;
@@ -64,7 +69,7 @@ SP.applyShotState = function (G, name) {
     a0.meter = 0.92; a0.cause = 'body'; a0.state = 'alert'; a0.glyph = '!';
     var a1 = G.guards[1];
     a1.x = 700; a1.y = 452; a1.facing = -0.4; a1.meter = 0.44; a1.cause = 'shadow'; a1.glyph = '?';
-    a1.state = 'suspicious'; a1.stimulus = { x: 880, y: 380 };
+    a1.state = 'suspicious'; a1.stimulus = { x: 880, y: 380 }; a1.cautionFor = 7;
     G.guards[0].x = 250; G.guards[0].y = 380; G.guards[0].facing = 1.57;
     G.masksTaken = [true, true, false];
     G.actTime = 121;

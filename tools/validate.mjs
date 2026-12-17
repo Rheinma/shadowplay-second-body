@@ -11,7 +11,7 @@ const sandbox = { window: {}, console };
 sandbox.window = sandbox;
 vm.createContext(sandbox);
 for (const file of ['shadow-detection.js', 'guard-vision-cones.js', 'moving-stage-lamps.js',
-  'levels-three-routes.js', 'guard-patrols.js', 'thief-tools.js']) {
+  'levels-three-routes.js', 'guard-patrols.js', 'thief-tools.js', 'hud-detection.js']) {
   vm.runInContext(readFileSync(join(here, '..', 'game', 'src', file), 'utf8'), sandbox, { filename: file });
 }
 const SP = sandbox.SP;
@@ -78,6 +78,41 @@ const g4 = SP.makeGuard(level.guards[0], 0);
 g4.x = 500; g4.y = 400;
 SP.noiseRaisesSuspicionNotAlarm(g4, 560, 400, level);
 check('noise caps suspicion below alert', g4.meter <= 0.36 && g4.state === 'investigate');
+
+// Dark body caps below alert, like shadow-only exposure.
+const g5 = SP.makeGuard(level.guards[0], 0);
+for (let i = 0; i < 600; i++) {
+  SP.gradualDetectionFromShadowExposure(g5,
+    { kind: 'body-dark', distance: 150, visibility: 1 }, 1 / 60);
+}
+check('dark body meter caps at 0.82 (no full alert)', Math.abs(g5.meter - 0.82) < 1e-9, g5.meter.toFixed(2));
+
+// Caution phase: failed investigation -> wary patrol, faster meter fill.
+const g6 = SP.makeGuard(level.guards[0], 0);
+g6.state = 'investigate'; g6.investigateFor = 7; g6.stimulus = { x: g6.x, y: g6.y };
+SP.updateGuardPatrols(g6, thief, { kind: 'none', x: 0, y: 0, distance: 0, visibility: 0 }, 1 / 60, level, []);
+check('failed investigation enters caution', g6.cautionFor > 11 && g6.state === 'return',
+  `caution=${g6.cautionFor.toFixed(1)}s state=${g6.state}`);
+const gCalm = SP.makeGuard(level.guards[0], 0);
+const gWary = SP.makeGuard(level.guards[0], 0); gWary.cautionFor = 10;
+const exp = { kind: 'shadow', x: 0, y: 0, distance: 200, visibility: 1 };
+SP.updateGuardPatrols(gCalm, thief, exp, 0.5, level, []);
+SP.updateGuardPatrols(gWary, thief, exp, 0.5, level, []);
+check('caution fills meter 1.5x faster', gWary.meter > gCalm.meter * 1.4,
+  `calm=${gCalm.meter.toFixed(3)} wary=${gWary.meter.toFixed(3)}`);
+
+// HUD exclusion: no panel overlaps spawn / route points / masks / exit bodies.
+function overlaps(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+SP.LEVELS.forEach((lv, i) => {
+  const bodies = [lv.start, lv.exit, ...lv.masks,
+    ...lv.routes.flatMap(r => r.points)];
+  const bad = bodies.filter(pt => SP.HUD_PANELS.some(panel =>
+    overlaps({ x: pt.x - 26, y: pt.y - 52, w: 52, h: 84 }, panel)));
+  check(`act ${i + 1} HUD panels clear of spawn/routes/masks/exit`, bad.length === 0,
+    bad.length ? JSON.stringify(bad) : `${bodies.length} bodies checked`);
+});
 
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL CHECKS PASS');
 process.exit(failures ? 1 : 0);

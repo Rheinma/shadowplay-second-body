@@ -1,5 +1,8 @@
 // Guard state machine: patrol -> suspicious (?) -> investigate ->
-// alert (!) -> search -> return to patrol. Patrols are learnable circuits
+// alert (!) -> search -> caution -> return to patrol. Caution is the
+// wary phase after a failed investigation/search: the patrol does not
+// reset to innocent — it walks faster and its meter fills 1.5x for a
+// while, labelled CAUTION on the guard and in the HUD strip. Patrols are learnable circuits
 // with pauses and smooth facing turns, never random spins. Noise and
 // shadow sightings send guards to investigate; noise alone never
 // full-alerts (noiseRaisesSuspicionNotAlarm).
@@ -19,8 +22,13 @@ SP.makeGuard = function (def, index) {
     meter: 0, cause: 'shadow', state: 'patrol',
     stimulus: null, investigateFor: 0, searchFor: 0,
     navPath: null, relightLamp: null, relightFor: 0,
-    lastSeen: null, glyph: ''
+    lastSeen: null, glyph: '', cautionFor: 0
   };
+};
+SP.guardEntersCautionAfterFailedSearch = function (guard, seconds) {
+  guard.cautionFor = Math.max(guard.cautionFor || 0, seconds || 12);
+  guard.state = 'return';
+  guard.navPath = null;
 };
 SP.guardRelightsDousedLamp = function (guard, lamp) {
   guard.state = 'relight';
@@ -81,13 +89,17 @@ SP.circleHitsSolid = function (x, y, r, level) {
 SP.updateGuardPatrols = function (guard, thief, exposure, dt, level, events) {
   // Perception first: meter, cause glyph, state from exposure.
   var wasMeter = guard.meter;
-  SP.gradualDetectionFromShadowExposure(guard, exposure, dt);
+  if (guard.cautionFor > 0 && (guard.state === 'patrol' || guard.state === 'return')) {
+    guard.cautionFor = Math.max(0, guard.cautionFor - dt);
+  }
+  var gainDt = exposure.kind !== 'none' && guard.cautionFor > 0 ? dt * 1.5 : dt;
+  SP.gradualDetectionFromShadowExposure(guard, exposure, gainDt);
   if (exposure.kind !== 'none') {
     guard.cause = exposure.kind === 'shadow' ? 'shadow' : 'body';
     guard.stimulus = { x: exposure.x, y: exposure.y };
     guard.lastSeen = { x: thief.x, y: thief.y };
     if (wasMeter < 0.25 && guard.meter >= 0.25) events.push({ type: 'suspicious', guard: guard });
-    if (exposure.kind !== 'shadow' && guard.meter > 0.82 && guard.state !== 'alert') {
+    if (exposure.kind === 'body-lit' && guard.meter > 0.82 && guard.state !== 'alert') {
       guard.state = 'alert'; guard.navPath = null;
       events.push({ type: 'alert', guard: guard });
     } else if (guard.state === 'patrol' || guard.state === 'return') {
@@ -102,8 +114,8 @@ SP.updateGuardPatrols = function (guard, thief, exposure, dt, level, events) {
     case 'patrol': {
       if (guard.pauseFor > 0) { guard.pauseFor -= dt; break; }
       var wp = guard.path[guard.waypoint];
-      if (moveGuardToward(guard, wp.x, wp.y, guard.speed, dt, level)) {
-        guard.pauseFor = 1.15;
+      if (moveGuardToward(guard, wp.x, wp.y, guard.speed * (guard.cautionFor > 0 ? 1.3 : 1), dt, level)) {
+        guard.pauseFor = guard.cautionFor > 0 ? 0.45 : 1.15;
         guard.waypoint += guard.dir;
         if (guard.waypoint >= guard.path.length) { guard.waypoint = guard.path.length - 2; guard.dir = -1; }
         if (guard.waypoint < 0) { guard.waypoint = 1; guard.dir = 1; }
@@ -115,7 +127,7 @@ SP.updateGuardPatrols = function (guard, thief, exposure, dt, level, events) {
         guard.facing = SP.turnToward(guard.facing,
           Math.atan2(guard.stimulus.y - guard.y, guard.stimulus.x - guard.x), dt * 2.6);
       }
-      if (guard.meter < 0.1) guard.state = 'return';
+      if (guard.meter < 0.1) SP.guardEntersCautionAfterFailedSearch(guard, 6);
       else if (guard.meter > 0.55) { guard.state = 'investigate'; guard.investigateFor = 0; guard.navPath = null; }
       break;
     }
@@ -125,7 +137,7 @@ SP.updateGuardPatrols = function (guard, thief, exposure, dt, level, events) {
         followNavPath(guard, guard.stimulus.x, guard.stimulus.y, guard.speed * 1.35, dt, level);
       if (arrived) guard.facing += dt * 1.7; // look around the stimulus
       if (guard.investigateFor > 6.5 || (arrived && guard.investigateFor > 2.6 && exposure.kind === 'none')) {
-        guard.state = 'return'; guard.navPath = null; guard.glyph = '';
+        SP.guardEntersCautionAfterFailedSearch(guard, 12); guard.glyph = '';
       }
       break;
     }
@@ -140,7 +152,7 @@ SP.updateGuardPatrols = function (guard, thief, exposure, dt, level, events) {
       guard.searchFor += dt;
       if (guard.lastSeen) followNavPath(guard, guard.lastSeen.x, guard.lastSeen.y, guard.speed * 1.25, dt, level);
       guard.facing += dt * 1.4;
-      if (guard.searchFor > 4) { guard.state = 'return'; guard.navPath = null; }
+      if (guard.searchFor > 4) SP.guardEntersCautionAfterFailedSearch(guard, 12);
       break;
     }
     case 'relight': {

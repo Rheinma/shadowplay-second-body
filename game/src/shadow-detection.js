@@ -91,10 +91,15 @@ SP.castShadowPolygon = function (thief, source) {
   var dx = thief.x - source.x, dy = thief.y - source.y;
   var d = Math.max(24, Math.sqrt(dx * dx + dy * dy));
   var angle = Math.atan2(dy, dx);
-  var length = SP.clamp(452 - d * 0.58, 140, 386);
+  var length = SP.clamp(380 - d * 0.5, 130, 300);
+  // Beyond the lamp pool the shadow fades shorter: a distant lamp does
+  // not throw a full-length shadow across the whole stage (or off it).
+  if (source.radius && d > source.radius) {
+    length *= Math.pow(source.radius / d, 0.7);
+  }
   if (thief.crouching) length *= 0.54; // crouchShortensShadow, geometrically
   return {
-    points: shadowQuad(thief.x, thief.y, angle, length, 21, 9),
+    points: shadowQuad(thief.x, thief.y, angle, length, 26, 12),
     tip: { x: thief.x + Math.cos(angle) * length, y: thief.y + Math.sin(angle) * length },
     angle: angle, length: length, dark: false, source: source
   };
@@ -124,7 +129,7 @@ SP.shadowSamplePoints = function (thief, shadow) {
 // One visibility number per target, scaling detection gain by distance/light.
 SP.shadowVisibility = function (thief, shadow) {
   if (shadow.dark) return 0.12;
-  var v = SP.clamp(shadow.length / 386, 0.25, 1);
+  var v = SP.clamp(shadow.length / 300, 0.25, 1);
   if (thief.crouching) v *= 0.55;
   return v;
 };
@@ -143,7 +148,11 @@ SP.gradualDetectionFromShadowExposure = function (guard, exposure, dt) {
   }
   var gain = SP.detectionGainFromExposure(exposure.kind, exposure.distance, guard.coneRange, exposure.visibility);
   guard.meter += gain * dt;
-  if (exposure.kind === 'shadow') guard.meter = Math.min(guard.meter, 0.82);
+  // Shadow-only and dark-body exposure cap below alert: they earn a ?
+  // and an investigation, never an instant catch. Only a lit body alerts.
+  if (exposure.kind === 'shadow' || exposure.kind === 'body-dark') {
+    guard.meter = Math.min(guard.meter, 0.82);
+  }
   guard.meter = SP.clamp(guard.meter, 0, 1);
   return guard.meter;
 };

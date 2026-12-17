@@ -56,11 +56,11 @@ SP.renderStage = function (ctx, G) {
     ctx.beginPath(); ctx.arc(sx, sy, 1.8, 0, 7); ctx.fill();
   }
   ctx.textAlign = 'center';
-  ctx.font = '900 48px system-ui, sans-serif';
+  ctx.font = '900 56px system-ui, sans-serif';
   ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(10,6,16,0.9)';
-  ctx.strokeText('YOUR SHADOW IS A SECOND BODY', 596, 124);
+  ctx.strokeText('YOUR SHADOW IS A SECOND BODY', 620, 126);
   ctx.fillStyle = '#ffd98a';
-  ctx.fillText('YOUR SHADOW IS A SECOND BODY', 596, 124);
+  ctx.fillText('YOUR SHADOW IS A SECOND BODY', 620, 126);
   // Side curtains.
   drawCurtainSwag(ctx, 0); drawCurtainSwag(ctx, 1280);
   // Stage floor: teal boards.
@@ -77,10 +77,16 @@ SP.renderStage = function (ctx, G) {
     var fx = rng() * 1280, fy = 156 + rng() * 550;
     ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + 34 + rng() * 50, fy); ctx.stroke();
   }
+  // Painted stage rug + centre mark: the set reads as a theatre, not a grid.
+  ctx.fillStyle = 'rgba(91,33,64,0.34)';
+  roundRect(ctx, 330, 250, 620, 300, 26); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,217,138,0.28)'; ctx.lineWidth = 4;
+  roundRect(ctx, 346, 266, 588, 268, 20); ctx.stroke();
+  ctx.beginPath(); ctx.arc(640, 400, 74, 0, 7); ctx.stroke();
   ctx.strokeStyle = '#0d2c30'; ctx.lineWidth = 6;
   ctx.strokeRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6);
   ctx.save();
-  ctx.beginPath(); ctx.rect(0, 150, 1280, 570); ctx.clip();
+  ctx.beginPath(); ctx.rect(0, 150, 1280, 474); ctx.clip(); // floor ends at HUD strip
   // Lamp light pools (under walls/crates, so cover occludes light).
   ctx.globalCompositeOperation = 'screen';
   G.sources.forEach(function (s) {
@@ -88,10 +94,12 @@ SP.renderStage = function (ctx, G) {
     ctx.drawImage(poolStamp, s.x - r, s.y - r, r * 2, r * 2);
   });
   ctx.globalCompositeOperation = 'source-over';
-  // The cast shadow, then red detection fill creeping along the exposed part.
-  drawCastShadow(ctx, G);
-  // Vision cones clipped by cover.
+  // Vision cones clipped by cover, then the pitch-black cast shadow ON
+  // TOP of the cone: the shadow crossing yellow is the hook, so it must
+  // stay black there — only the exposed tip segment turns red.
   G.guards.forEach(function (guard) { drawVisionCone(ctx, G, guard); });
+  drawPatrolPaths(ctx, G);
+  drawCastShadow(ctx, G);
   drawExitDoor(ctx, G);
   level.masks.forEach(function (mask, idx) {
     if (!G.masksTaken[idx]) drawGoldMask(ctx, mask.x, mask.y, G.time);
@@ -103,7 +111,7 @@ SP.renderStage = function (ctx, G) {
   drawPebbles(ctx, G);
   G.guards.forEach(function (guard) { drawGuard(ctx, G, guard); });
   drawThief(ctx, G);
-  if (G.actIndex === 0 && !G.shadow.dark && G.shadow.length > 190) drawYourShadowLabel(ctx, G);
+  if (G.actIndex === 0 && !G.shadow.dark && G.shadow.length > 170 && G.detection.value > 0.22) drawYourShadowLabel(ctx, G);
   if (G.showRoutes) drawRouteMap(ctx, G);
   ctx.restore();
 };
@@ -122,6 +130,21 @@ function drawCurtainSwag(ctx, edgeX) {
     ctx.quadraticCurveTo(edgeX + dir * i * 8, 140, edgeX + dir * 4, 190);
     ctx.stroke();
   }
+}
+function drawPatrolPaths(ctx, G) {
+  // Learnable patrols are drawn: dotted circuit + waypoint dots.
+  G.guards.forEach(function (guard) {
+    if (!guard.path || guard.path.length < 2) return;
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 3;
+    ctx.setLineDash([3, 10]);
+    ctx.beginPath();
+    guard.path.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+    ctx.stroke(); ctx.setLineDash([]);
+    guard.path.forEach(function (p) {
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, 7); ctx.fill();
+    });
+  });
 }
 function drawCastShadow(ctx, G) {
   var shadow = G.shadow, thief = G.thief;
@@ -143,12 +166,14 @@ function drawCastShadow(ctx, G) {
       if (SP.pointInVisionCone(guard, x, y, G.level)) { firstHot = t; break; }
     }
     if (firstHot === null) return;
-    var creep = Math.max(0.12, firstHot - guard.meter * 0.34);
+    // Red only on the stretch actually inside the cone, creeping a
+    // little toward the body as the meter fills. The rest stays black.
+    var creep = Math.max(firstHot - guard.meter * 0.14, 0.3);
     ctx.lineCap = 'round';
     for (i = 0; i < 16; i++) {
       var t0 = creep + (1 - creep) * i / 16, t1 = creep + (1 - creep) * (i + 1) / 16;
       ctx.strokeStyle = i % 2 ? '#e63946' : '#ff5964';
-      ctx.lineWidth = 30 - 17 * t0;
+      ctx.lineWidth = 34 - 18 * t0;
       ctx.beginPath();
       ctx.moveTo(thief.x + Math.cos(shadow.angle) * shadow.length * t0,
                  thief.y + Math.sin(shadow.angle) * shadow.length * t0);
@@ -180,7 +205,7 @@ function drawExitDoor(ctx, G) {
   ctx.strokeStyle = '#ffc740'; ctx.lineWidth = 6; ctx.stroke();
   ctx.fillStyle = '#ffc740';
   ctx.beginPath(); ctx.arc(e.x + 20, e.y + 4, 6, 0, 7); ctx.fill();
-  plate(ctx, e.x, e.y + 92, 'EXIT', 44, '#ffd98a', 'center');
+  plate(ctx, e.x, e.y + 96, 'EXIT', 48, '#ffd98a', 'center');
   // Gold objective diamond.
   ctx.save();
   ctx.translate(e.x - 62, e.y - 30 - pulse * 6);
@@ -191,9 +216,11 @@ function drawExitDoor(ctx, G) {
 }
 function drawGoldMask(ctx, x, y, time) {
   var bob = Math.sin(time * 2.4 + x) * 3;
-  ctx.fillStyle = '#f5e6c8';
+  ctx.fillStyle = 'rgba(255,199,64,0.3)';
+  ctx.beginPath(); ctx.arc(x, y + bob, 30, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffd98a';
   ctx.beginPath();
-  ctx.ellipse(x, y + bob, 19, 15, 0, Math.PI, 0);
+  ctx.ellipse(x, y + bob, 23, 18, 0, Math.PI, 0);
   ctx.quadraticCurveTo(x + 12, y + 13 + bob, x, y + 9 + bob);
   ctx.quadraticCurveTo(x - 12, y + 13 + bob, x - 19, y + bob);
   ctx.closePath(); ctx.fill();
@@ -316,37 +343,63 @@ function drawGuard(ctx, G, guard) {
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(guard.stimulus.x, guard.stimulus.y); ctx.stroke();
     ctx.setLineDash([]);
   }
-  ctx.save();
-  ctx.translate(x, y); ctx.rotate(guard.facing);
-  // Shoulders + body, navy uniform, white outline.
+  // Upright puppet figure, ~72px tall: cap brim points along facing,
+  // navy uniform + gold buttons read as GUARD at thumbnail size.
+  var fx = Math.cos(guard.facing), fy = Math.sin(guard.facing);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(x, y + 30, 26, 9, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#101c28'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 9, y + 12); ctx.lineTo(x - 11, y + 30); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 9, y + 12); ctx.lineTo(x + 11, y + 30); ctx.stroke();
   ctx.fillStyle = '#274690';
-  ctx.beginPath(); ctx.ellipse(0, 0, 26, 22, 0, 0, 7); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x - 22, y + 16); ctx.lineTo(x - 17, y - 18);
+  ctx.quadraticCurveTo(x, y - 28, x + 17, y - 18);
+  ctx.lineTo(x + 22, y + 16); ctx.quadraticCurveTo(x, y + 24, x - 22, y + 16);
+  ctx.closePath(); ctx.fill();
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.4; ctx.stroke();
-  ctx.fillStyle = '#f2c49b';
-  ctx.beginPath(); ctx.arc(4, 0, 14, 0, 7); ctx.fill();
-  ctx.fillStyle = '#16283c'; // cap brim toward facing
-  ctx.beginPath(); ctx.ellipse(10, 0, 11, 14, 0, -Math.PI / 2, Math.PI / 2); ctx.fill();
   ctx.fillStyle = '#ffc740';
-  ctx.beginPath(); ctx.arc(-4, -9, 3.4, 0, 7); ctx.fill();
+  [-8, 2, 12].forEach(function (dy) { ctx.beginPath(); ctx.arc(x, y + dy, 3.2, 0, 7); ctx.fill(); });
+  ctx.strokeStyle = '#274690'; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.moveTo(x - 18, y - 12); ctx.lineTo(x - 27, y + 10); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 18, y - 12); ctx.lineTo(x + 27, y + 10); ctx.stroke();
+  ctx.fillStyle = '#f2c49b';
+  ctx.beginPath(); ctx.arc(x + fx * 5, y - 34 + fy * 3, 15, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.fillStyle = '#16283c';
+  ctx.beginPath(); ctx.ellipse(x + fx * 5, y - 44 + fy * 3, 16, 9, 0, Math.PI, 0); ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x + fx * 17, y - 38 + fy * 10, 12, 5, guard.facing, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffc740';
+  ctx.beginPath(); ctx.arc(x + fx * 5, y - 47 + fy * 3, 3.6, 0, 7); ctx.fill();
+  ctx.fillStyle = '#2c1a38';
+  ctx.beginPath(); ctx.arc(x + fx * 11 - fy * 5, y - 35 + fy * 8, 2.2, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + fx * 11 + fy * 5, y - 35 + fy * 8, 2.2, 0, 7); ctx.fill();
   if (guard.kind === 'lamp-bearer') {
     ctx.strokeStyle = '#f2c49b'; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.moveTo(8, 12); ctx.lineTo(24, 20); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 24, y + 6); ctx.lineTo(x + 36, y + 14); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,207,110,0.35)';
+    ctx.beginPath(); ctx.arc(x + 40, y + 18, 22, 0, 7); ctx.fill();
     ctx.fillStyle = '#ffcf6e';
-    ctx.beginPath(); ctx.arc(28, 22, 10, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 40, y + 18, 11, 0, 7); ctx.fill();
     ctx.strokeStyle = '#7a5210'; ctx.lineWidth = 3; ctx.stroke();
   }
-  ctx.restore();
   // ? / ! disc: shape-coded, huge, never colour alone.
   if (guard.glyph) {
-    var gy = y - 52;
+    var gy = y - 94;
     ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(x, gy, 27, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#e63946'; ctx.lineWidth = 5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, gy, 34, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#e63946'; ctx.lineWidth = 6; ctx.stroke();
     ctx.fillStyle = '#c1121f';
-    ctx.font = '900 46px system-ui, sans-serif';
+    ctx.font = '900 58px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(guard.glyph === 'lamp' ? '?' : guard.glyph, x, gy + 16);
-    drawCauseGlyph(ctx, guard, x + 34, gy - 16);
+    ctx.fillText(guard.glyph === 'lamp' || guard.glyph === 'ear' ? '?' : guard.glyph, x, gy + 20);
+    drawCauseGlyph(ctx, guard, x + 42, gy - 20);
+  } else if (guard.cautionFor > 0) {
+    // Caution: amber ring at the feet + word label, never colour alone.
+    ctx.strokeStyle = '#ffb703'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.ellipse(x, y + 30, 34, 12, 0, 0, 7); ctx.stroke();
+    plate(ctx, x, y - 58, 'CAUTION', 24, '#ffb703', 'center');
   }
   if (guard.state === 'relight' && guard.relightFor > 0) {
     ctx.strokeStyle = '#ffc740'; ctx.lineWidth = 6;
@@ -382,49 +435,64 @@ function drawCauseGlyph(ctx, guard, x, y) {
 }
 function drawThief(ctx, G) {
   var t = G.thief;
-  ctx.save();
-  ctx.translate(t.x, t.y);
+  var fx = Math.cos(t.facing), fy = Math.sin(t.facing);
+  var squash = t.crouching ? 0.8 : 1;
   // Red scarf trail — the one accent that survives darkness.
-  ctx.strokeStyle = '#e63946'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#e63946'; ctx.lineWidth = 9; ctx.lineCap = 'round';
   var back = t.facing + Math.PI;
   ctx.beginPath();
-  ctx.moveTo(Math.cos(back) * 8, Math.sin(back) * 8);
+  ctx.moveTo(t.x + Math.cos(back) * 10, t.y - 22 + Math.sin(back) * 6);
   ctx.quadraticCurveTo(
-    Math.cos(back) * 26 + Math.sin(G.time * 6) * 5, Math.sin(back) * 26,
-    Math.cos(back) * 40 + Math.sin(G.time * 6 + 1) * 8, Math.sin(back) * 40);
+    t.x + Math.cos(back) * 34 + Math.sin(G.time * 6) * 5, t.y - 16 + Math.sin(back) * 18,
+    t.x + Math.cos(back) * 50 + Math.sin(G.time * 6 + 1) * 8, t.y - 8 + Math.sin(back) * 30);
   ctx.stroke();
-  ctx.rotate(t.facing);
-  var squash = t.crouching ? 0.78 : 1;
-  ctx.scale(squash, squash);
+  ctx.save();
+  ctx.translate(t.x, t.y + 30);
+  ctx.scale(1, squash);
+  ctx.translate(-t.x, -(t.y + 30));
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(t.x, t.y + 30, 25, 9, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#0d141c'; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.moveTo(t.x - 8, t.y + 12); ctx.lineTo(t.x - 10, t.y + 30); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(t.x + 8, t.y + 12); ctx.lineTo(t.x + 10, t.y + 30); ctx.stroke();
+  // Cloak: ink silhouette in darkness, full teal colour in lamplight.
+  ctx.fillStyle = t.lit ? '#2a9d8f' : '#070d13';
+  ctx.beginPath();
+  ctx.moveTo(t.x - 23, t.y + 18); ctx.lineTo(t.x - 16, t.y - 20);
+  ctx.quadraticCurveTo(t.x, t.y - 30, t.x + 16, t.y - 20);
+  ctx.lineTo(t.x + 23, t.y + 18); ctx.quadraticCurveTo(t.x, t.y + 27, t.x - 23, t.y + 18);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.8; ctx.stroke();
+  // Hood + face, offset toward facing so direction reads at a glance.
+  ctx.fillStyle = t.lit ? '#5b2140' : '#070d13';
+  ctx.beginPath(); ctx.arc(t.x + fx * 4, t.y - 36 + fy * 3, 17, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.2; ctx.stroke();
   if (t.lit) {
-    ctx.fillStyle = '#2a9d8f'; // full colour in the light
-    ctx.beginPath(); ctx.ellipse(0, 0, 26, 22, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.4; ctx.stroke();
     ctx.fillStyle = '#f2c49b';
-    ctx.beginPath(); ctx.arc(4, 0, 14, 0, 7); ctx.fill();
-    ctx.fillStyle = '#5b2140';
-    ctx.beginPath(); ctx.ellipse(1, 0, 15, 15, 0, Math.PI * 0.6, Math.PI * 1.9); ctx.fill();
+    ctx.beginPath(); ctx.arc(t.x + fx * 8, t.y - 34 + fy * 5, 11, 0, 7); ctx.fill();
+    ctx.fillStyle = '#2c1a38';
+    ctx.beginPath(); ctx.arc(t.x + fx * 12 - fy * 4, t.y - 36 + fy * 5, 2.2, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(t.x + fx * 12 + fy * 4, t.y - 36 + fy * 5, 2.2, 0, 7); ctx.fill();
   } else {
-    ctx.fillStyle = '#070d13'; // ink silhouette in darkness
-    ctx.beginPath(); ctx.ellipse(0, 0, 26, 22, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.8; ctx.stroke();
-    ctx.beginPath(); ctx.arc(4, 0, 14, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff'; // eyes in the dark
-    ctx.beginPath(); ctx.arc(11, -5, 2.8, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.arc(11, 5, 2.8, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(t.x + fx * 10 - fy * 5, t.y - 37 + fy * 5, 3, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(t.x + fx * 10 + fy * 5, t.y - 37 + fy * 5, 3, 0, 7); ctx.fill();
   }
+  // Scarf band at the neck.
+  ctx.strokeStyle = '#e63946'; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(t.x - 13, t.y - 20); ctx.quadraticCurveTo(t.x, t.y - 14, t.x + 13, t.y - 20); ctx.stroke();
   ctx.restore();
 }
 function drawYourShadowLabel(ctx, G) {
   var s = G.shadow, t = G.thief;
   var mx = t.x + Math.cos(s.angle) * s.length * 0.42;
   var my = t.y + Math.sin(s.angle) * s.length * 0.42;
-  var lx = mx - 356, ly = my + 44;
+  var lx = mx - 372, ly = my + 58;
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.4;
-  ctx.beginPath(); ctx.moveTo(lx + 330, ly - 44); ctx.lineTo(mx, my); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(lx + 344, ly - 48); ctx.lineTo(mx, my); ctx.stroke();
   ctx.fillStyle = '#ffffff';
   ctx.beginPath(); ctx.arc(mx, my, 5, 0, 7); ctx.fill();
-  plate(ctx, lx, ly, 'YOUR SHADOW', 46, '#ffffff');
+  plate(ctx, lx, ly, 'YOUR SHADOW', 48, '#ffffff');
 }
 function pointAlongRoute(points, fraction) {
   var total = 0, i, seg;
@@ -441,7 +509,7 @@ function pointAlongRoute(points, fraction) {
   return points[points.length - 1];
 }
 function drawRouteMap(ctx, G) {
-  ctx.fillStyle = 'rgba(5,12,18,0.58)';
+  ctx.fillStyle = 'rgba(5,12,18,0.42)';
   ctx.fillRect(0, 150, 1280, 570);
   var colors = ['#7bf1d3', '#ffffff', '#ffc740'];
   G.level.routes.forEach(function (route, idx) {
@@ -449,8 +517,8 @@ function drawRouteMap(ctx, G) {
     ctx.beginPath();
     route.points.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
     ctx.stroke(); ctx.setLineDash([]);
-    var anchor = pointAlongRoute(route.points, [0.25, 0.55, 0.45][idx]);
+    var anchor = pointAlongRoute(route.points, { TIMING: 0.38, SHADOW: 0.16, RISK: 0.58 }[route.name] || 0.4);
     plate(ctx, anchor.x, anchor.y - 22, route.name, 36, colors[idx], 'center');
   });
-  plate(ctx, 640, 206, 'STAGE PLAN — 3 ROUTES', 44, '#ffffff', 'center');
+  plate(ctx, 640, 200, 'STAGE PLAN — 3 ROUTES', 44, '#ffffff', 'center');
 }

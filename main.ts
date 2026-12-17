@@ -4,7 +4,7 @@
 // screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
 // judge reads, with the vendored make.fun library. SHADOWPLAY, a stealth game where guards detect the thief
 // or the long shadow the moving stage lamps throw across their vision cones: 3 acts, 9 routes,
-// 2 guard kinds, dousable lamps guards relight, pebble distractions and crouch-shortened shadows.
+// 2 guard kinds, dousable lamps guards relight, pebble distractions, crouch-shortened shadows and a wary CAUTION phase after failed searches.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:

@@ -6,13 +6,13 @@
 'use strict';
 var SP = window.SP || (window.SP = {});
 
-SP.BOUNDS = { x: 36, y: 150, w: 1208, h: 534 }; // stage floor under the backdrop
+SP.BOUNDS = { x: 36, y: 150, w: 1208, h: 474 }; // stage floor; y>=632 is the reserved HUD strip, never gameplay
 
 SP.LEVELS = [
   {
     name: 'ACT I — THE REHEARSAL',
     teach: 'Cover blocks cones. Lamps cast your shadow. Shadow in a cone earns a ?',
-    start: { x: 110, y: 606 },
+    start: { x: 300, y: 598 },
     exit: { x: 1152, y: 216 },
     walls: [
       { x: 980, y: 150, w: 28, h: 150 },
@@ -28,21 +28,21 @@ SP.LEVELS = [
     guards: [
       { kind: 'patrol', path: [{ x: 880, y: 322 }, { x: 880, y: 578 }], speed: 62 }
     ],
-    masks: [{ x: 622, y: 626 }, { x: 1086, y: 470 }, { x: 238, y: 238 }],
+    masks: [{ x: 622, y: 598 }, { x: 1086, y: 470 }, { x: 238, y: 238 }],
     routes: [
-      { name: 'TIMING', points: [{ x: 110, y: 606 }, { x: 470, y: 492 }, { x: 830, y: 492 }, { x: 1052, y: 420 }, { x: 1152, y: 216 }] },
-      { name: 'SHADOW', points: [{ x: 110, y: 606 }, { x: 300, y: 646 }, { x: 700, y: 646 }, { x: 1060, y: 566 }, { x: 1152, y: 216 }] },
-      { name: 'RISK', points: [{ x: 110, y: 606 }, { x: 300, y: 306 }, { x: 700, y: 246 }, { x: 930, y: 372 }, { x: 1152, y: 216 }] }
+      { name: 'TIMING', points: [{ x: 300, y: 598 }, { x: 470, y: 492 }, { x: 830, y: 492 }, { x: 1052, y: 420 }, { x: 1152, y: 216 }] },
+      { name: 'SHADOW', points: [{ x: 300, y: 598 }, { x: 500, y: 598 }, { x: 700, y: 598 }, { x: 1060, y: 552 }, { x: 1152, y: 216 }] },
+      { name: 'RISK', points: [{ x: 300, y: 598 }, { x: 300, y: 306 }, { x: 700, y: 246 }, { x: 930, y: 372 }, { x: 1152, y: 216 }] }
     ]
   },
   {
     name: 'ACT II — THE PROP STORE',
     teach: 'Two lamps, opposite patrols. Douse a lamp and a guard relights it.',
-    start: { x: 110, y: 620 },
+    start: { x: 420, y: 598 },
     exit: { x: 1152, y: 216 },
     walls: [
       { x: 620, y: 150, w: 28, h: 180 },
-      { x: 620, y: 472, w: 28, h: 212 }
+      { x: 620, y: 472, w: 28, h: 88 }
     ],
     crates: [
       { x: 210, y: 318, w: 300, h: 44 },
@@ -54,27 +54,27 @@ SP.LEVELS = [
     curtains: [{ x: 150, y: 150, w: 26, h: 150 }],
     lamps: [
       { x1: 240, y1: 222, x2: 556, y2: 222, speed: 31, phase: 0.0, radius: 262 },
-      { x1: 760, y1: 612, x2: 1086, y2: 612, speed: 25, phase: 0.55, radius: 262 }
+      { x1: 760, y1: 588, x2: 1086, y2: 588, speed: 25, phase: 0.55, radius: 262 }
     ],
     guards: [
       { kind: 'patrol', path: [{ x: 252, y: 246 }, { x: 540, y: 246 }], speed: 68 },
       { kind: 'lamp-bearer', path: [{ x: 1090, y: 428 }, { x: 806, y: 428 }], speed: 58 }
     ],
-    masks: [{ x: 634, y: 404 }, { x: 240, y: 636 }, { x: 960, y: 238 }],
+    masks: [{ x: 634, y: 404 }, { x: 240, y: 598 }, { x: 960, y: 238 }],
     routes: [
-      { name: 'TIMING', points: [{ x: 110, y: 620 }, { x: 420, y: 440 }, { x: 634, y: 404 }, { x: 920, y: 428 }, { x: 1152, y: 216 }] },
-      { name: 'SHADOW', points: [{ x: 110, y: 620 }, { x: 250, y: 646 }, { x: 560, y: 646 }, { x: 720, y: 580 }, { x: 760, y: 440 }, { x: 1152, y: 216 }] },
-      { name: 'RISK', points: [{ x: 110, y: 620 }, { x: 300, y: 246 }, { x: 560, y: 246 }, { x: 700, y: 404 }, { x: 960, y: 246 }, { x: 1152, y: 216 }] }
+      { name: 'TIMING', points: [{ x: 420, y: 598 }, { x: 420, y: 440 }, { x: 634, y: 404 }, { x: 920, y: 428 }, { x: 1152, y: 216 }] },
+      { name: 'SHADOW', points: [{ x: 420, y: 598 }, { x: 240, y: 598 }, { x: 180, y: 440 }, { x: 634, y: 404 }, { x: 920, y: 428 }, { x: 1152, y: 216 }] },
+      { name: 'RISK', points: [{ x: 420, y: 598 }, { x: 398, y: 246 }, { x: 634, y: 404 }, { x: 923, y: 588 }, { x: 1152, y: 216 }] }
     ]
   },
   {
     name: 'ACT III — OPENING NIGHT',
     teach: 'Three lamps, overlapping cones. Wait for two lamps at once.',
-    start: { x: 110, y: 620 },
+    start: { x: 580, y: 598 },
     exit: { x: 1152, y: 216 },
     walls: [
       { x: 430, y: 150, w: 28, h: 212 },
-      { x: 850, y: 362, w: 28, h: 322 },
+      { x: 850, y: 362, w: 28, h: 210 },
       { x: 430, y: 560, w: 300, h: 24 }
     ],
     crates: [
@@ -85,7 +85,7 @@ SP.LEVELS = [
     ],
     curtains: [
       { x: 640, y: 150, w: 26, h: 190 },
-      { x: 240, y: 500, w: 26, h: 150 }
+      { x: 240, y: 500, w: 26, h: 110 }
     ],
     lamps: [
       { x1: 170, y1: 222, x2: 400, y2: 222, speed: 34, phase: 0.2, radius: 256 },
@@ -97,11 +97,11 @@ SP.LEVELS = [
       { kind: 'lamp-bearer', path: [{ x: 560, y: 452 }, { x: 790, y: 452 }], speed: 60 },
       { kind: 'patrol', path: [{ x: 1090, y: 560 }, { x: 1090, y: 330 }], speed: 72 }
     ],
-    masks: [{ x: 640, y: 222 }, { x: 150, y: 222 }, { x: 980, y: 636 }],
+    masks: [{ x: 640, y: 222 }, { x: 150, y: 222 }, { x: 980, y: 598 }],
     routes: [
-      { name: 'TIMING', points: [{ x: 110, y: 620 }, { x: 360, y: 470 }, { x: 640, y: 452 }, { x: 920, y: 320 }, { x: 1152, y: 216 }] },
-      { name: 'SHADOW', points: [{ x: 110, y: 620 }, { x: 330, y: 646 }, { x: 770, y: 646 }, { x: 920, y: 646 }, { x: 1010, y: 420 }, { x: 1152, y: 216 }] },
-      { name: 'RISK', points: [{ x: 110, y: 620 }, { x: 280, y: 262 }, { x: 560, y: 240 }, { x: 800, y: 300 }, { x: 1010, y: 262 }, { x: 1152, y: 216 }] }
+      { name: 'TIMING', points: [{ x: 580, y: 598 }, { x: 360, y: 470 }, { x: 640, y: 452 }, { x: 920, y: 320 }, { x: 1152, y: 216 }] },
+      { name: 'SHADOW', points: [{ x: 580, y: 598 }, { x: 770, y: 598 }, { x: 920, y: 598 }, { x: 1010, y: 420 }, { x: 1152, y: 216 }] },
+      { name: 'RISK', points: [{ x: 580, y: 598 }, { x: 280, y: 262 }, { x: 560, y: 240 }, { x: 800, y: 300 }, { x: 1010, y: 262 }, { x: 1152, y: 216 }] }
     ]
   }
 ];

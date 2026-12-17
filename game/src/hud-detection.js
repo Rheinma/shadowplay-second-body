@@ -9,6 +9,15 @@ function fmtTime(sec) {
   var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
   return m + ':' + (s < 10 ? '0' : '') + s;
 }
+// HUD exclusion zones are reserved first: the whole strip y>=632 is HUD
+// only. Spawn, exit, routes, masks and bodies live above it (BOUNDS ends
+// at y=624), so no panel can ever cover the thief. tools/validate.mjs
+// rectangle-checks these panels against spawn/route/mask/exit in all acts.
+SP.HUD_PANELS = [
+  { x: 20, y: 632, w: 452, h: 80 },
+  { x: 488, y: 632, w: 398, h: 80 },
+  { x: 902, y: 632, w: 358, h: 80 }
+];
 SP.renderHud = function (ctx, G) {
   // Top bar.
   ctx.fillStyle = '#0b1c26';
@@ -26,60 +35,71 @@ SP.renderHud = function (ctx, G) {
   ctx.fillText('REACH THE EXIT UNSEEN', 1258, 42);
   ctx.textAlign = 'left';
 
-  // Detection cluster, bottom-left: label + value bigger than label + bar.
+  // Detection cluster in the reserved strip: label 24px, value 44px,
+  // meter 28px thick. The ?/! itself lives on the guard (entity state);
+  // this is the compact exact aggregate of the same value.
   var det = G.detection;
   var label = det.cause === 'body' ? 'BODY DETECTION' :
     det.cause === 'noise' ? 'NOISE DETECTION' : 'SHADOW DETECTION';
   var pct = Math.round(det.value * 100);
-  ctx.fillStyle = 'rgba(6,14,20,0.86)';
-  SP.roundRect(ctx, 20, 596, 452, 108, 14); ctx.fill();
+  ctx.fillStyle = 'rgba(6,14,20,0.92)';
+  SP.roundRect(ctx, 20, 632, 452, 80, 14); ctx.fill();
   ctx.strokeStyle = det.value > 0.22 ? '#e63946' : 'rgba(255,255,255,0.35)';
   ctx.lineWidth = det.value > 0.22 ? 4 : 2;
   ctx.stroke();
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 27px system-ui, sans-serif';
-  ctx.fillText(label, 40, 634);
-  ctx.font = '900 46px system-ui, sans-serif';
+  ctx.font = '800 24px system-ui, sans-serif';
+  ctx.fillText(label, 40, 666);
+  ctx.font = '900 44px system-ui, sans-serif';
   ctx.fillStyle = det.value > 0.66 ? '#ff5964' : '#ffffff';
   ctx.textAlign = 'right';
-  ctx.fillText(pct + '%', 452, 640);
+  ctx.fillText(pct + '%', 452, 670);
   ctx.textAlign = 'left';
-  // Thick meter bar with segment ticks: readable as a proportion, no text.
   ctx.fillStyle = 'rgba(255,255,255,0.18)';
-  SP.roundRect(ctx, 40, 652, 412, 32, 8); ctx.fill();
+  SP.roundRect(ctx, 40, 678, 412, 28, 8); ctx.fill();
   if (det.value > 0.01) {
     ctx.fillStyle = det.value > 0.66 ? '#e63946' : '#ffb703';
-    SP.roundRect(ctx, 40, 652, Math.max(20, 412 * det.value), 32, 8); ctx.fill();
+    SP.roundRect(ctx, 40, 678, Math.max(20, 412 * det.value), 28, 8); ctx.fill();
   }
   ctx.fillStyle = 'rgba(6,14,20,0.8)';
-  for (var i = 1; i < 4; i++) ctx.fillRect(40 + 103 * i - 2, 652, 4, 32);
-  // ? / ! shape beside the value.
-  if (det.value > 0.22) {
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(492, 650, 30, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#e63946'; ctx.lineWidth = 5; ctx.stroke();
-    ctx.fillStyle = '#c1121f';
-    ctx.font = '900 50px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(det.value > 0.82 ? '!' : '?', 492, 668);
-    ctx.textAlign = 'left';
+  for (var i = 1; i < 4; i++) ctx.fillRect(40 + 103 * i - 2, 678, 4, 28);
+
+  // Centre strip: tools the player actually has, plus caution state.
+  var caution = 0;
+  G.guards.forEach(function (g) { caution = Math.max(caution, g.cautionFor || 0); });
+  ctx.fillStyle = 'rgba(6,14,20,0.92)';
+  SP.roundRect(ctx, 488, 632, 398, 80, 14); ctx.fill();
+  ctx.strokeStyle = caution > 0 ? '#ffb703' : 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = caution > 0 ? 4 : 2;
+  ctx.stroke();
+  ctx.font = '800 21px system-ui, sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('PEBBLES ' + G.thief.pebbles, 508, 664);
+  ctx.fillStyle = G.thief.crouching ? '#7bf1d3' : '#cfe3ee';
+  ctx.fillText('C = CROUCH', 628, 664);
+  ctx.fillStyle = G.dousable ? '#ffd98a' : '#cfe3ee';
+  ctx.fillText('E = DOUSE', 762, 664);
+  if (caution > 0) {
+    ctx.fillStyle = '#ffb703';
+    ctx.font = '900 24px system-ui, sans-serif';
+    ctx.fillText('CAUTION ' + fmtTime(caution) + ' · WARY PATROL', 508, 698);
+  } else {
+    ctx.fillStyle = '#cfe3ee';
+    ctx.fillText(fmtTime(G.actTime) + ' · TAB = PLAN · CLICK = PEBBLE', 508, 698);
   }
 
-  // Bottom-right: masks, pebbles, timer, scope strip, controls.
+  // Right strip: masks + honest scope.
   var masks = G.masksTaken.filter(Boolean).length;
-  ctx.fillStyle = 'rgba(6,14,20,0.82)';
-  SP.roundRect(ctx, 902, 584, 358, 120, 14); ctx.fill();
+  ctx.fillStyle = 'rgba(6,14,20,0.92)';
+  SP.roundRect(ctx, 902, 632, 358, 80, 14); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = '#ffc740';
   ctx.font = '900 29px system-ui, sans-serif';
-  ctx.fillText('MASKS ' + masks + '/3', 924, 624);
+  ctx.fillText('MASKS ' + masks + '/3', 924, 668);
   ctx.fillStyle = '#ffffff';
-  ctx.fillText('PEBBLES ' + G.thief.pebbles, 1104, 624);
-  ctx.font = '800 23px system-ui, sans-serif';
-  ctx.fillStyle = '#cfe3ee';
-  ctx.fillText(fmtTime(G.actTime) + ' · 3 ACTS · 9 ROUTES', 924, 658);
-  ctx.fillText('2 GUARD KINDS · TAB = PLAN', 924, 690);
+  ctx.font = '800 22px system-ui, sans-serif';
+  ctx.fillText('3 ACTS · 9 ROUTES · 2 GUARDS', 924, 698);
 
-  // Context prompt (douse) — one line, only when usable.
   if (G.dousable && G.mode === 'play') {
     SP.plate(ctx, G.dousable.x, G.dousable.y - 58, 'E — DOUSE LAMP', 32, '#ffd98a', 'center');
   }
@@ -103,7 +123,8 @@ SP.renderOverlay = function (ctx, G) {
     ctx.fillStyle = '#cfe3ee';
     ctx.fillText('WASD / arrows move · C crouch (short shadow) · Shift sprint (loud)', 640, 412);
     ctx.fillText('E douse lamp · Click throw pebble · Tab stage plan · P pause · R restart', 640, 456);
-    ctx.fillText('Shadow in a cone earns a ? — a lit body earns a !. Reach the EXIT unseen.', 640, 500);
+    ctx.fillText('Shadow in a cone earns a ? — a lit body earns a !. Reach the EXIT unseen.', 640, 492);
+    ctx.fillText('Lose them and the patrol stays wary: CAUTION means faster eyes.', 640, 534);
     drawButton(ctx, 640, 586, 'ENTER THE THEATRE');
   } else if (G.mode === 'pause') {
     ctx.fillStyle = '#ffffff';
