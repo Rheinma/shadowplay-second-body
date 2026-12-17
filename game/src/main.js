@@ -70,6 +70,7 @@ var actions = {
   confirm: function () {
     SP.ensureAudio();
     if (G.mode === 'menu') { SP.startAct(G, 0); G.mode = 'play'; }
+    else if (G.mode === 'pause') { G.mode = 'play'; }
     else if (G.mode === 'caught') { SP.startAct(G, G.actIndex); G.mode = 'play'; }
     else if (G.mode === 'debrief') {
       SP.startAct(G, G.actIndex >= SP.LEVELS.length - 1 ? 0 : G.actIndex + 1);

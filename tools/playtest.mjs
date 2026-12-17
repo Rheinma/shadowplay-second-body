@@ -2,7 +2,13 @@
 // thief moves, bottom route never slides behind the HUD strip.
 // Serve first: node serve.ts --port 8741   Then: node tools/playtest.mjs
 import { createRequire } from 'node:module';
-const require = createRequire('/home/hatch/workspace/tools/screenshot/package.json');
+// Playwright lives in the shared screenshot tooling, not in this repo:
+// override with PLAYWRIGHT_PACKAGE_JSON, otherwise use the default
+// location under $HOME. No absolute user path is hardcoded here.
+const playwrightPkg = process.env.PLAYWRIGHT_PACKAGE_JSON ||
+  (process.env.HOME ? process.env.HOME + '/workspace/tools/screenshot/package.json' : '');
+if (!playwrightPkg) throw new Error('Set PLAYWRIGHT_PACKAGE_JSON to the package.json of a folder with playwright-core installed.');
+const require = createRequire(playwrightPkg);
 const { chromium } = require('playwright-core');
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });

@@ -170,6 +170,29 @@ check('debrief guard clear of thief shadow spine',
   distToSeg(820, 580, 1000, 340, 926, 631) > 70,
   `centre-to-spine ${Math.round(distToSeg(820, 580, 1000, 340, 926, 631))}px`);
 check('HUD scope says 3 GUARD TYPES, 4 acts, 12 routes', hudSrc.includes('4 ACTS · 12 ROUTES · 3 GUARD TYPES') && !hudSrc.includes('2 GUARDS') && !hudSrc.includes('3 ACTS'));
+// HUD/typography QA (2026-12-17): ?/! glyph at the 64px floor (was 58),
+// MASKS value at the 40px HUD-value floor (was 29), room labels drawn
+// after curtains so no curtain swallows a letter (Act II PROP STORE O).
+check('?/! glyph is 64px (floor)', renderSrc.includes('900 64px system-ui') && !renderSrc.includes('900 58px'));
+check('MASKS value is 40px (HUD-value floor)', hudSrc.includes("900 40px system-ui") && !hudSrc.includes("900 29px system-ui"));
+check('room labels drawn after curtains', renderSrc.indexOf('level.curtains.forEach') < renderSrc.indexOf("fillText(room.name"));
+
+// Tier 3: pause resumes by click or Enter, not only P/Esc. Click calls
+// confirm() for any non-play mode (input.js), so confirm() must handle
+// pause; the overlay must say so. Playwright path must not hardcode a
+// user home directory: env var or $HOME-derived default only.
+const gameMainSrc = readFileSync(join(here, '..', 'game', 'src', 'main.js'), 'utf8');
+const confirmSrc = gameMainSrc.slice(gameMainSrc.indexOf('confirm: function'));
+const pauseResumes = (gameMainSrc.match(/\(G\.mode === 'pause'\)[^;]*G\.mode = 'play';/g) || []).length;
+check('confirm() resumes from pause (click / Enter)', confirmSrc.includes("mode === 'pause'") && pauseResumes >= 2,
+  `pause->play branches: ${pauseResumes} (pause toggle + confirm)`);
+check('pause overlay advertises click / Enter resume', hudSrc.includes('Click / Enter / P / Esc resume'));
+for (const f of ['shots.mjs', 'playtest.mjs']) {
+  const toolSrc = readFileSync(join(here, f), 'utf8');
+  check(`${f} Playwright path is env var or $HOME default, no hardcoded home`,
+    toolSrc.includes('PLAYWRIGHT_PACKAGE_JSON') && toolSrc.includes('process.env.HOME') &&
+    !toolSrc.includes('/home/hatch'));
+}
 
 // Tier 2: Act IV (data-only), rooms, sweeper guard.
 check('four acts, three routes each', SP.LEVELS.length === 4 &&

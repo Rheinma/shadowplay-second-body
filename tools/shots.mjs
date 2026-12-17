@@ -6,7 +6,13 @@ import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const require = createRequire('/home/hatch/workspace/tools/screenshot/package.json');
+// Playwright lives in the shared screenshot tooling, not in this repo:
+// override with PLAYWRIGHT_PACKAGE_JSON, otherwise use the default
+// location under $HOME. No absolute user path is hardcoded here.
+const playwrightPkg = process.env.PLAYWRIGHT_PACKAGE_JSON ||
+  (process.env.HOME ? process.env.HOME + '/workspace/tools/screenshot/package.json' : '');
+if (!playwrightPkg) throw new Error('Set PLAYWRIGHT_PACKAGE_JSON to the package.json of a folder with playwright-core installed.');
+const require = createRequire(playwrightPkg);
 const { chromium } = require('playwright-core');
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, '..', 'screenshots');

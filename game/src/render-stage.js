@@ -109,15 +109,6 @@ SP.renderStage = function (ctx, G) {
     var fx = rng() * 1280, fy = 156 + rng() * 550;
     ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + 34 + rng() * 50, fy); ctx.stroke();
   }
-  // Room names (non-solid labels): each act reads as a set of rooms.
-  (level.rooms || []).forEach(function (room) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 2;
-    ctx.strokeRect(room.x, room.y, room.w, room.h);
-    ctx.fillStyle = 'rgba(255,255,255,0.30)';
-    ctx.font = '700 20px system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(room.name, room.x + 10, room.y + 28);
-  });
   // Painted stage rug + centre mark: the set reads as a theatre, not a grid.
   ctx.fillStyle = 'rgba(91,33,64,0.34)';
   roundRect(ctx, 330, 250, 620, 300, 26); ctx.fill();
@@ -148,6 +139,19 @@ SP.renderStage = function (ctx, G) {
     if (!G.masksTaken[idx]) drawGoldMask(ctx, mask.x, mask.y, G.time);
   });
   level.curtains.forEach(function (c) { drawCurtain(ctx, c); });
+  // Room names (non-solid labels): each act reads as a set of rooms.
+  // Drawn after curtains, before crates/walls, so no curtain swallows
+  // a letter: Act II's curtain at x150 used to cover the O in
+  // PROP STORE in shots 2-3. No label crosses a crate or wall in any
+  // act, so nothing new is occluded by this order.
+  (level.rooms || []).forEach(function (room) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 2;
+    ctx.strokeRect(room.x, room.y, room.w, room.h);
+    ctx.fillStyle = 'rgba(255,255,255,0.30)';
+    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(room.name, room.x + 10, room.y + 28);
+  });
   level.crates.forEach(function (c) { drawCrate(ctx, c); });
   level.walls.forEach(function (w) { drawWall(ctx, w); });
   G.lamps.forEach(function (lamp) { drawStageLamp(ctx, lamp, G.time); });
@@ -460,7 +464,7 @@ function drawGuard(ctx, G, guard) {
     ctx.beginPath(); ctx.arc(x, gy, 34, 0, 7); ctx.fill();
     ctx.strokeStyle = '#e63946'; ctx.lineWidth = 6; ctx.stroke();
     ctx.fillStyle = '#c1121f';
-    ctx.font = '900 58px system-ui, sans-serif';
+    ctx.font = '900 64px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(guard.glyph === 'lamp' || guard.glyph === 'ear' ? '?' : guard.glyph, x, gy + 20);
     drawCauseGlyph(ctx, guard, x + 42, gy - 20);

@@ -94,7 +94,7 @@ SP.renderHud = function (ctx, G) {
   SP.roundRect(ctx, 902, 632, 358, 80, 14); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = '#ffc740';
-  ctx.font = '900 29px system-ui, sans-serif';
+  ctx.font = '900 40px system-ui, sans-serif';
   ctx.fillText('MASKS ' + masks + '/3', 924, 668);
   ctx.fillStyle = '#ffffff';
   ctx.font = '800 17px system-ui, sans-serif';
@@ -136,7 +136,7 @@ SP.renderOverlay = function (ctx, G) {
     ctx.fillText('PAUSED', 640, 320);
     ctx.font = '700 32px system-ui, sans-serif';
     ctx.fillStyle = '#cfe3ee';
-    ctx.fillText('P / Esc resume · R restart act · M ' + (SP.audio.muted ? 'unmute' : 'mute'), 640, 392);
+    ctx.fillText('Click / Enter / P / Esc resume · R restart act · M ' + (SP.audio.muted ? 'unmute' : 'mute'), 640, 392);
   } else if (G.mode === 'caught') {
     ctx.fillStyle = '#ff5964';
     ctx.font = '900 84px system-ui, sans-serif';
