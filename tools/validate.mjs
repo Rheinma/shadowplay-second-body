@@ -336,7 +336,7 @@ check('Act IV routes reachable with real risk spread', act4Report.ok,
   ` spread=${act4Report.riskSpread.toFixed(2)}`);
 docCheck('main.ts no longer claims ES modules', !mainSrc.includes('its ES') && mainSrc.includes('classic scripts'));
 docCheck('README claims reachability check, not a solver', !readFileSync(join(here, '..', 'README.md'), 'utf8').includes('route solver'));
-for (const f of ['1-shadow-in-the-cone.jpg', '2-puppet-decoy.jpg', '3-three-routes.jpg', '4-debrief-grade.jpg']) {
+for (const f of ['1-shadow-in-the-cone.jpg', '2-puppet-decoy.jpg', '3-alert-chase.jpg', '4-three-routes.jpg']) {
   const p = join(here, '..', 'screenshots', f);
   check(`screenshot ${f} exists and <= 262144 bytes`, existsSync(p) && statSync(p).size <= 262144,
     existsSync(p) ? `${statSync(p).size} bytes` : 'missing');

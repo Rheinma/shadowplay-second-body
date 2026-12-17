@@ -20,8 +20,8 @@ mkdirSync(out, { recursive: true });
 const shots = [
   ['1-shadow-in-the-cone.jpg', 'cover'],
   ['2-puppet-decoy.jpg', 'puppet'],
-  ['3-three-routes.jpg', 'routes'],
-  ['4-debrief-grade.jpg', 'debrief'],
+  ['3-alert-chase.jpg', 'alert'],
+  ['4-three-routes.jpg', 'routes'],
 ];
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -32,7 +32,7 @@ for (const [name, shot] of shots) {
   await page.goto(`http://localhost:8741/?shot=${shot}`);
   await page.waitForTimeout(700);
   console.log(shot, await page.evaluate(() => window.gameState()));
-  await page.screenshot({ path: join(out, name), type: 'jpeg', quality: 88 });
+  await page.screenshot({ path: join(out, name), type: 'jpeg', quality: 92 });
   console.log('wrote', name);
 }
 // Play-test: menu -> play, move, crouch, pause, phone viewport renders.

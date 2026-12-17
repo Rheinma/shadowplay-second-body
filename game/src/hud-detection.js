@@ -103,12 +103,23 @@ SP.renderHud = function (ctx, G) {
   // to x=874 so nothing sits flush on the panel edge.
   // SP.centreHudSegments is the pure
   // layout the validator geometry-checks with the longest strings.
-  SP.centreHudSegments(G, caution).forEach(function (seg) {
-    ctx.font = '800 18px system-ui, sans-serif';
-    ctx.fillStyle = seg.fg;
-    ctx.textAlign = seg.align;
-    ctx.fillText(seg.text, seg.x, seg.y);
-  });
+  if (G.shotCamera) {
+    // Shot mode: one tools row only — the control grid is chrome the
+    // dossier frame does not need; detection and masks stay.
+    ctx.font = '800 24px system-ui, sans-serif';
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left';
+    ctx.fillText('CLICK=PEBBLE ' + G.thief.pebbles, 512, 682);
+    ctx.fillStyle = G.puppetsLeft > 0 ? '#ffb35c' : '#8fa3b0';
+    ctx.textAlign = 'right';
+    ctx.fillText('Q=PUPPET ' + G.puppetsLeft, 862, 682);
+  } else {
+    SP.centreHudSegments(G, caution).forEach(function (seg) {
+      ctx.font = '800 18px system-ui, sans-serif';
+      ctx.fillStyle = seg.fg;
+      ctx.textAlign = seg.align;
+      ctx.fillText(seg.text, seg.x, seg.y);
+    });
+  }
   ctx.textAlign = 'left';
   // Right strip: masks + honest scope.
   var masks = G.masksTaken.filter(Boolean).length;
@@ -128,7 +139,7 @@ SP.renderHud = function (ctx, G) {
   // Puppet feedback sits near the thief and queues behind the act
   // teach toast (main.js/sim.mjs hold puppetMsgFor while toastFor > 0),
   // so the two plates never render on top of each other.
-  if (G.puppetMsgFor > 0 && G.mode === 'play' && !G.showAnnotations && G.toastFor <= 0) {
+  if (!G.shotCamera && G.puppetMsgFor > 0 && G.mode === 'play' && !G.showAnnotations && G.toastFor <= 0) {
     SP.plate(ctx, SP.clamp(G.thief.x, 300, 980), Math.max(196, G.thief.y - 96),
       G.puppetMsg, 24, '#ffb35c', 'center');
   } else if (G.mode === 'play' && !G.shotName && !G.showAnnotations &&
@@ -140,7 +151,7 @@ SP.renderHud = function (ctx, G) {
     SP.plate(ctx, SP.clamp(G.thief.x, 340, 940), Math.max(196, G.thief.y - 96),
       'Q — PLANT PUPPET (A SHADOW WITH NOBODY IN IT)', 24, '#ffb35c', 'center');
   }
-  if (G.dousable && G.mode === 'play') {
+  if (!G.shotCamera && G.dousable && G.mode === 'play') {
     SP.plate(ctx, G.dousable.x, G.dousable.y - 58, 'E — DOUSE LAMP', 32, '#ffd98a', 'center');
   }
   // The teach toast hides while annotations are on: it would sit on

@@ -152,7 +152,7 @@ SP.applyShotState = function (G, name) {
     G.shotBanner = 'A SHADOW WITH NOBODY IN IT';
     G.shotCaption = 'Q PLANTS A PUPPET  ·  METER = GUARD FOOLED';
     G.shotCallouts = [
-      { bx: 200, by: 180, tx: 473, ty: 240, text: 'PUPPET (Q)', size: 28, fg: '#ffb35c' },
+      { bx: 560, by: 170, tx: 473, ty: 240, text: 'PUPPET (Q)', size: 28, fg: '#ffb35c' },
       { bx: 240, by: 560, tx: 712, ty: 465, text: 'DECOY = ?', size: 28, fg: '#ffb35c' }
     ];
   } else if (name === 'alert') {
