@@ -68,7 +68,7 @@ SP.callout = callout;
 // caption merge into ONE line (y64-108) and the stage viewport grows
 // from y150-624 to y108-632; the world is then drawn through a
 // ~1.3x camera cropped to the action area (cover/puppet 1.3x; the
-// routes plan uses 1.19x and the debrief action frame 1.22x, the
+// routes plan uses 1.12x and the debrief action frame 1.22x, the
 // largest scales that keep their full action in frame — the routes
 // span west route point to EXIT plate edge is ~999 world px against
 // a 985px-wide 1.3x viewport and exit door top to bottom lamp ~439px
@@ -877,14 +877,17 @@ function drawRouteMap(ctx, G) {
   var colors = ['#7bf1d3', '#ffffff', '#ffc740'];
   G.level.routes.forEach(function (route, idx) {
     var pts = route.points;
-    // Shot plan only: fade the SHADOW route slightly so TIMING/RISK
-    // read first at thumbnail size; normal play keeps all routes full.
-    ctx.globalAlpha = (G.shotCamera && idx === 1) ? 0.55 : 1;
-    ctx.strokeStyle = 'rgba(2,6,10,0.9)'; ctx.lineWidth = 13; ctx.setLineDash([16, 12]);
+    // Shot plan only: ONE dominant route (TIMING, full alpha, widest)
+    // so the thumbnail reads as a single clear path to the EXIT;
+    // SHADOW/RISK fade to context. Normal play keeps all routes full.
+    var shotAlpha = [1, 0.32, 0.38], shotWidth = [9, 5, 5];
+    ctx.globalAlpha = G.shotCamera ? shotAlpha[idx] : 1;
+    ctx.strokeStyle = 'rgba(2,6,10,0.9)';
+    ctx.lineWidth = G.shotCamera ? shotWidth[idx] + 5 : 13; ctx.setLineDash([16, 12]);
     ctx.beginPath();
     pts.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
     ctx.stroke();
-    ctx.strokeStyle = colors[idx]; ctx.lineWidth = 8;
+    ctx.strokeStyle = colors[idx]; ctx.lineWidth = G.shotCamera ? shotWidth[idx] : 8;
     ctx.beginPath();
     pts.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
     ctx.stroke(); ctx.setLineDash([]);
@@ -893,7 +896,7 @@ function drawRouteMap(ctx, G) {
 }
 // Pure route-label layout, display-space like the annotations.
 // Normal play: world positions, unchanged. Routes shot (camera
-// 1.19x, cx215 cy146): screen plates hand-placed clear of the YOU
+// 1.12x, cx215 cy138): screen plates hand-placed clear of the YOU
 // plate, EXIT plate, masks and guard bodies, leaders to route
 // anchors that need no crate/guard crossing — TIMING anchors on its
 // north leg above the east crate, SHADOW on its west leg, RISK on
@@ -902,7 +905,7 @@ SP.routeLabelLayout = function (G) {
   var colors = ['#7bf1d3', '#ffffff', '#ffc740'];
   var cam = G.shotCamera;
   var labelAt = cam ? {
-    TIMING: { x: 650, y: 250 }, SHADOW: { x: 285, y: 440 }, RISK: { x: 905, y: 312 }
+    TIMING: { x: 650, y: 250 }, SHADOW: { x: 285, y: 440 }, RISK: { x: 905, y: 300 }
   } : {
     // TIMING in open space right of the centre wall (was 700,290: the
     // wall at x620-648 swallowed the T); SHADOW above the bottom crate

@@ -106,7 +106,7 @@ SP.applyShotState = function (G, name) {
     // throw 325px < 430 max), updatePebbles lands it and
     // noiseRaisesSuspicionNotAlarm sets the east guard investigate /
     // cause 'noise' / glyph 'ear' / meter 0.36 — below the decoy's
-    // 0.58, so the HUD still reads DECOY DETECTION and the hook stays
+    // 0.58, so the HUD still reads GUARD FOOLED and the hook stays
     // dominant. The west guard is 357px away, out of noise range.
     // Frozen 0.22s after landing: two white rings (r 47/13 world)
     // clear of the plate above, the HUD below and the frame edge,
@@ -121,35 +121,32 @@ SP.applyShotState = function (G, name) {
     G.actTime = 83;
     G.shotCamera = { scale: 1.3, cx: 241, cy: 145 }; // cy145: EXIT door top clears banner
     G.shotBanner = 'A SHADOW WITH NOBODY IN IT';
-    G.shotCaption = 'Q PLANTS A PUPPET  ·  CLICK = PEBBLE NOISE';
+    G.shotCaption = 'Q PLANTS A PUPPET  ·  METER = GUARD FOOLED';
     G.shotCallouts = [
-      // PUPPET plate north-west of the puppet; DECOY plate west of
-      // the centre wall, leader to the occluded decoy tip on the
-      // wall's west face. NOISE plate on the empty east edge between
-      // the EXIT plate and the pebble ring, leader down to the ring
-      // centre — clear of the east guard, its ? bubble and EXIT.
+      // Decluttered (critique 3): two plates only. PUPPET north-west
+      // of the puppet; DECOY west of the centre wall, leader to the
+      // occluded decoy tip. The pebble ring + ear disc speak for
+      // themselves — no NOISE plate crowding the east edge.
       { bx: 300, by: 180, tx: 480, ty: 232, text: 'PUPPET (Q)', size: 28, fg: '#ffb35c' },
-      { bx: 100, by: 500, tx: 618, ty: 337, text: 'DECOY = ?', size: 28, fg: '#ffb35c' },
-      { bx: 1172, by: 430, tx: 1145, ty: 470, text: 'NOISE = ?', size: 28, fg: '#ffffff' }
+      { bx: 100, by: 500, tx: 618, ty: 337, text: 'DECOY = ?', size: 28, fg: '#ffb35c' }
     ];
   } else if (name === 'routes') {
     // Act II stage plan: three dashed routes over the live level.
-    // Camera 1.19x at (215,146), not 1.3x: a plan shot must keep the
-    // west SHADOW leg, the EXIT plate and the bottom lamp in frame
-    // together, and that span (~999px wide, ~439px tall in world
-    // units) cannot fit a 1.3x viewport (985x403). 1.19x plus the
-    // one-line banner still renders the plan materially larger than
-    // the old full-stage shot. Thief at (700,460): clear of every
-    // route line, and the second lamp (1086,588) throws a long
+    // Camera 1.12x at (215,138): pulled back from 1.19x so the
+    // bottom route legs (world y584) render at screen y~607, clear
+    // of the HUD strip instead of clipped by it, while the EXIT
+    // door top still clears the banner. Thief at (745,475): YOU
+    // plate clear of the centre mask (634,404), and the second
+    // lamp (1086,588) throws a long
     // shadow west across open floor (occlusion-checked) — visible in this shot too.
     // Route labels are screen-space (SP.routeLabelLayout).
     SP.startAct(G, 1);
     G.time = 6.1;
     G.lamps[0].x = 300; G.lamps[0].y = 222;
     G.lamps[1].x = G.lamps[1].x1 = G.lamps[1].x2 = 1086;
-    G.lamps[1].y = G.lamps[1].y1 = G.lamps[1].y2 = 588; // frozen rail end
-    G.thief.x = 700; G.thief.y = 460; G.thief.facing = -0.3;
-    G.shotCamera = { scale: 1.19, cx: 215, cy: 146 }; // cy146: EXIT door top clears banner; cx215 keeps PROP STORE out
+    G.lamps[1].y = G.lamps[1].y1 = G.lamps[1].y2 = 570; // near rail end, icon clear of HUD
+    G.thief.x = 745; G.thief.y = 475; G.thief.facing = -0.3;
+    G.shotCamera = { scale: 1.12, cx: 215, cy: 138 }; // route legs clear HUD; EXIT door top clears banner
     G.shotBanner = 'THREE ROUTES — ONE EXIT';
     G.shotCaption = 'TIMING WAITS  ·  SHADOW DUMPS  ·  RISK CUTS THROUGH';
     G.guards[0].x = 400; G.guards[0].y = 246; G.guards[0].facing = 0;
@@ -175,7 +172,7 @@ SP.applyShotState = function (G, name) {
     // lamp's long shadow behind him — visible in this shot too.
     // Camera 1.22x at (210,162): EXIT plate, thief, sweeper,
     // lamp-bearer and centre mask all fully in frame; the compact
-    // panel (screen x24-520, y420-616) covers only empty south-west
+    // panel (screen x24-436, y468-616) covers only empty south-west
     // floor, clear of every body.
     SP.startAct(G, SP.LEVELS.length - 1);
     G.time = 14.0;

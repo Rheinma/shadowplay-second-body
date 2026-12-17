@@ -67,7 +67,7 @@ SP.renderHud = function (ctx, G) {
   var det = G.detection;
   var label = det.cause === 'body' ? 'BODY DETECTION' :
     det.cause === 'noise' ? 'NOISE DETECTION' :
-    det.cause === 'decoy' ? 'DECOY DETECTION' : 'SHADOW DETECTION';
+    det.cause === 'decoy' ? 'GUARD FOOLED' : 'SHADOW DETECTION';
   var pct = Math.round(det.value * 100);
   ctx.fillStyle = 'rgba(6,14,20,0.92)';
   SP.roundRect(ctx, 20, 632, 452, 80, 14); ctx.fill();
@@ -153,7 +153,7 @@ SP.renderHud = function (ctx, G) {
 // Compact debrief panel for the shot camera only (screen px): a card
 // over empty south-west floor, level and shadow visible around it.
 // Normal-play debrief keeps the full veil + panel below, unchanged.
-SP.SHOT_DEBRIEF_PANEL = { x: 24, y: 420, w: 496, h: 196 };
+SP.SHOT_DEBRIEF_PANEL = { x: 24, y: 468, w: 412, h: 148 };
 SP.renderOverlay = function (ctx, G) {
   if (G.mode === 'debrief' && G.shotCamera) {
     // Shot debrief: no veil, no modal — one compact card with the
@@ -166,29 +166,22 @@ SP.renderOverlay = function (ctx, G) {
     ctx.strokeStyle = '#ffc740'; ctx.lineWidth = 3; ctx.stroke();
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ffd98a';
-    ctx.font = '900 34px system-ui, sans-serif';
+    ctx.font = '900 30px system-ui, sans-serif';
     ctx.fillText((G.actIndex >= SP.LEVELS.length - 1 ? 'CURTAIN CALL — ' : 'ACT CLEAR — ') + sgrade,
-      p.x + 24, p.y + 48);
+      p.x + 20, p.y + 42);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 27px system-ui, sans-serif';
+    ctx.font = '800 24px system-ui, sans-serif';
     ctx.fillText('Shadow seen ' + G.stats.shadowSeen + '  ·  YOU seen ' + G.stats.bodySeen,
-      p.x + 24, p.y + 88);
-    ctx.font = '800 25px system-ui, sans-serif';
+      p.x + 20, p.y + 76);
+    ctx.font = '800 22px system-ui, sans-serif';
     ctx.fillText('Fooled ' + (G.stats.fooled || 0) + '  ·  Masks ' +
       G.masksTaken.filter(Boolean).length + '/3  ·  Time ' + fmtTime(G.actTime),
-      p.x + 24, p.y + 122);
-    // Compact ladder: current grade spelled out, the other two named
-    // on one line, so the card stays small over the level.
-    ctx.font = '700 22px system-ui, sans-serif';
+      p.x + 20, p.y + 106);
+    ctx.font = '700 20px system-ui, sans-serif';
     ctx.fillStyle = '#ffd98a';
     ctx.fillText('▶ ' + sgrade + ' — ' + (sgrade === 'GHOST' ? 'never seen at all' :
       sgrade === 'SHADOW' ? 'only the shadow was seen' : 'your body was seen'),
-      p.x + 24, p.y + 156);
-    ctx.fillStyle = '#cfe3ee';
-    ctx.font = '700 20px system-ui, sans-serif';
-    ctx.fillText(sgrade === 'GHOST' ? 'SHADOW shadow-only  ·  SPOTTED body seen' :
-      sgrade === 'SHADOW' ? 'GHOST never seen  ·  SPOTTED body seen' :
-      'GHOST never seen  ·  SHADOW shadow-only', p.x + 24, p.y + 182);
+      p.x + 20, p.y + 134);
     ctx.textAlign = 'left';
     return;
   }

@@ -165,7 +165,7 @@ SP.LEVELS.forEach((lv, i) => {
 // must not overlap the screen-space guard / player / pillar / EXIT /
 // ?-bubble boxes of their own shot. Screen boxes are the world boxes
 // mapped through each shot camera (cover 1.3x cx255 cy155, puppet
-// 1.3x cx241 cy145, routes 1.19x cx215 cy146, debrief 1.22x cx210
+// 1.3x cx241 cy145, routes 1.12x cx215 cy138, debrief 1.22x cx210
 // cy162; stage viewport y108-632). Applied-state checks (exposure,
 // GHOST stats, shadow in frame) run after the H-annotation stubs
 // below, where SP.startAct/refreshDerived exist in this VM.
@@ -179,9 +179,9 @@ check('shot camera helpers exist', typeof SP.worldToScreen === 'function' &&
 docCheck('one-line shot banner merges hook + caption', renderSrc.includes('G.shotBanner') &&
   renderSrc.includes('G.shotCaption') && renderSrc.includes('One-line banner'));
 const scales = [...shotSrc.matchAll(/shotCamera = \{ scale: ([0-9.]+)/g)].map(m => +m[1]);
-check('shot cameras: cover/puppet 1.3x, routes/debrief >=1.19x fit-to-action',
+check('shot cameras: cover/puppet 1.3x, routes >=1.12x, debrief >=1.19x',
   scales.length === 4 && scales[0] === 1.3 && scales[1] === 1.3 &&
-  scales[2] >= 1.19 && scales[3] >= 1.19, `scales=${scales.join(',')}`);
+  scales[2] >= 1.12 && scales[3] >= 1.19, `scales=${scales.join(',')}`);
 // One-line banner fit: hook (left) + caption (right) + margins < 1280
 // with conservative per-char advances (0.62em hook, 0.58em caption).
 const banners = [...shotSrc.matchAll(/shotBanner = '([^']+)'/g)].map(m => m[1]);
@@ -196,7 +196,7 @@ const callouts = [...shotSrc.matchAll(/\{\s*bx:\s*(\d+),\s*by:\s*(\d+),\s*tx:\s*
   .map(m => ({ bx: +m[1], by: +m[2], text: m[3], size: +m[4], rect: SP.plateRect(m[3], +m[4], +m[1], +m[2], 'center') }));
 const findCallout = t => callouts.find(c => c.text === t);
 check('all shot callout plates inside stage viewport y108-632',
-  callouts.length === 5 && callouts.every(c =>
+  callouts.length === 4 && callouts.every(c =>
     c.rect.x >= 8 && c.rect.x + c.rect.w <= 1272 &&
     c.rect.y >= 108 && c.rect.y + c.rect.h <= 632),
   callouts.map(c => `${c.text}@${Math.round(c.rect.x)},${Math.round(c.rect.y)}`).join(' | '));
@@ -242,7 +242,7 @@ const puppetBoxes = {
   maskNE: { x: 896, y: 190, w: 78, h: 78 },
   pebbleRing: { x: 1115, y: 470, w: 121, h: 121 }
 };
-for (const t of ['PUPPET (Q)', 'DECOY = ?', 'NOISE = ?']) {
+for (const t of ['PUPPET (Q)', 'DECOY = ?']) {
   const plate = findCallout(t);
   const bad = plate && Object.entries(puppetBoxes)
     .filter(([, box]) => overlaps(plate.rect, box)).map(([n]) => n);
@@ -252,7 +252,8 @@ for (const t of ['PUPPET (Q)', 'DECOY = ?', 'NOISE = ?']) {
 check('puppet shot banner + caption explain the rule',
   shotSrc.includes('A SHADOW WITH NOBODY IN IT') &&
   shotSrc.includes('Q PLANTS A PUPPET') &&
-  shotSrc.includes('CLICK = PEBBLE NOISE'));
+  shotSrc.includes('METER = GUARD FOOLED') &&
+  !shotSrc.includes("text: 'NOISE = ?'"));
 check('puppet pebble ring clear of EXIT plate, east guard and HUD strip',
   !overlaps(puppetBoxes.pebbleRing, puppetBoxes.exitPlate) &&
   !overlaps(puppetBoxes.eastCauseDisc, puppetBoxes.exitPlate) &&
@@ -263,15 +264,21 @@ check('puppet pebble ring clear of EXIT plate, east guard and HUD strip',
   `ring x${puppetBoxes.pebbleRing.x}-${puppetBoxes.pebbleRing.x + puppetBoxes.pebbleRing.w} y${puppetBoxes.pebbleRing.y}-${puppetBoxes.pebbleRing.y + puppetBoxes.pebbleRing.h}`);
 // Routes labels (screen-space layout) vs YOU / EXIT / guards / masks.
 const routeLayout = SP.routeLabelLayout(
-  { level: SP.LEVELS[1], shotCamera: { scale: 1.19, cx: 215, cy: 146 } });
+  { level: SP.LEVELS[1], shotCamera: { scale: 1.12, cx: 215, cy: 138 } });
 const routeBoxes = {
-  youPlate: { x: 524, y: 462, w: 107, h: 57 },
-  exitPlate: { x: 1035, y: 241, w: 159, h: 86 },
-  guard0: { x: 184, y: 167, w: 71, h: 119 },
-  guard1: { x: 922, y: 384, w: 71, h: 119 },
-  maskCentre: { x: 469, y: 379, w: 71, h: 71 },
-  maskNE: { x: 851, y: 182, w: 71, h: 71 }
+  youPlate: { x: 549, y: 416, w: 90, h: 54 },
+  exitPlate: { x: 975, y: 242, w: 150, h: 81 },
+  guard0: { x: 174, y: 135, w: 67, h: 150 },
+  guard1: { x: 901, y: 339, w: 67, h: 150 },
+  maskCentre: { x: 438, y: 373, w: 67, h: 67 },
+  maskNE: { x: 801, y: 187, w: 67, h: 67 }
 };
+// Critique 3: bottom route legs (world y584) clear the HUD strip and
+// the YOU plate clears the centre mask in the routes shot.
+check('routes bottom legs clear HUD, YOU plate clear of centre mask',
+  108 + (584 - 138) * 1.12 + 8 <= 632 &&
+  !overlaps(routeBoxes.youPlate, routeBoxes.maskCentre),
+  `leg screen y${Math.round(108 + (584 - 138) * 1.12)}`);
 for (const lab of routeLayout) {
   const bad = Object.entries(routeBoxes)
     .filter(([, box]) => overlaps(lab.rect, box)).map(([n]) => n);
@@ -292,7 +299,7 @@ const debriefBoxes = {
   patrol: { x: 12, y: 264, w: 73, h: 122 }
 };
 check('debrief compact panel inside stage, clear of every body/EXIT',
-  !!panel && panel.y >= 108 && panel.y + panel.h <= 632 && panel.w <= 520 &&
+  !!panel && panel.y >= 108 && panel.y + panel.h <= 632 && panel.w <= 440 && panel.h <= 160 &&
   Object.values(debriefBoxes).every(box => !overlaps(panel, box)),
   JSON.stringify(panel));
 function distToSeg(px, py, x1, y1, x2, y2) {
