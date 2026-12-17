@@ -145,8 +145,9 @@ SP.LEVELS = [
     crates: [
       { x: 520, y: 300, w: 110, h: 50 },
       { x: 700, y: 460, w: 110, h: 54 },
-      // Was (960,300): it blocked lamp-3 line of sight to the debrief
-      // thief at (1000,340), killing his shadow in shot 4.
+      // Tall crate on the exit approach: cover for the final east
+      // corridor while leaving lamp 3 a clear line down that corridor,
+      // so the last stretch is lit and the shadow stays readable.
       { x: 1080, y: 300, w: 60, h: 110 }
     ],
     curtains: [{ x: 640, y: 150, w: 26, h: 170 }],

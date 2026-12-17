@@ -1,4 +1,4 @@
-// Tier 3 full-loop browser playtest: menu -> play -> pause resume
+// Full-loop browser playtest: menu -> play -> pause resume
 // (Enter, click, Esc) -> Act I exit -> debrief -> Act II -> caught ->
 // retry -> Act II exit -> debrief, with no console/page errors.
 // Serves game/ itself on port 8741, then shuts the server down.
@@ -131,7 +131,7 @@ try {
   await page.keyboard.press('Enter');
   check('Enter starts play', await waitForMode('play', 5000));
 
-  // 2. Pause resumes by Enter, by click, and by Esc (Tier 3 fix).
+  // 2. Pause resumes by Enter, by click, and by Esc .
   await page.keyboard.press('KeyP');
   check('P pauses', await waitForMode('pause', 3000));
   await page.keyboard.press('Enter');

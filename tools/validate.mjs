@@ -54,7 +54,7 @@ const dark = SP.castShadowPolygon(thief, null);
 check('darkness shrinks shadow to a stub', dark.dark && dark.length < 60);
 
 // Shadow occlusion geometry: no shadow polygon edge or spine may cross
-// a solid wall/crate/curtain. Regression for Rhein's puppet-shot spot:
+// a solid wall/crate/curtain:
 // puppet west of Act II centre wall, decoy shadow used to reappear east
 // of the wall inside the east guard's cone. Now every lateral ray
 // terminates at the first solid face, for thief and puppet alike.
@@ -160,7 +160,7 @@ SP.LEVELS.forEach((lv, i) => {
     bad.length ? JSON.stringify(bad) : `${bodies.length} bodies checked`);
 });
 
-// Critique round 2 (shot camera) — REAL geometry checks, not string
+// Shot camera — real geometry checks, not string
 // presence: callout plate rects (SP.plateRect, screen px in shot mode)
 // must not overlap the screen-space guard / player / pillar / EXIT /
 // ?-bubble boxes of their own shot. Screen boxes are the world boxes
@@ -273,7 +273,7 @@ const routeBoxes = {
   maskCentre: { x: 438, y: 373, w: 67, h: 67 },
   maskNE: { x: 801, y: 187, w: 67, h: 67 }
 };
-// Critique 3: bottom route legs (world y584) clear the HUD strip and
+// Bottom route legs (world y584) clear the HUD strip and
 // the YOU plate clears the centre mask in the routes shot.
 check('routes bottom legs clear HUD, YOU plate clear of centre mask',
   108 + (584 - 138) * 1.12 + 8 <= 632 &&
@@ -319,7 +319,7 @@ docCheck('?/! glyph is 64px (floor)', renderSrc.includes('900 64px system-ui') &
 docCheck('MASKS value is 40px (HUD-value floor)', hudSrc.includes("900 40px system-ui") && !hudSrc.includes("900 29px system-ui"));
 docCheck('room labels drawn after curtains', renderSrc.indexOf('level.curtains.forEach') < renderSrc.indexOf("fillText(room.name"));
 
-// Tier 3: pause resumes by click or Enter, not only P/Esc. Click calls
+// Pause resumes by click or Enter, not only P/Esc. Click calls
 // confirm() for any non-play mode (input.js), so confirm() must handle
 // pause; the overlay must say so. Playwright path must not hardcode a
 // user home directory: env var or $HOME-derived default only.
@@ -336,7 +336,7 @@ for (const f of ['shots.mjs', 'playtest.mjs']) {
     !toolSrc.includes('/home/hatch'));
 }
 
-// Tier 2: Act IV (data-only), rooms, sweeper guard.
+// Act IV (data-only), rooms, sweeper guard.
 check('four acts, three routes each', SP.LEVELS.length === 4 &&
   SP.LEVELS.every(l => l.routes.length === 3),
   SP.LEVELS.map(l => `${l.name}: ${l.routes.length} routes`).join(' | '));
@@ -355,7 +355,7 @@ check('sweeper rotates its cone in place', sw.x === swStart.x && sw.y === swStar
   Math.abs(sw.facing - swStart.f) > 0.2,
   `facing ${swStart.f.toFixed(2)} -> ${sw.facing.toFixed(2)}, pos unchanged`);
 check('sweeper cone range is 330', sw.coneRange === 330);
-// Verdict polish: decoy stare expires and sweep return is smooth, no snap.
+// Decoy stare expires and sweep return is smooth, no snap.
 {
   const g = SP.makeGuard(sweeperDef, 1);
   g.state = 'suspicious'; g.cause = 'decoy'; g.meter = 0.5;
@@ -385,7 +385,7 @@ for (const f of ['1-shadow-in-the-cone.jpg', '2-puppet-decoy.jpg', '3-three-rout
     existsSync(p) ? `${statSync(p).size} bytes` : 'missing');
 }
 
-// Tier 3 solver replay: tools/solutions.json holds the recorded input
+// Solver replay: tools/solutions.json holds the recorded input
 // frames per route (one char per 1/60s tick). Replay them through the
 // same game functions the solver planned with and check each route
 // reaches the exit with its grade criterion — SHADOW and TIMING routes
@@ -579,7 +579,7 @@ function puppetStaging() {
     Math.abs(guard.meter - 0.82) < 1e-9 && guard.state !== 'alert',
     `meter=${guard.meter.toFixed(2)} state=${guard.state}`);
   // 5. Alert guard ignores decoys; a sweeper turns toward the decoy
-  // shadow instead of walking (critique round 2, Option A mechanic).
+  // shadow instead of walking (decoy mechanic).
   guard.state = 'alert';
   const alertExp = simSP.decoyExposure(guard, G.puppets, [G.puppets[0].shadow], G.level);
   const G4 = newGame(simSP, 3);

@@ -61,7 +61,7 @@ SP.plateRect = function (text, size, bx, by, align) {
 };
 SP.callout = callout;
 
-// Screenshot camera (critique round 2): shot states only. G.shotCamera
+// Screenshot camera: shot states only. G.shotCamera
 // is set by SP.applyShotState for the four dossier shots and cleared by
 // SP.startAct, so normal play always renders the full stage at 1x with
 // the original banner + caption band. In a shot, the banner and its

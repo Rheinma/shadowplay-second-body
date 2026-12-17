@@ -1,7 +1,7 @@
 // Deterministic screenshot states (?shot=cover|puppet|routes|debrief).
 // Each is a reachable moment of real play, frozen: same level geometry,
-// same guards, lamps and HUD — only the instant is chosen. Critique
-// round 2: the four dossier shots also set G.shotCamera, a shot-only
+// same guards, lamps and HUD — only the instant is chosen. The
+// four dossier shots also set G.shotCamera, a shot-only
 // ~1.3x camera cropped to the action area with a one-line banner
 // (hook + caption legend on one line; see render-stage.js). No level,
 // spawn, solver or gameplay state changes for the zoom — staging
@@ -67,9 +67,8 @@ SP.applyShotState = function (G, name) {
       // YOU is drawn by drawThief itself (ring + label), not duplicated here.
     ];
   } else if (name === 'puppet' || name === 'relight') {
-    // Act II, restaged after Rhein spotted the old decoy shadow
-    // apparently crossing the centre wall to the east guard. The
-    // puppet and the guard it fools are now on the SAME (west) side
+    // Act II: the puppet and the guard it fools share the SAME
+    // (west) side
     // of that wall: puppet (480,280) in the left lamp pool, decoy
     // shadow cast south-east and occluded by the centre wall, tip
     // (618,337) on the wall's west face. Patrol guard (450,465)
@@ -79,9 +78,9 @@ SP.applyShotState = function (G, name) {
     // stays on its south-east patrol waypoint (1020,428) and investigates a pebble the thief
     // just threw to the empty south-east floor (1145,470): noise ring
     // + ear-cause ? facing AWAY from the thief, cone over empty floor
-    // only. Moving this guard north was rejected: its lantern is the
-    // thief's shadow source, and north of the east crate the lantern
-    // loses line of sight and the thief's shadow collapses to a stub.
+    // only. The guard stays south because its lantern is the thief's
+    // shadow source; north of the east crate the lantern would lose
+    // line of sight and the thief's shadow would collapse to a stub.
     // Centre + south-west masks taken (2/3); north-east mask visible.
     // Camera 1.3x at (241,145): EXIT plate right edge at screen
     // ~1271, puppet/thief/guards all clear of the HUD strip.
@@ -123,7 +122,7 @@ SP.applyShotState = function (G, name) {
     G.shotBanner = 'A SHADOW WITH NOBODY IN IT';
     G.shotCaption = 'Q PLANTS A PUPPET  ·  METER = GUARD FOOLED';
     G.shotCallouts = [
-      // Decluttered (critique 3): two plates only. PUPPET north-west
+      // Two plates only, so the moment stays readable at thumbnail size. PUPPET north-west
       // of the puppet; DECOY west of the centre wall, leader to the
       // occluded decoy tip. The pebble ring + ear disc speak for
       // themselves — no NOISE plate crowding the east edge.

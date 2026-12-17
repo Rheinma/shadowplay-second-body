@@ -1,4 +1,4 @@
-// First-10-seconds playtest (Rhein's rule): spawn visible in every act,
+// First-10-seconds playtest: spawn visible in every act,
 // thief moves, bottom route never slides behind the HUD strip.
 // Serve first: node serve.ts --port 8741   Then: node tools/playtest.mjs
 import { createRequire } from 'node:module';

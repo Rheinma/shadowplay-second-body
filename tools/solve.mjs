@@ -1,4 +1,4 @@
-// Tier 3 deterministic solver for SHADOWPLAY — proves every route in
+// Deterministic solver for SHADOWPLAY — proves every route in
 // every act is winnable by actually playing it, and records the input
 // sequence so tools/validate.mjs can replay it through the same game
 // functions and check the same result.

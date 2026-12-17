@@ -1,4 +1,4 @@
-// Tier 3 planner — runs INSIDE the same VM realm as the game code
+// Planner — runs INSIDE the same VM realm as the game code
 // (loaded by tools/sim.mjs after the game files), because the hot loop
 // calls SP.* functions millions of times and cross-realm calls are
 // ~50x slower than same-realm calls. Only plain data (the schedule
