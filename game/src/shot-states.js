@@ -53,7 +53,12 @@ SP.applyShotState = function (G, name) {
     G.thief.pebbles = 4;
     G.actTime = 83;
     G.shotCallouts = [
-      { bx: 400, by: 170, tx: 400, ty: 222, text: 'DOUSED LAMP', size: 28, fg: '#ffd98a' },
+      // Plate right of the lamp (was centred above it, overlapping the
+      // guard's ? disc). Plate y156-204, disc x<=400: no overlap; leader
+      // targets the lamp's lower edge and clears the disc by ~10px.
+      // NOTE: plate baseline must stay >=184 — the stage clip starts at
+      // y150, so a higher plate's text is cut off (tried by=148: invisible).
+      { bx: 560, by: 190, tx: 420, ty: 232, text: 'DOUSED LAMP', size: 28, fg: '#ffd98a' },
       { bx: 700, by: 380, tx: 700, ty: 452, text: 'PEBBLE NOISE', size: 28, fg: '#ffffff' }
       // CAUTION is already on the guard (plate) and in the HUD strip;
       // a third callout overlapped the guard's own label.
@@ -64,7 +69,9 @@ SP.applyShotState = function (G, name) {
     G.time = 6.1;
     G.lamps[0].x = 300; G.lamps[0].y = 222;
     G.lamps[1].x = 1000; G.lamps[1].y = 588;
-    G.thief.x = 420; G.thief.y = 440; G.thief.facing = -0.3;
+    // Thief nudged east along the TIMING diagonal (was 420,440): the YOU
+    // plate (x420-519) now clears the RISK route's vertical segment (x~404).
+    G.thief.x = 470; G.thief.y = 432; G.thief.facing = -0.3;
     G.guards[0].x = 400; G.guards[0].y = 246; G.guards[0].facing = 0;
     G.guards[1].x = 920; G.guards[1].y = 428; G.guards[1].facing = Math.PI;
     G.showRoutes = true;

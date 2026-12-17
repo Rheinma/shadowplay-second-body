@@ -538,7 +538,9 @@ function drawRouteMap(ctx, G) {
   ctx.fillRect(0, 150, 1280, 570);
   var colors = ['#7bf1d3', '#ffffff', '#ffc740'];
   var labelAt = {
-    TIMING: { x: 580, y: 330 }, SHADOW: { x: 330, y: 530 }, RISK: { x: 920, y: 300 }
+    // TIMING label moved to open space (was 580,330, crowding the YOU plate
+    // cluster): plate x622-778 / y248-304, clear of YOU, RISK leader/route.
+    TIMING: { x: 700, y: 290 }, SHADOW: { x: 330, y: 530 }, RISK: { x: 920, y: 300 }
   };
   G.level.routes.forEach(function (route, idx) {
     var pts = route.points;
@@ -550,7 +552,9 @@ function drawRouteMap(ctx, G) {
     ctx.beginPath();
     pts.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
     ctx.stroke(); ctx.setLineDash([]);
-    var anchor = pointAlongRoute(pts, { TIMING: 0.38, SHADOW: 0.16, RISK: 0.58 }[route.name] || 0.4);
+    // TIMING anchors mid-way along its horizontal stretch (was 0.38, at the
+    // route convergence): leader is near-vertical, clear of YOU/RISK.
+    var anchor = pointAlongRoute(pts, { TIMING: 0.45, SHADOW: 0.16, RISK: 0.58 }[route.name] || 0.4);
     var lab = labelAt[route.name] || { x: anchor.x, y: anchor.y - 60 };
     callout(ctx, lab.x, lab.y, anchor.x, anchor.y, route.name, 36, colors[idx]);
   });

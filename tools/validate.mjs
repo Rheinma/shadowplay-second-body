@@ -131,6 +131,16 @@ check('cover shot has MOVING LAMP / shadow callouts (YOU drawn by drawThief)',
   shotSrc.includes("'MOVING LAMP'") && shotSrc.includes("'SHADOW IN CONE = ?'"));
 check('relight shot has DOUSED / PEBBLE callouts (CAUTION on guard + HUD)',
   shotSrc.includes("'DOUSED LAMP'") && shotSrc.includes("'PEBBLE NOISE'"));
+// Visual-nit fixes (17 Dec): DOUSED LAMP plate sits right of the lamp so
+// its bottom (y162) clears the guard ? disc (top y168); TIMING label sits
+// in open space with a near-vertical leader to its route, and the routes
+// thief is nudged east so the YOU plate clears the RISK vertical segment.
+check('DOUSED LAMP plate clears guard ? disc (bx 560, by 190, below clip)',
+  shotSrc.includes("{ bx: 560, by: 190, tx: 420, ty: 232, text: 'DOUSED LAMP'"));
+check('TIMING label in open space, leader anchored mid-route (0.45)',
+  renderSrc.includes("TIMING: { x: 700, y: 290 }") && renderSrc.includes('TIMING: 0.45'));
+check('routes thief nudged east so YOU plate clears RISK segment',
+  shotSrc.includes('G.thief.x = 470; G.thief.y = 432;'));
 check('shot 4 is a real debrief state', shotSrc.includes("name === 'debrief'") && shotSrc.includes("G.mode = 'debrief'"));
 check('HUD scope says 2 GUARD TYPES, not 2 GUARDS', hudSrc.includes('2 GUARD TYPES') && !hudSrc.includes('2 GUARDS'));
 check('main.ts no longer claims ES modules', !mainSrc.includes('its ES') && mainSrc.includes('classic scripts'));
