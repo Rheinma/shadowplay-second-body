@@ -13,7 +13,7 @@ sandbox.window = sandbox;
 vm.createContext(sandbox);
 for (const file of ['shadow-detection.js', 'guard-vision-cones.js', 'moving-stage-lamps.js',
   'levels-three-routes.js', 'guard-patrols.js', 'thief-tools.js', 'hud-detection.js',
-  'render-stage.js']) {
+  'render-stage.js', 'shot-states.js']) {
   vm.runInContext(readFileSync(join(here, '..', 'game', 'src', file), 'utf8'), sandbox, { filename: file });
 }
 const SP = sandbox.SP;
@@ -147,7 +147,7 @@ check('cover SHADOW plate clear of EXIT', shadowPlate && !overlaps(shadowPlate.r
 const puppetPlate = findCallout('PUPPET (Q)');
 const decoyPlate = findCallout('DECOY SHADOW = ?');
 const baitPlate = findCallout('GUARD TAKES THE BAIT');
-const puppetBody = { x: 530, y: 288, w: 60, h: 92 }; // puppet at (560,340)
+const puppetBody = { x: 530, y: 246, w: 60, h: 92 }; // puppet at (560,300)
 const baitGuard = { x: 870, y: 378, w: 60, h: 100 }; // lamp-bearer at (900,428)
 check('PUPPET plate clear of puppet body', puppetPlate && !overlaps(puppetPlate.rect, puppetBody),
   puppetPlate ? JSON.stringify(puppetPlate.rect) : 'plate missing');
@@ -288,7 +288,7 @@ if (!existsSync(solPath)) {
   check('act 2 trajectories within 100px of route polylines',
     ['TIMING', 'SHADOW', 'RISK'].every(n => sol.results[`act2-${n}`].maxDev <= 100),
     ['TIMING', 'SHADOW', 'RISK'].map(n => `${n}=${sol.results[`act2-${n}`].maxDev}px`).join(' '));
-  // Puppet replay: same frames, one puppet plant at tick 210.
+  // Puppet replay: same frames, one puppet plant at the recorded tick.
   const demo = sol.puppetDemo;
   check('puppet demo recording exists with puppet bit', !!demo &&
     decodeFrames(demo.frames).some(f => f.puppet));
@@ -307,9 +307,9 @@ if (!existsSync(solPath)) {
     check('puppet replay reaches exit unseen (bodySeen 0) and fools a guard',
       withP.outcome === 'exit' && withP.G.stats.bodySeen === 0 && withP.G.stats.fooled >= 1,
       `grade=${withP.grade} shadowSeen=${withP.G.stats.shadowSeen} fooled=${withP.G.stats.fooled}`);
-    check('same frames without puppet are worse (more shadow sightings)',
-      without.outcome !== 'exit' || without.G.stats.shadowSeen > withP.G.stats.shadowSeen,
-      `without: ${without.outcome} grade=${without.grade} shadowSeen=${without.G.stats.shadowSeen}`);
+    check('same frames without puppet fool nobody (no sighting-reduction claim)',
+      without.G.stats.fooled === 0 && without.G.stats.shadowSeen === withP.G.stats.shadowSeen,
+      `without: ${without.outcome} grade=${without.grade} shadowSeen=${without.G.stats.shadowSeen} fooled=${without.G.stats.fooled}`);
   }
 }
 
@@ -336,10 +336,10 @@ function puppetStaging() {
   G.lamps[0].y = G.lamps[0].y1 = G.lamps[0].y2 = 222;
   G.lamps[1].x = G.lamps[1].x1 = G.lamps[1].x2 = 920;
   G.lamps[1].y = G.lamps[1].y1 = G.lamps[1].y2 = 588;
-  G.thief.x = 300; G.thief.y = 598; G.thief.crouching = true;
+  G.thief.x = 310; G.thief.y = 562; G.thief.crouching = true;
   G.guards[0].x = 400; G.guards[0].y = 246; G.guards[0].facing = 0;
   G.guards[1].x = 900; G.guards[1].y = 428;
-  G.puppets = [{ x: 560, y: 340, facing: 0.6, age: 0, shadow: null, fooledGuards: {} }];
+  G.puppets = [{ x: 560, y: 300, facing: 0.6, age: 0, shadow: null, fooledGuards: {} }];
   G.puppetsLeft = 1;
   simRefresh(simSP, G);
   G.guards[1].facing = Math.atan2(G.puppets[0].shadow.tip.y - 428, G.puppets[0].shadow.tip.x - 900);
@@ -358,15 +358,16 @@ function puppetStaging() {
   guard.lastSeen = { x: 111, y: 222 };
   guard.meter = 0.6;
   const exposure = simSP.decoyExposure(guard, G.puppets, [litShadow], G.level);
-  const distBefore = simSP.dist(guard.x, guard.y, litShadow.tip.x, litShadow.tip.y);
+  const distBefore = simSP.dist(guard.x, guard.y, exposure.x, exposure.y);
   simSP.updateGuardPatrols(guard, G.thief, exposure, 1 / 60, G.level, []);
   for (let i = 0; i < 120; i++) {
     simSP.updateGuardPatrols(guard, G.thief, exposure, 1 / 60, G.level, []);
   }
-  check('puppet: decoy in cone, guard heads to shadow tip, lastSeen unchanged',
-    exposure.kind === 'decoy' && guard.stimulus.x === litShadow.tip.x &&
+  check('puppet: decoy in cone, guard heads to visible shadow point, lastSeen unchanged',
+    exposure.kind === 'decoy' && guard.stimulus.x === exposure.x && guard.stimulus.y === exposure.y &&
+    !simSP.circleHitsSolid(exposure.x, exposure.y, 15, G.level) &&
     guard.lastSeen.x === 111 && guard.lastSeen.y === 222 &&
-    simSP.dist(guard.x, guard.y, litShadow.tip.x, litShadow.tip.y) < distBefore,
+    simSP.dist(guard.x, guard.y, exposure.x, exposure.y) < distBefore,
     `stimulus=(${Math.round(guard.stimulus.x)},${Math.round(guard.stimulus.y)}) state=${guard.state}`);
   // 7. Doused lamp kills the decoy.
   G.lamps[0].lit = false;
@@ -419,10 +420,12 @@ function puppetStaging() {
 {
   // 6. Tear + caution, and expiry.
   const G = puppetStaging();
-  G.guards[1].x = 590; G.guards[1].y = 350;
+  G.puppets[0].fooledGuards = { 1: true };
+  G.stats.fooled = 1; // counted when decoy exposure occurred
+  G.guards[1].x = 585; G.guards[1].y = 320; G.guards[1].state = 'investigate';
   const events = [];
   simSP.updatePuppets(G, 1 / 60, events);
-  check('puppet: guard within 40px tears it and enters CAUTION 8s',
+  check('puppet: fooled guard within 40px tears it and enters CAUTION 8s',
     G.puppets.length === 0 && G.guards[1].cautionFor >= 7.9 && G.stats.fooled === 1,
     `caution=${G.guards[1].cautionFor.toFixed(1)}s fooled=${G.stats.fooled}`);
   const G2 = puppetStaging();
@@ -430,6 +433,120 @@ function puppetStaging() {
   simSP.updatePuppets(G2, 1 / 60, []);
   check('puppet: expires after 25s', G2.puppets.length === 0);
 }
+
+{
+  // B1: tearing never resets an alert/search guard.
+  for (const state of ['alert', 'search']) {
+    const G = puppetStaging();
+    G.puppets[0].fooledGuards = { 1: true };
+    G.stats.fooled = 1;
+    const guard = G.guards[1];
+    guard.x = 590; guard.y = 330; guard.state = state; guard.meter = 0.95;
+    simSP.updatePuppets(G, 1 / 60, []);
+    check(`puppet: ${state} guard near puppet is not reset by tearing`,
+      G.puppets.length === 1 && guard.state === state && guard.meter === 0.95 &&
+      !guard.cautionFor && G.stats.fooled === 1,
+      `state=${guard.state} caution=${guard.cautionFor} puppets=${G.puppets.length}`);
+  }
+  // B2: passive contact by an unfooled guard does nothing.
+  const G = puppetStaging();
+  G.puppets[0].x = 300; G.puppets[0].y = 562; // dark, on nobody's bait
+  simRefresh(simSP, G);
+  const guard = G.guards[0];
+  guard.x = 320; guard.y = 550; guard.state = 'patrol';
+  simSP.updatePuppets(G, 1 / 60, []);
+  check('puppet: unfooled guard passing dark puppet does not tear/caution/fool',
+    G.puppets.length === 1 && !guard.cautionFor && G.stats.fooled === 0,
+    `caution=${guard.cautionFor} fooled=${G.stats.fooled} puppets=${G.puppets.length}`);
+  // B3: investigation target is reachable even when the tip is blocked.
+  const blocked = simSP.reachableShadowTarget({ x: 634, y: 500 }, G.level);
+  check('puppet: blocked shadow target clamps to reachable floor',
+    !simSP.circleHitsSolid(blocked.x, blocked.y, 15, G.level) &&
+    blocked.x >= 52 && blocked.x <= 1228 && blocked.y >= 166 && blocked.y <= 608,
+    `target=(${Math.round(blocked.x)},${Math.round(blocked.y)})`);
+  const G3 = puppetStaging();
+  const shadow = G3.puppets[0].shadow;
+  shadow.tip = { x: 634, y: 500 }; // geometric tip inside the wall
+  const exp3 = simSP.decoyExposure(G3.guards[1], G3.puppets, [shadow], G3.level);
+  check('puppet: decoy stimulus is visible sample, not blocked tip',
+    exp3.kind === 'decoy' && !(exp3.x === 634 && exp3.y === 500) &&
+    !simSP.circleHitsSolid(exp3.x, exp3.y, 15, G3.level),
+    `stimulus=(${Math.round(exp3.x)},${Math.round(exp3.y)})`);
+}
+{
+  // V1: centre HUD segments keep 12px padding with longest strings.
+  const fake = { thief: { pebbles: 5, crouching: true }, puppetsLeft: 2, actTime: 599, dousable: {} };
+  for (const caution of [0, 9]) {
+    const segs = SP.centreHudSegments(fake, caution).map(seg => {
+      const w = seg.text.length * 18 * 0.58; // measured system-ui bold advance
+      return { ...seg, rect: { x: seg.align === 'right' ? seg.x - w : seg.x, y: seg.y - 18, w, h: 24 } };
+    });
+    const inside = segs.every(seg => seg.rect.x >= 500 && seg.rect.x + seg.rect.w <= 874);
+    const rows = [664, 698].every(y => {
+      const row = segs.filter(seg => seg.y === y).sort((a, b) => a.rect.x - b.rect.x);
+      return row.every((seg, i) => i === 0 || seg.rect.x >= row[i - 1].rect.x + row[i - 1].rect.w + 8);
+    });
+    check(`centre HUD padding/no-overlap (caution=${caution})`, inside && rows,
+      segs.map(seg => `${seg.text}@${Math.round(seg.rect.x)}..${Math.round(seg.rect.x + seg.rect.w)}`).join(' | '));
+  }
+}
+{
+  // V3: H-mode plates in every shot state overlap no plate/body.
+  SP.startAct = function (G, actIndex) {
+    G.actIndex = actIndex; G.level = SP.LEVELS[actIndex];
+    G.thief = SP.makeThief(G.level.start);
+    G.guards = G.level.guards.map((def, i) => SP.makeGuard(def, i));
+    G.lamps = G.level.lamps.map(SP.makeLamp);
+    G.pebbles = []; G.puppets = [];
+    G.puppetsLeft = G.level.puppets ?? SP.PUPPET_ALLOWANCE;
+    G.puppetMsg = ''; G.puppetMsgFor = 0;
+    G.masksTaken = G.level.masks.map(() => false);
+    G.actTime = 0; G.toastFor = 7; G.showRoutes = false;
+    G.stats = { shadowSeen: 0, bodySeen: 0, fooled: 0 }; G.seenFlags = {};
+    SP.updateMovingStageLamps(G.lamps, G.time || 0, 0);
+    SP.refreshDerived(G);
+  };
+  SP.refreshDerived = function (G) {
+    G.sources = SP.unionLampLightMap(G.lamps, G.guards);
+    G.thief.lit = SP.thiefIsLit(G.thief, G.sources, G.level);
+    G.shadow = SP.castShadowPolygon(G.thief,
+      SP.shadowLengthFromNearestLamp(G.thief, G.sources, G.level));
+    G.puppets.forEach(p => { p.shadow = SP.puppetShadow(G, p); });
+    G.detection = SP.shadowDetectionMeter(G.guards);
+    G.dousable = SP.nearestDousableLamp(G.thief, G.lamps);
+  };
+  for (const shot of ['cover', 'puppet', 'routes', 'debrief']) {
+    const G = { mode: 'menu', actIndex: 0, level: SP.LEVELS[0], time: 0,
+      thief: SP.makeThief(SP.LEVELS[0].start), guards: [], lamps: [], sources: [],
+      pebbles: [], puppets: [], puppetsLeft: 2, puppetMsg: '', puppetMsgFor: 0,
+      shadow: null, detection: { value: 0, cause: 'shadow', guard: null },
+      masksTaken: [false, false, false], dousable: null, actTime: 0,
+      toastFor: 0, showRoutes: false, showAnnotations: true, frozen: false,
+      stats: { shadowSeen: 0, bodySeen: 0, fooled: 0 }, seenFlags: {} };
+    SP.applyShotState(G, shot);
+    G.showAnnotations = true;
+    const plates = SP.annotationPlates(G);
+    const bodies = [{ x: G.thief.x - 30, y: G.thief.y - 56, w: 60, h: 92 },
+      ...G.guards.map(g => ({ x: g.x - 30, y: g.y - 84, w: 60, h: 134 })),
+      ...G.puppets.map(p => ({ x: p.x - 26, y: p.y - 54, w: 52, h: 96 }))];
+    const bad = [];
+    const shotPlates = (G.shotCallouts || []).map(c => ({
+      text: c.text, rect: SP.plateRect(c.text, c.size, c.bx, c.by, 'center') }));
+    plates.forEach((plate, i) => {
+      shotPlates.forEach(other => {
+        if (overlaps(plate.rect, other.rect)) bad.push(plate.text + ' vs shot ' + other.text);
+      });
+      bodies.forEach(body => { if (overlaps(plate.rect, body)) bad.push(plate.text + ' vs body'); });
+      plates.slice(i + 1).forEach(other => {
+        if (overlaps(plate.rect, other.rect)) bad.push(plate.text + ' vs ' + other.text);
+      });
+    });
+    const dupes = plates.filter((plate, i) => plates.findIndex(p => p.text === plate.text) !== i);
+    check(`H annotations de-collided in ${shot} shot`, bad.length === 0 && dupes.length === 0,
+      bad.join('; ') || plates.map(p => p.text).join(' | '));
+  }
+}
+
 console.log('-- documentation --');
 docCheck('README explains puppet rule and ?shot= states',
   readFileSync(join(here, '..', 'README.md'), 'utf8').includes('paper puppet') &&
@@ -438,6 +555,13 @@ docCheck('main.ts outline explains puppet rule',
   mainSrc.includes('paper puppet') && mainSrc.includes('never alerts'));
 docCheck('HUD strip shows Q=PUPPET allowance', hudSrc.includes('Q=PUPPET'));
 docCheck('menu help line explains Q puppet', hudSrc.includes('Q plant a paper puppet'));
+docCheck('README cites solver/solutions/tier3 evidence honestly',
+  readFileSync(join(here, '..', 'README.md'), 'utf8').includes('tools/solve.mjs') &&
+  readFileSync(join(here, '..', 'README.md'), 'utf8').includes('tools/solutions.json') &&
+  readFileSync(join(here, '..', 'README.md'), 'utf8').includes('tools/tier3-playtest.mjs'));
+docCheck('main.ts outline cites solver/solutions/tier3 evidence',
+  mainSrc.includes('tools/solve.mjs') && mainSrc.includes('tools/solutions.json') &&
+  mainSrc.includes('tools/tier3-playtest.mjs'));
 
 
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL CHECKS PASS');

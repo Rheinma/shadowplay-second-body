@@ -61,10 +61,11 @@ export function newGame(SP, actIndex) {
 export function step(SP, G, input) {
   G.time += DT;
   G.actTime += DT;
+  if (G.toastFor > 0) G.toastFor -= DT;
   const events = [];
   SP.updateMovingStageLamps(G.lamps, G.time, DT);
   if (input.puppet) SP.plantPuppet(G);
-  if (G.puppetMsgFor > 0) G.puppetMsgFor -= DT;
+  if (G.puppetMsgFor > 0 && G.toastFor <= 0) G.puppetMsgFor -= DT;
   SP.updateThiefMovement(G.thief, input, DT, G.level, events);
   refreshDerived(SP, G);
   const noise = SP.thiefNoiseRadius(G.thief);

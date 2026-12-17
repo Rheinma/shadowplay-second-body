@@ -69,7 +69,10 @@ SP.castGuardVisionConeClippedByWalls = function (guard, level) {
 // lamp-bearer guards take the bait (a sweeper never walks, an alert
 // guard already has the real thief); the paper body itself triggers
 // nothing. Callers evaluate this only when real exposure is 'none', so
-// the real body/shadow always wins. The stimulus is the shadow tip.
+// the real body/shadow always wins. The stimulus is the visible sample
+// point itself, clamped to reachable floor: the geometric tip can sit
+// behind a pillar or off-stage, and sending a guard there wedges him
+// against a wall until the investigate timer expires.
 SP.decoyExposure = function (guard, puppets, shadows, level) {
   var none = { kind: 'none', x: guard.x, y: guard.y, distance: 0, visibility: 0 };
   if (guard.kind === 'sweeper' || guard.state === 'alert') return none;
@@ -79,8 +82,9 @@ SP.decoyExposure = function (guard, puppets, shadows, level) {
     var pts = SP.shadowSamplePoints(puppets[i], shadow);
     for (var j = pts.length - 1; j >= 0; j--) {
       if (SP.pointInVisionCone(guard, pts[j].x, pts[j].y, level)) {
+        var target = SP.reachableShadowTarget(pts[j], level);
         return {
-          kind: 'decoy', x: shadow.tip.x, y: shadow.tip.y, t: pts[j].t,
+          kind: 'decoy', x: target.x, y: target.y, t: pts[j].t,
           puppet: puppets[i],
           distance: SP.dist(guard.x, guard.y, pts[j].x, pts[j].y),
           visibility: SP.puppetVisibility(puppets[i], shadow)
@@ -89,4 +93,28 @@ SP.decoyExposure = function (guard, puppets, shadows, level) {
     }
   }
   return none;
+};
+
+// Clamp a shadow sample point to a reachable investigation target:
+// inside stage bounds and not inside a solid (walls/crates). If the
+// sample itself is blocked, walk back along the shadow spine toward
+// the puppet, then fall back to a small ring search.
+SP.reachableShadowTarget = function (pt, level) {
+  var b = SP.BOUNDS;
+  function free(x, y) {
+    return x >= b.x + 16 && x <= b.x + b.w - 16 &&
+      y >= b.y + 16 && y <= b.y + b.h - 16 &&
+      !SP.circleHitsSolid(x, y, 15, level);
+  }
+  var x = SP.clamp(pt.x, b.x + 16, b.x + b.w - 16);
+  var y = SP.clamp(pt.y, b.y + 16, b.y + b.h - 16);
+  if (free(x, y)) return { x: x, y: y };
+  for (var r = 24; r <= 120; r += 24) {
+    for (var k = 0; k < 8; k++) {
+      var a = k * Math.PI / 4;
+      var nx = x + Math.cos(a) * r, ny = y + Math.sin(a) * r;
+      if (free(nx, ny)) return { x: nx, y: ny };
+    }
+  }
+  return { x: x, y: y };
 };

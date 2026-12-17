@@ -77,7 +77,7 @@ SP.renderStage = function (ctx, G) {
     ctx.beginPath(); ctx.arc(sx, sy, 1.6, 0, 7); ctx.fill();
   }
   ctx.textAlign = 'center';
-  ctx.font = '900 ' + (banner.length > 30 ? 40 : 48) + 'px system-ui, sans-serif';
+  ctx.font = '900 ' + (banner.length > 30 ? 38 : 42) + 'px system-ui, sans-serif';
   ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(10,6,16,0.9)';
   ctx.strokeText(banner, 620, 101);
   ctx.fillStyle = '#ffd98a';
@@ -169,7 +169,7 @@ SP.renderStage = function (ctx, G) {
   });
   ctx.restore();
   // Live annotations draw after the stage clip: no plate is cut off.
-  if (G.showAnnotations) drawAnnotations(ctx, G);
+  if (G.showAnnotations && G.mode === 'play') drawAnnotations(ctx, G);
 };
 function drawCurtainSwag(ctx, edgeX) {
   var dir = edgeX === 0 ? 1 : -1, i;
@@ -578,7 +578,7 @@ function drawThief(ctx, G) {
   // could otherwise read as an NPC).
   ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.ellipse(t.x, t.y + 30, 34, 12, 0, 0, 7); ctx.stroke();
-  if (G.shotName || t.lit) plate(ctx, t.x, t.y - 62, 'YOU', 28, '#ffd98a', 'center');
+  if ((G.shotName || t.lit) && !G.showAnnotations) plate(ctx, t.x, t.y - 62, 'YOU', 28, '#ffd98a', 'center');
   var fx = Math.cos(t.facing), fy = Math.sin(t.facing);
   var squash = t.crouching ? 0.8 : 1;
   // Red scarf trail — the one accent that survives darkness.
@@ -641,28 +641,77 @@ function drawYourShadowLabel(ctx, G) {
 // In-game annotation mode (H): the same callout language as screenshots,
 // but live — targets are the nearest lamp / guard to the thief right now,
 // so new players see what the judge sees without frozen overlays.
-function drawAnnotations(ctx, G) {
+// Pure annotation layout with de-collision: candidate plates are
+// shifted (vertical first, then horizontal) until they overlap no
+// other plate and no guard/player/puppet body box. Shot callouts
+// already on screen suppress duplicate annotation labels, and the
+// thief's own YOU plate is suppressed while H is on (drawThief).
+SP.annotationPlates = function (G) {
+  var cands = [];
+  var shotTexts = (G.shotCallouts || []).map(function (c) { return c.text; });
+  function add(text, bx, by, tx, ty, fg) {
+    if (shotTexts.some(function (t) { return t.indexOf(text) === 0; })) return;
+    cands.push({ text: text, bx: bx, by: by, tx: tx, ty: ty, size: 24, fg: fg });
+  }
   var lamp = null, ld = 1e9;
   G.lamps.forEach(function (l) {
     var d = SP.dist(G.thief.x, G.thief.y, l.x, l.y);
     if (d < ld) { ld = d; lamp = l; }
   });
-  if (lamp) callout(ctx, lamp.x, Math.max(196, lamp.y - 110), lamp.x, lamp.y - 20,
-    lamp.lit ? 'MOVING LAMP' : 'DOUSED LAMP', 24, '#ffd98a');
+  if (lamp) add(lamp.lit ? 'MOVING LAMP' : 'DOUSED LAMP',
+    lamp.x, Math.max(210, lamp.y - 110), lamp.x, lamp.y - 20, '#ffd98a');
   var guard = null, gd = 1e9;
   G.guards.forEach(function (g) {
     var d = SP.dist(G.thief.x, G.thief.y, g.x, g.y);
     if (d < gd) { gd = d; guard = g; }
   });
-  if (guard) callout(ctx, guard.x, Math.max(196, guard.y - 150), guard.x, guard.y - 70,
-    guard.glyph ? 'GUARD ' + guard.glyph : (guard.cautionFor > 0 ? 'GUARD · CAUTION' : 'GUARD'), 24, '#ffffff');
-  callout(ctx, G.thief.x, Math.max(196, G.thief.y - 110), G.thief.x, G.thief.y - 40, 'YOU — HIDE BODY + SHADOW', 24, '#ffd98a');
+  if (guard) add(guard.glyph ? 'GUARD ' + guard.glyph :
+      (guard.cautionFor > 0 ? 'GUARD · CAUTION' : 'GUARD'),
+    guard.x, Math.max(210, guard.y - 150), guard.x, guard.y - 70, '#ffffff');
+  add('YOU — HIDE BODY + SHADOW', G.thief.x, Math.max(210, G.thief.y - 110),
+    G.thief.x, G.thief.y - 40, '#ffd98a');
   (G.puppets || []).forEach(function (puppet) {
-    callout(ctx, Math.min(1120, puppet.x + 180), Math.max(196, puppet.y - 120), puppet.x, puppet.y - 52, 'PUPPET (Q)', 24, '#ffb35c');
+    add('PUPPET (Q)', Math.min(1120, puppet.x + 180),
+      Math.max(210, puppet.y - 120), puppet.x, puppet.y - 52, '#ffb35c');
     if (puppet.shadow && !puppet.shadow.dark) {
       var tip = puppet.shadow.tip;
-      callout(ctx, tip.x, Math.max(196, tip.y - 90), tip.x, tip.y, 'DECOY SHADOW', 24, '#ffb35c');
+      add('DECOY SHADOW', tip.x, Math.max(210, tip.y - 90), tip.x, tip.y, '#ffb35c');
     }
+  });
+  var bodies = [{ x: G.thief.x - 30, y: G.thief.y - 56, w: 60, h: 92 }];
+  G.guards.forEach(function (g) { bodies.push({ x: g.x - 30, y: g.y - 84, w: 60, h: 134 }); });
+  (G.puppets || []).forEach(function (p) { bodies.push({ x: p.x - 26, y: p.y - 54, w: 52, h: 96 }); });
+  function hit(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+  // Screenshot callouts already on screen are obstacles, not returned.
+  var placed = (G.shotCallouts || []).map(function (c) {
+    return { text: c.text, rect: SP.plateRect(c.text, c.size, c.bx, c.by, 'center') };
+  });
+  var shotCount = placed.length;
+  cands.forEach(function (c) {
+    var offsets = [[0,0],[0,-54],[0,54],[-150,0],[150,0],[-150,-54],[150,-54],
+      [-150,54],[150,54],[0,-108],[0,108],[-300,0],[300,0],[-300,-54],[300,-54],
+      [-300,54],[300,54],[0,-162],[0,162],[-450,0],[450,0],[-450,-54],[450,-54],
+      [-450,54],[450,54],[-450,-108],[450,-108],[-450,108],[450,108],
+      [0,-216],[0,216],[-600,0],[600,0]];
+    for (var i = 0; i < offsets.length; i++) {
+      var bx = SP.clamp(c.bx + offsets[i][0], 170, 1110);
+      var by = SP.clamp(c.by + offsets[i][1], 196, 606);
+      var rect = SP.plateRect(c.text, c.size, bx, by, 'center');
+      if (rect.x < 8 || rect.x + rect.w > 1272) continue;
+      var bad = bodies.some(function (b) { return hit(rect, b); }) ||
+        placed.some(function (p) { return hit(rect, p.rect); });
+      if (!bad) { c.bx = bx; c.by = by; c.rect = rect; placed.push(c); return; }
+    }
+    c.rect = SP.plateRect(c.text, c.size, c.bx, c.by, 'center');
+    placed.push(c);
+  });
+  return placed.slice(shotCount);
+};
+function drawAnnotations(ctx, G) {
+  SP.annotationPlates(G).forEach(function (c) {
+    callout(ctx, c.bx, c.by, c.tx, c.ty, c.text, c.size, c.fg);
   });
 }
 function pointAlongRoute(points, fraction) {

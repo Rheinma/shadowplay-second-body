@@ -40,33 +40,35 @@ SP.applyShotState = function (G, name) {
     ];
   } else if (name === 'puppet' || name === 'relight') {
     // Act II: paper puppet planted in the left lamp pool; its decoy
-    // shadow falls south-east into the lamp-bearer's cone and earns a ?
-    // while the real thief waits dark at spawn. Verified with the real
-    // functions: puppet (560,340) lit by lamp (400,222), decoy tip
-    // ~(786,507), guard (900,428) decoy exposure, real exposure none.
+    // shadow falls east into the lamp-bearer's cone and earns a ?
+    // while the real thief waits dark, fully visible clear of the
+    // mask disc and HUD strip. Puppet (560,300) lit by lamp (400,222),
+    // decoy tip ~(822,428), guard (900,428) decoy exposure, real
+    // exposure none; shadow spine clears the gold mask at (634,404).
     SP.startAct(G, 1);
     G.time = 9.6;
     G.lamps[0].x = 400; G.lamps[0].y = 222;
     G.lamps[1].x = 920; G.lamps[1].y = 588;
-    G.thief.x = 300; G.thief.y = 598; G.thief.facing = -0.5; G.thief.crouching = true;
-    G.puppets = [{ x: 560, y: 340, facing: 0.6, age: 3, shadow: null, fooledGuards: { 1: true } }];
+    G.thief.x = 310; G.thief.y = 562; G.thief.facing = -0.5; G.thief.crouching = true;
+    G.puppets = [{ x: 560, y: 300, facing: 0.6, age: 3, shadow: null, fooledGuards: { 1: true } }];
     G.puppetsLeft = 1;
     G.stats.fooled = 1;
     var g0 = G.guards[0];
     g0.x = 400; g0.y = 246; g0.facing = 0; g0.meter = 0; g0.cause = 'shadow';
     var g1 = G.guards[1];
     g1.x = 900; g1.y = 428;
-    g1.facing = Math.atan2(507 - 428, 786 - 900);
+    g1.facing = Math.atan2(428 - 428, 822 - 900);
     g1.meter = 0.58; g1.cause = 'decoy'; g1.state = 'investigate';
-    g1.stimulus = { x: 786, y: 507 }; g1.glyph = '?';
+    g1.stimulus = { x: 822, y: 428 }; g1.glyph = '?';
     G.masksTaken = [false, false, false];
     G.actTime = 83;
     G.shotBanner = 'A SHADOW WITH NOBODY IN IT';
     G.shotCaption = 'Q PLANTS A PUPPET  ·  GUARDS WATCH SHADOWS, NOT PEOPLE';
     G.shotCallouts = [
-      { bx: 560, by: 248, tx: 560, ty: 292, text: 'PUPPET (Q)', size: 28, fg: '#ffb35c' },
-      { bx: 690, by: 592, tx: 786, ty: 507, text: 'DECOY SHADOW = ?', size: 28, fg: '#ffb35c' },
-      { bx: 880, by: 285, tx: 900, ty: 360, text: 'GUARD TAKES THE BAIT', size: 26, fg: '#ffffff' }
+      { bx: 610, by: 215, tx: 560, ty: 252, text: 'PUPPET (Q)', size: 28, fg: '#ffb35c' },
+      { bx: 690, by: 592, tx: 822, ty: 428, text: 'DECOY SHADOW = ?', size: 28, fg: '#ffb35c' },
+      // Leader ends at the cone edge, clear of the ? disc over the guard.
+      { bx: 880, by: 250, tx: 840, ty: 470, text: 'GUARD TAKES THE BAIT', size: 26, fg: '#ffffff' }
     ];
   } else if (name === 'routes') {
     // Act II stage plan: three dashed routes over the live level.
@@ -103,7 +105,10 @@ SP.applyShotState = function (G, name) {
     // x847), the crates, and the thief's shadow spine (passes x~939 at
     // y580), so the shadow stays visible.
     G.guards[0].x = 820; G.guards[0].y = 580;
+    G.guards[0].state = 'return'; G.guards[0].cautionFor = 5; // torn puppet price
     G.guards[1].x = 830; G.guards[1].y = 320; // sweeper clear of the stats panel
+    G.guards[2].state = 'return'; // second fooling already cooled down
+    G.puppetsLeft = 0; // both puppets spent: fooled 2 matches the HUD
     G.stats = { shadowSeen: 2, bodySeen: 0, fooled: 2 };
     G.masksTaken = [true, true, false];
     G.actTime = 178;

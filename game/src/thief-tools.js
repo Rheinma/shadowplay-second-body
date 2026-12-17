@@ -110,13 +110,17 @@ SP.updatePuppets = function (G, dt, events) {
     for (var j = 0; j < G.guards.length; j++) {
       var guard = G.guards[j];
       if (guard.kind === 'sweeper') continue;
+      // Only a guard actually fooled by this puppet's shadow can tear
+      // it. Alert/search guards ignore it entirely (tearing must never
+      // cancel a chase), and an unfooled guard walking past a dark
+      // puppet has no reason to touch it or turn cautious.
+      if (!puppet.fooledGuards[guard.index]) continue;
+      if (['patrol', 'suspicious', 'investigate', 'return'].indexOf(guard.state) < 0) continue;
       if (SP.dist(guard.x, guard.y, puppet.x, puppet.y) < 40) { tornBy = guard; break; }
     }
     if (tornBy) {
-      if (!puppet.fooledGuards[tornBy.index]) {
-        puppet.fooledGuards[tornBy.index] = true;
-        G.stats.fooled++;
-      }
+      // fooled is counted in main.js/sim.mjs when decoy exposure
+      // actually occurs, never here: a passive tear is not a fooling.
       SP.guardEntersCautionAfterFailedSearch(tornBy, 8);
       G.puppets.splice(i, 1);
       events.push({ type: 'puppet-torn', guard: tornBy, x: puppet.x, y: puppet.y });

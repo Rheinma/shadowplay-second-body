@@ -171,7 +171,7 @@ SP.shadowDetectionMeter = function (guards) {
 // only lamp that lit it is doused) it shrinks to a harmless stub: a
 // puppet only betrays in a lamp pool, so it needs light to work.
 SP.puppetShadow = function (G, puppet) {
-  var pseudo = { x: puppet.x, y: puppet.y, facing: puppet.facing, crouching: false, boxed: false };
+  var pseudo = { x: puppet.x, y: puppet.y, facing: puppet.facing, crouching: false };
   if (!SP.thiefIsLit(pseudo, G.sources, G.level)) {
     return SP.castShadowPolygon(pseudo, null);
   }

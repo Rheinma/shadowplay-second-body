@@ -95,7 +95,7 @@ function update(dt) {
   if (G.mode !== 'play' || G.frozen) return;
   G.actTime += dt;
   if (G.toastFor > 0) G.toastFor -= dt;
-  if (G.puppetMsgFor > 0) G.puppetMsgFor -= dt;
+  if (G.puppetMsgFor > 0 && G.toastFor <= 0) G.puppetMsgFor -= dt;
   var events = [];
   SP.updateMovingStageLamps(G.lamps, G.time, dt);
   SP.updateThiefMovement(G.thief, input, dt, G.level, events);

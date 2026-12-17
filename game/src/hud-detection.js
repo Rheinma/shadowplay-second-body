@@ -18,6 +18,27 @@ SP.HUD_PANELS = [
   { x: 488, y: 632, w: 398, h: 80 },
   { x: 902, y: 632, w: 358, h: 80 }
 ];
+
+// Pure centre-HUD layout (panel x488..886): every segment stays inside
+// 12px padding (x500..874) even for the longest caution string.
+SP.centreHudSegments = function (G, caution) {
+  var segs = [
+    { text: 'PEBBLES ' + G.thief.pebbles, x: 500, y: 664, align: 'left', fg: '#ffffff' },
+    { text: 'Q=PUPPET ' + G.puppetsLeft, x: 642, y: 664, align: 'left',
+      fg: G.puppetsLeft > 0 ? '#ffb35c' : '#8fa3b0' },
+    { text: 'C=CROUCH', x: 874, y: 664, align: 'right',
+      fg: G.thief.crouching ? '#7bf1d3' : '#cfe3ee' }
+  ];
+  if (caution > 0) {
+    segs.push({ text: 'CAUTION ' + fmtTime(caution) + ' · WARY PATROL', x: 500, y: 698, align: 'left', fg: '#ffb703' });
+    segs.push({ text: 'E=DOUSE', x: 874, y: 698, align: 'right', fg: '#ffd98a' });
+  } else {
+    segs.push({ text: fmtTime(G.actTime) + ' · E=DOUSE', x: 500, y: 698, align: 'left',
+      fg: G.dousable ? '#ffd98a' : '#cfe3ee' });
+    segs.push({ text: 'TAB=PLAN · H=NOTES', x: 874, y: 698, align: 'right', fg: '#cfe3ee' });
+  }
+  return segs;
+};
 SP.renderHud = function (ctx, G) {
   // Top bar.
   ctx.fillStyle = '#0b1c26';
@@ -73,22 +94,17 @@ SP.renderHud = function (ctx, G) {
   ctx.strokeStyle = caution > 0 ? '#ffb703' : 'rgba(255,255,255,0.22)';
   ctx.lineWidth = caution > 0 ? 4 : 2;
   ctx.stroke();
-  ctx.font = '800 19px system-ui, sans-serif';
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText('PEBBLES ' + G.thief.pebbles, 508, 664);
-  ctx.fillStyle = G.puppetsLeft > 0 ? '#ffb35c' : '#8fa3b0';
-  ctx.fillText('Q=PUPPET ' + G.puppetsLeft, 645, 664);
-  ctx.fillStyle = G.thief.crouching ? '#7bf1d3' : '#cfe3ee';
-  ctx.fillText('C=CROUCH', 780, 664);
-  ctx.font = '800 19px system-ui, sans-serif';
-  if (caution > 0) {
-    ctx.fillStyle = '#ffb703';
-    ctx.fillText('CAUTION ' + fmtTime(caution) + ' · E=DOUSE', 508, 698);
-  } else {
-    ctx.fillStyle = G.dousable ? '#ffd98a' : '#cfe3ee';
-    ctx.fillText(fmtTime(G.actTime) + ' · E=DOUSE · TAB=PLAN · H=NOTES', 508, 698);
-  }
-
+  // Two rows, 12px panel padding on both sides, right-hand items
+  // right-aligned to x=874 so nothing sits flush on the panel edge
+  // (C=CROUCH / H=NOTES used to). SP.centreHudSegments is the pure
+  // layout the validator geometry-checks with the longest strings.
+  SP.centreHudSegments(G, caution).forEach(function (seg) {
+    ctx.font = '800 18px system-ui, sans-serif';
+    ctx.fillStyle = seg.fg;
+    ctx.textAlign = seg.align;
+    ctx.fillText(seg.text, seg.x, seg.y);
+  });
+  ctx.textAlign = 'left';
   // Right strip: masks + honest scope.
   var masks = G.masksTaken.filter(Boolean).length;
   ctx.fillStyle = 'rgba(6,14,20,0.92)';
@@ -101,11 +117,20 @@ SP.renderHud = function (ctx, G) {
   ctx.font = '800 17px system-ui, sans-serif';
   ctx.fillText('4 ACTS · 12 ROUTES · 3 GUARD TYPES', 924, 698);
 
-  if (G.puppetMsgFor > 0 && G.mode === 'play' && !G.showAnnotations) {
-    SP.plate(ctx, 640, 196, G.puppetMsg, 26, '#ffb35c', 'center');
+  // Puppet feedback sits near the thief and queues behind the act
+  // teach toast (main.js/sim.mjs hold puppetMsgFor while toastFor > 0),
+  // so the two plates never render on top of each other.
+  if (G.puppetMsgFor > 0 && G.mode === 'play' && !G.showAnnotations && G.toastFor <= 0) {
+    SP.plate(ctx, SP.clamp(G.thief.x, 300, 980), Math.max(196, G.thief.y - 96),
+      G.puppetMsg, 24, '#ffb35c', 'center');
   } else if (G.mode === 'play' && !G.shotName && !G.showAnnotations &&
-      G.puppetsLeft > 0 && G.thief.lit && G.toastFor <= 0) {
-    SP.plate(ctx, 640, 196, 'Q — PLANT PUPPET (A SHADOW WITH NOBODY IN IT)', 24, '#ffb35c', 'center');
+      G.puppetsLeft > 0 && G.thief.lit && G.toastFor <= 0 &&
+      (G.actIndex > 0 || G.guards.some(function (g) {
+        return SP.dist(g.x, g.y, G.thief.x, G.thief.y) < 380;
+      }))) {
+    // Act I teaches Q in context: lit, with a guard near enough to bait.
+    SP.plate(ctx, SP.clamp(G.thief.x, 340, 940), Math.max(196, G.thief.y - 96),
+      'Q — PLANT PUPPET (A SHADOW WITH NOBODY IN IT)', 24, '#ffb35c', 'center');
   }
   if (G.dousable && G.mode === 'play') {
     SP.plate(ctx, G.dousable.x, G.dousable.y - 58, 'E — DOUSE LAMP', 32, '#ffd98a', 'center');
@@ -132,12 +157,12 @@ SP.renderOverlay = function (ctx, G) {
     ctx.fillText('Hide your body — your shadow still betrays you.', 640, 320);
     ctx.font = '700 26px system-ui, sans-serif';
     ctx.fillStyle = '#cfe3ee';
-    ctx.fillText('WASD / arrows move · C crouch (short shadow) · Shift sprint (loud)', 640, 384);
-    ctx.fillText('E douse lamp · Click throw pebble · Tab stage plan · H annotations', 640, 420);
+    ctx.fillText('WASD / arrows move · C crouch (short shadow) · Shift sprint (loud)', 640, 380);
+    ctx.fillText('E douse lamp · Click throw pebble · Tab stage plan · H annotations', 640, 418);
     ctx.fillText('Q plant a paper puppet — its shadow draws guards, never alerts them', 640, 456);
-    ctx.fillText('Shadow in a cone earns a ? — a lit body earns a !. Reach the EXIT unseen.', 640, 496);
+    ctx.fillText('Shadow in a cone earns a ? — a lit body earns a !. Reach the EXIT unseen.', 640, 494);
     ctx.fillText('Lose them and the patrol stays wary: CAUTION means faster eyes.', 640, 532);
-    drawButton(ctx, 640, 586, 'ENTER THE THEATRE');
+    drawButton(ctx, 640, 592, 'ENTER THE THEATRE');
   } else if (G.mode === 'pause') {
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 72px system-ui, sans-serif';
@@ -161,17 +186,17 @@ SP.renderOverlay = function (ctx, G) {
     // of the thief standing at it.
     ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(5,12,18,0.72)';
-    SP.roundRect(ctx, 62, 150, 700, 408, 18); ctx.fill();
+    SP.roundRect(ctx, 62, 150, 700, 390, 18); ctx.fill();
     ctx.fillStyle = '#ffd98a';
     ctx.font = '900 54px system-ui, sans-serif';
     ctx.fillText(G.actIndex >= SP.LEVELS.length - 1 ? 'CURTAIN CALL — ' + grade : 'ACT CLEAR — ' + grade, 90, 210);
     ctx.fillStyle = '#ffffff';
     ctx.font = '800 36px system-ui, sans-serif';
-    ctx.fillText('Time ' + fmtTime(G.actTime) + ' · Masks ' + G.masksTaken.filter(Boolean).length + '/3', 90, 286);
-    ctx.fillText('Times your shadow was seen: ' + G.stats.shadowSeen, 90, 342);
-    ctx.fillText('Times YOU were seen: ' + G.stats.bodySeen, 90, 398);
+    ctx.fillText('Time ' + fmtTime(G.actTime) + ' · Masks ' + G.masksTaken.filter(Boolean).length + '/3', 90, 278);
+    ctx.fillText('Times your shadow was seen: ' + G.stats.shadowSeen, 90, 326);
+    ctx.fillText('Times YOU were seen: ' + G.stats.bodySeen, 90, 374);
     ctx.fillStyle = '#ffb35c';
-    ctx.fillText('Guards fooled: ' + (G.stats.fooled || 0), 90, 438);
+    ctx.fillText('Guards fooled: ' + (G.stats.fooled || 0), 90, 420);
     // Grade ladder: what each grade means, current grade highlighted.
     ctx.font = '700 28px system-ui, sans-serif';
     var ladder = [
@@ -180,12 +205,12 @@ SP.renderOverlay = function (ctx, G) {
       ['SPOTTED', 'your body was seen']
     ];
     ladder.forEach(function (row, i) {
-      var y = 474 + i * 34;
+      var y = 462 + i * 32;
       ctx.fillStyle = row[0] === grade ? '#ffd98a' : '#cfe3ee';
       ctx.fillText((row[0] === grade ? '▶ ' : '    ') + row[0] + ' — ' + row[1], 90, y);
     });
     ctx.textAlign = 'center';
-    drawButton(ctx, 640, 600, G.actIndex >= SP.LEVELS.length - 1 ? 'PLAY AGAIN' : 'NEXT ACT  (Enter)');
+    drawButton(ctx, 640, 596, G.actIndex >= SP.LEVELS.length - 1 ? 'PLAY AGAIN' : 'NEXT ACT  (Enter)');
   }
   ctx.textAlign = 'left';
 };

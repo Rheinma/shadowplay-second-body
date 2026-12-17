@@ -17,7 +17,7 @@ SP.LEVELS = [
     name: 'ACT I — THE REHEARSAL',
     teach: 'Cover blocks cones. Lamps cast your shadow. Shadow in a cone earns a ?',
     puppets: 2,
-    start: { x: 300, y: 598 },
+    start: { x: 300, y: 584 },
     exit: { x: 1152, y: 216 },
     rooms: [
       { name: 'BACKSTAGE', x: 60, y: 170, w: 200, h: 110 },
@@ -36,20 +36,20 @@ SP.LEVELS = [
     curtains: [{ x: 640, y: 150, w: 26, h: 170 }],
     lamps: [{ x1: 300, y1: 228, x2: 606, y2: 228, speed: 27, phase: 0.13, radius: 272 }],
     guards: [
-      { kind: 'patrol', path: [{ x: 880, y: 322 }, { x: 880, y: 578 }], speed: 62 }
+      { kind: 'patrol', path: [{ x: 880, y: 322 }, { x: 880, y: 584 }], speed: 62 }
     ],
-    masks: [{ x: 622, y: 598 }, { x: 1086, y: 470 }, { x: 238, y: 238 }],
+    masks: [{ x: 622, y: 584 }, { x: 1086, y: 470 }, { x: 238, y: 238 }],
     routes: [
-      { name: 'TIMING', points: [{ x: 300, y: 598 }, { x: 470, y: 492 }, { x: 830, y: 492 }, { x: 1052, y: 420 }, { x: 1152, y: 216 }] },
-      { name: 'SHADOW', points: [{ x: 300, y: 598 }, { x: 500, y: 598 }, { x: 700, y: 598 }, { x: 1060, y: 552 }, { x: 1152, y: 216 }] },
-      { name: 'RISK', points: [{ x: 300, y: 598 }, { x: 300, y: 306 }, { x: 700, y: 246 }, { x: 930, y: 372 }, { x: 1152, y: 216 }] }
+      { name: 'TIMING', points: [{ x: 300, y: 584 }, { x: 470, y: 492 }, { x: 830, y: 492 }, { x: 1052, y: 420 }, { x: 1152, y: 216 }] },
+      { name: 'SHADOW', points: [{ x: 300, y: 584 }, { x: 500, y: 584 }, { x: 700, y: 584 }, { x: 1060, y: 552 }, { x: 1152, y: 216 }] },
+      { name: 'RISK', points: [{ x: 300, y: 584 }, { x: 300, y: 306 }, { x: 700, y: 246 }, { x: 930, y: 372 }, { x: 1152, y: 216 }] }
     ]
   },
   {
     name: 'ACT II — THE PROP STORE',
     teach: 'Two lamps, opposite patrols. Douse a lamp and a guard relights it.',
     puppets: 2,
-    start: { x: 420, y: 598 },
+    start: { x: 420, y: 584 },
     exit: { x: 1152, y: 216 },
     rooms: [
       { name: 'PROP STORE', x: 60, y: 170, w: 220, h: 110 },
@@ -76,18 +76,18 @@ SP.LEVELS = [
       { kind: 'patrol', path: [{ x: 252, y: 246 }, { x: 540, y: 246 }], speed: 68 },
       { kind: 'lamp-bearer', path: [{ x: 1090, y: 428 }, { x: 806, y: 428 }], speed: 58 }
     ],
-    masks: [{ x: 634, y: 404 }, { x: 240, y: 598 }, { x: 960, y: 238 }],
+    masks: [{ x: 634, y: 404 }, { x: 240, y: 584 }, { x: 960, y: 238 }],
     routes: [
-      { name: 'TIMING', points: [{ x: 420, y: 598 }, { x: 620, y: 598 }, { x: 800, y: 500 }, { x: 852, y: 404 }, { x: 760, y: 320 }, { x: 950, y: 294 }, { x: 1152, y: 216 }] },
-      { name: 'SHADOW', points: [{ x: 420, y: 598 }, { x: 220, y: 600 }, { x: 260, y: 487 }, { x: 520, y: 487 }, { x: 690, y: 500 }, { x: 760, y: 598 }, { x: 980, y: 598 }, { x: 1100, y: 540 }, { x: 1140, y: 340 }, { x: 1152, y: 216 }] },
-      { name: 'RISK', points: [{ x: 420, y: 598 }, { x: 700, y: 598 }, { x: 1000, y: 598 }, { x: 1100, y: 560 }, { x: 1060, y: 444 }, { x: 1108, y: 370 }, { x: 1152, y: 216 }] }
+      { name: 'TIMING', points: [{ x: 420, y: 584 }, { x: 620, y: 584 }, { x: 800, y: 500 }, { x: 852, y: 404 }, { x: 760, y: 320 }, { x: 950, y: 294 }, { x: 1152, y: 216 }] },
+      { name: 'SHADOW', points: [{ x: 420, y: 584 }, { x: 220, y: 584 }, { x: 260, y: 487 }, { x: 520, y: 487 }, { x: 690, y: 500 }, { x: 760, y: 584 }, { x: 980, y: 584 }, { x: 1100, y: 540 }, { x: 1140, y: 340 }, { x: 1152, y: 216 }] },
+      { name: 'RISK', points: [{ x: 420, y: 584 }, { x: 700, y: 584 }, { x: 1000, y: 584 }, { x: 1100, y: 560 }, { x: 1060, y: 444 }, { x: 1108, y: 370 }, { x: 1152, y: 216 }] }
     ]
   },
   {
     name: 'ACT III — OPENING NIGHT',
     teach: 'Three lamps, overlapping cones. Wait for two lamps at once.',
     puppets: 2,
-    start: { x: 580, y: 598 },
+    start: { x: 360, y: 584 },
     exit: { x: 1152, y: 216 },
     rooms: [
       { name: 'FOYER', x: 60, y: 430, w: 200, h: 120 },
@@ -119,18 +119,18 @@ SP.LEVELS = [
       { kind: 'lamp-bearer', path: [{ x: 560, y: 452 }, { x: 790, y: 452 }], speed: 60 },
       { kind: 'patrol', path: [{ x: 1090, y: 560 }, { x: 1090, y: 330 }], speed: 72 }
     ],
-    masks: [{ x: 640, y: 222 }, { x: 150, y: 222 }, { x: 980, y: 598 }],
+    masks: [{ x: 640, y: 222 }, { x: 150, y: 222 }, { x: 980, y: 584 }],
     routes: [
-      { name: 'TIMING', points: [{ x: 580, y: 598 }, { x: 360, y: 470 }, { x: 640, y: 452 }, { x: 920, y: 320 }, { x: 1152, y: 216 }] },
-      { name: 'SHADOW', points: [{ x: 580, y: 598 }, { x: 770, y: 598 }, { x: 920, y: 598 }, { x: 1010, y: 420 }, { x: 1152, y: 216 }] },
-      { name: 'RISK', points: [{ x: 580, y: 598 }, { x: 280, y: 262 }, { x: 560, y: 240 }, { x: 800, y: 300 }, { x: 1010, y: 262 }, { x: 1152, y: 216 }] }
+      { name: 'TIMING', points: [{ x: 360, y: 584 }, { x: 360, y: 470 }, { x: 640, y: 452 }, { x: 920, y: 320 }, { x: 1152, y: 216 }] },
+      { name: 'SHADOW', points: [{ x: 360, y: 584 }, { x: 770, y: 600 }, { x: 920, y: 600 }, { x: 1010, y: 420 }, { x: 1152, y: 216 }] },
+      { name: 'RISK', points: [{ x: 360, y: 584 }, { x: 280, y: 262 }, { x: 560, y: 240 }, { x: 800, y: 300 }, { x: 1010, y: 262 }, { x: 1152, y: 216 }] }
     ]
   },
   {
     name: 'ACT IV — THE ENCORE',
     teach: 'A sweeper stands still and sweeps its cone. Time the sweep, not the walk.',
     puppets: 2,
-    start: { x: 300, y: 598 },
+    start: { x: 300, y: 584 },
     exit: { x: 1152, y: 216 },
     rooms: [
       { name: 'BACKSTAGE', x: 60, y: 170, w: 220, h: 120 },
@@ -160,11 +160,11 @@ SP.LEVELS = [
       { kind: 'sweeper', x: 640, y: 360, baseFacing: 0, sweepAmp: 1.0, sweepPeriod: 7, coneRange: 330 },
       { kind: 'lamp-bearer', path: [{ x: 900, y: 560 }, { x: 1090, y: 560 }], speed: 60 }
     ],
-    masks: [{ x: 640, y: 222 }, { x: 150, y: 222 }, { x: 980, y: 598 }],
+    masks: [{ x: 640, y: 222 }, { x: 150, y: 222 }, { x: 980, y: 584 }],
     routes: [
-      { name: 'TIMING', points: [{ x: 300, y: 598 }, { x: 360, y: 470 }, { x: 640, y: 452 }, { x: 920, y: 320 }, { x: 1152, y: 216 }] },
-      { name: 'SHADOW', points: [{ x: 300, y: 598 }, { x: 180, y: 598 }, { x: 180, y: 440 }, { x: 634, y: 404 }, { x: 920, y: 428 }, { x: 1152, y: 216 }] },
-      { name: 'RISK', points: [{ x: 300, y: 598 }, { x: 250, y: 360 }, { x: 560, y: 240 }, { x: 800, y: 300 }, { x: 1010, y: 262 }, { x: 1152, y: 216 }] }
+      { name: 'TIMING', points: [{ x: 300, y: 584 }, { x: 360, y: 470 }, { x: 640, y: 452 }, { x: 920, y: 320 }, { x: 1152, y: 216 }] },
+      { name: 'SHADOW', points: [{ x: 300, y: 584 }, { x: 180, y: 584 }, { x: 180, y: 440 }, { x: 634, y: 404 }, { x: 920, y: 428 }, { x: 1152, y: 216 }] },
+      { name: 'RISK', points: [{ x: 300, y: 584 }, { x: 250, y: 360 }, { x: 560, y: 240 }, { x: 800, y: 300 }, { x: 1010, y: 262 }, { x: 1152, y: 216 }] }
     ]
   }
 ];
