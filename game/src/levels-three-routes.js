@@ -1,8 +1,9 @@
 // Three acts of a shadow-puppet theatre, each with three routes of
 // different character — TIMING (wait for the lamp), SHADOW (dump your
 // shadow where no cone looks) and RISK (cut through the light). The exit
-// is visible from the start of every act. The route solver in
-// tools/validate.mjs checks every route is winnable with a different risk.
+// is visible from the start of every act. The reachability and
+// risk-spread check in tools/validate.mjs checks every route is reachable
+// with a different risk (it is not a full playthrough solver).
 'use strict';
 var SP = window.SP || (window.SP = {});
 

@@ -10,6 +10,8 @@ SP.applyShotState = function (G, name) {
   G.toastFor = 0;
   G.shotName = name;
   G.shotCallouts = null;
+  G.shotBanner = null;
+  G.shotCaption = null;
   if (name.indexOf('spawn') === 0) {
     // Playtest state: the exact first frame of an act, thief at spawn.
     SP.startAct(G, Math.min(2, Math.max(0, parseInt(name.slice(5), 10) || 0)));
@@ -26,9 +28,13 @@ SP.applyShotState = function (G, name) {
     guard.meter = 0.68; guard.cause = 'shadow'; guard.state = 'suspicious';
     guard.stimulus = { x: 732, y: 585 }; guard.glyph = '?';
     G.actTime = 47;
+    G.shotBanner = 'YOUR SHADOW IS A SECOND BODY';
+    G.shotCaption = '? = SHADOW SEEN  ·  ! = BODY SEEN  ·  HIDE THE BODY, MIND THE SHADOW';
     G.shotCallouts = [
       { bx: 380, by: 190, tx: 280, ty: 228, text: 'MOVING LAMP', size: 28, fg: '#ffd98a' },
-      { bx: 880, by: 500, tx: 732, ty: 585, text: 'SHADOW IN CONE = ?', size: 28, fg: '#ffffff' }
+      // Plate on empty floor (x~318-632, y~562-592): clear of the guard
+      // body (x870-930) and the wall above it; leader to the shadow tip.
+      { bx: 475, by: 592, tx: 732, ty: 585, text: 'SHADOW IN CONE = ?', size: 24, fg: '#ffffff' }
       // YOU is drawn by drawThief itself (ring + label), not duplicated here.
     ];
   } else if (name === 'relight') {
@@ -39,7 +45,9 @@ SP.applyShotState = function (G, name) {
     G.lamps[0].x = 400; G.lamps[0].y = 222;
     G.lamps[0].lit = false; G.lamps[0].smoke = 1; G.lamps[0].dousedFor = 1.2;
     G.lamps[1].x = 920; G.lamps[1].y = 588;
-    G.thief.x = 520; G.thief.y = 452; G.thief.facing = 0.2; G.thief.crouching = true;
+    // Standing (not crouched) in the right lamp pool: the lamp throws a
+    // long shadow north-west straight into the lamp-bearer's cone.
+    G.thief.x = 820; G.thief.y = 520; G.thief.facing = -2.5; G.thief.crouching = false;
     var g0 = G.guards[0];
     g0.x = 366; g0.y = 296; g0.facing = Math.atan2(222 - 296, 400 - 366);
     g0.state = 'relight'; g0.relightLamp = G.lamps[0]; g0.relightFor = 1.5;
@@ -48,17 +56,19 @@ SP.applyShotState = function (G, name) {
     var g1 = G.guards[1];
     g1.x = 952; g1.y = 428; g1.facing = Math.PI; g1.meter = 0; g1.cause = 'shadow';
     g1.cautionFor = 9; // wary patrol after a failed search (CAUTION label + HUD)
-    G.pebbles = [{ x0: 520, y0: 452, x: 700, y: 452, t: 1, landed: true, ringFor: 0.45 }];
+    G.pebbles = [{ x0: 820, y0: 520, x: 700, y: 452, t: 1, landed: true, ringFor: 0.45 }];
     G.masksTaken = [true, false, false];
     G.thief.pebbles = 4;
     G.actTime = 83;
+    G.shotBanner = 'DOUSE THE LAMP — IT COMES BACK LIT';
+    G.shotCaption = 'SMOKE MEANS DOUSED  ·  ? = GUARD IS CURIOUS  ·  NOISE NEVER ALERTS ALONE';
     G.shotCallouts = [
-      // Plate right of the lamp (was centred above it, overlapping the
-      // guard's ? disc). Plate y156-204, disc x<=400: no overlap; leader
-      // targets the lamp's lower edge and clears the disc by ~10px.
+      // Leader targets the smoke curl (408,190), not the lamp body and
+      // not the guard's ? disc (x332-400, y168-236): the horizontal leader
+      // at y190 starts at x408, just clear of the disc's right edge.
       // NOTE: plate baseline must stay >=184 — the stage clip starts at
       // y150, so a higher plate's text is cut off (tried by=148: invisible).
-      { bx: 560, by: 190, tx: 420, ty: 232, text: 'DOUSED LAMP', size: 28, fg: '#ffd98a' },
+      { bx: 560, by: 190, tx: 408, ty: 190, text: 'DOUSED LAMP', size: 28, fg: '#ffd98a' },
       { bx: 700, by: 380, tx: 700, ty: 452, text: 'PEBBLE NOISE', size: 28, fg: '#ffffff' }
       // CAUTION is already on the guard (plate) and in the HUD strip;
       // a third callout overlapped the guard's own label.
@@ -69,23 +79,36 @@ SP.applyShotState = function (G, name) {
     G.time = 6.1;
     G.lamps[0].x = 300; G.lamps[0].y = 222;
     G.lamps[1].x = 1000; G.lamps[1].y = 588;
-    // Thief nudged east along the TIMING diagonal (was 420,440): the YOU
-    // plate (x420-519) now clears the RISK route's vertical segment (x~404).
-    G.thief.x = 470; G.thief.y = 432; G.thief.facing = -0.3;
+    // Thief at (700,540): clear of every route line, and the second
+    // lamp (1000,588) throws a long shadow west across open floor into
+    // the lamp-bearer's cone — the shadow is visible in this shot too.
+    G.thief.x = 700; G.thief.y = 540; G.thief.facing = -0.3;
+    G.shotBanner = 'THREE ROUTES — ONE EXIT';
+    G.shotCaption = 'STAGE PLAN  ·  TIMING WAITS  ·  SHADOW DUMPS  ·  RISK CUTS THROUGH';
     G.guards[0].x = 400; G.guards[0].y = 246; G.guards[0].facing = 0;
     G.guards[1].x = 920; G.guards[1].y = 428; G.guards[1].facing = Math.PI;
     G.showRoutes = true;
     G.actTime = 64;
   } else if (name === 'debrief') {
-    // Shot 4 (replaces the crowded alert frame): Act I debrief — grade
-    // SHADOW, shadow-seen vs YOU-seen counts, masks and time. A real
-    // end-of-act state, not a composited image.
-    SP.startAct(G, 0);
+    // Shot 4: CURTAIN CALL — Act III debrief, the run's final grade.
+    // Shadow-seen vs YOU-seen counts, masks and time; a real end-of-act
+    // state, not a composited image. Shadow still visible: the thief
+    // stands at the exit with the third lamp's shadow behind him.
+    SP.startAct(G, 2);
     G.time = 14.0;
-    G.thief.x = 1152; G.thief.y = 216; G.thief.facing = 0.5;
+    G.lamps[2].x = 1030; G.lamps[2].y = 222;
+    // Thief just short of the exit, not on it: lamp 2 (1030,222) throws
+    // his shadow down-left across open floor to the floor's edge (on the
+    // door itself the shadow would run off-stage east and be invisible).
+    G.thief.x = 1000; G.thief.y = 340; G.thief.facing = 1.2;
+    // Keep the debrief text zone clear: move the Act III patrol out of
+    // the title/stats column to the bottom-left corner.
+    G.guards[0].x = 180; G.guards[0].y = 560;
     G.stats = { shadowSeen: 2, bodySeen: 0 };
     G.masksTaken = [true, true, false];
-    G.actTime = 96;
+    G.actTime = 178;
+    G.shotBanner = 'CURTAIN CALL — EVERY SHADOW COUNTS';
+    G.shotCaption = 'GHOST: NEVER SEEN  ·  SHADOW: ONLY THE SHADOW  ·  SPOTTED: BODY SEEN';
     G.mode = 'debrief';
   } else if (name === 'alert') {
     // Act III escalated: lit body, !, meter near full, exit in reach.

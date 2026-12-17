@@ -15,7 +15,7 @@ var G = {
   guards: [], lamps: [], sources: [], pebbles: [],
   shadow: null, detection: { value: 0, cause: 'shadow', guard: null },
   masksTaken: [false, false, false], dousable: null,
-  time: 0, actTime: 0, toastFor: 0, showRoutes: false, frozen: false,
+  time: 0, actTime: 0, toastFor: 0, showRoutes: false, showAnnotations: false, frozen: false,
   stats: { shadowSeen: 0, bodySeen: 0 }, seenFlags: {}
 };
 

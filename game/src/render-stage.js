@@ -52,11 +52,22 @@ function callout(ctx, bx, by, tx, ty, text, size, fg) {
   plate(ctx, bx, by, text, size || 28, fg || '#ffffff', 'center');
 }
 SP.callout = callout;
+// Pure geometry for the validator: estimated plate rect (browser uses
+// measureText; 0.62em/char is a conservative over-estimate for system-ui).
+SP.plateRect = function (text, size, bx, by, align) {
+  var w = text.length * size * 0.62 + 24;
+  var x = align === 'center' ? bx - w / 2 : bx;
+  return { x: x, y: by - size - 6, w: w, h: size + 20 };
+};
+SP.callout = callout;
 
 SP.renderStage = function (ctx, G) {
   var level = G.level, b = SP.BOUNDS, i;
   if (!poolStamp) poolStamp = makePoolStamp();
   // Thin hook strip (48px): the map, not the banner, dominates the frame.
+  // Per-shot banner text; the dead band y115-150 below it carries a
+  // per-shot caption/legend instead of sitting empty.
+  var banner = G.shotBanner || 'YOUR SHADOW IS A SECOND BODY';
   ctx.fillStyle = '#2c1a38';
   ctx.fillRect(0, 64, 1280, 48);
   var rng = SP.seededRandom(700 + G.actIndex);
@@ -66,13 +77,22 @@ SP.renderStage = function (ctx, G) {
     ctx.beginPath(); ctx.arc(sx, sy, 1.6, 0, 7); ctx.fill();
   }
   ctx.textAlign = 'center';
-  ctx.font = '900 48px system-ui, sans-serif';
+  ctx.font = '900 ' + (banner.length > 30 ? 40 : 48) + 'px system-ui, sans-serif';
   ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(10,6,16,0.9)';
-  ctx.strokeText('YOUR SHADOW IS A SECOND BODY', 620, 101);
+  ctx.strokeText(banner, 620, 101);
   ctx.fillStyle = '#ffd98a';
-  ctx.fillText('YOUR SHADOW IS A SECOND BODY', 620, 101);
+  ctx.fillText(banner, 620, 101);
   ctx.fillStyle = '#ffc740';
   ctx.fillRect(0, 112, 1280, 3);
+  if (G.shotCaption) {
+    ctx.fillStyle = '#14222e';
+    ctx.fillRect(0, 115, 1280, 35);
+    ctx.fillStyle = '#cfe3ee';
+    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(G.shotCaption, 640, 139);
+    ctx.textAlign = 'left';
+  }
   // Side curtains.
   drawCurtainSwag(ctx, 0); drawCurtainSwag(ctx, 1280);
   // Stage floor: teal boards.
@@ -112,7 +132,9 @@ SP.renderStage = function (ctx, G) {
   G.guards.forEach(function (guard) { drawVisionCone(ctx, G, guard); });
   drawPatrolPaths(ctx, G);
   drawCastShadow(ctx, G);
-  drawExitDoor(ctx, G);
+  // Route plan sits UNDER entities: dashed lines never cross the player
+  // or the EXIT plate, which is drawn last (topmost).
+  if (G.showRoutes) drawRouteMap(ctx, G);
   level.masks.forEach(function (mask, idx) {
     if (!G.masksTaken[idx]) drawGoldMask(ctx, mask.x, mask.y, G.time);
   });
@@ -123,13 +145,16 @@ SP.renderStage = function (ctx, G) {
   drawPebbles(ctx, G);
   G.guards.forEach(function (guard) { drawGuard(ctx, G, guard); });
   drawThief(ctx, G);
+  drawExitDoor(ctx, G);
+  if (G.showRoutes) drawRouteLabels(ctx, G);
   // The old YOUR SHADOW leader is retired: screenshot callouts (below)
   // explain the shadow, and normal play keeps the stage uncluttered.
-  if (G.showRoutes) drawRouteMap(ctx, G);
   if (G.shotCallouts) G.shotCallouts.forEach(function (c) {
     callout(ctx, c.bx, c.by, c.tx, c.ty, c.text, c.size, c.fg);
   });
   ctx.restore();
+  // Live annotations draw after the stage clip: no plate is cut off.
+  if (G.showAnnotations) drawAnnotations(ctx, G);
 };
 function drawCurtainSwag(ctx, edgeX) {
   var dir = edgeX === 0 ? 1 : -1, i;
@@ -170,26 +195,28 @@ function drawCastShadow(ctx, G) {
   ctx.fillStyle = shadow.dark ? 'rgba(4,8,12,0.42)' : 'rgba(2,5,9,0.94)';
   ctx.fill();
   if (shadow.dark) return;
-  // Red fill: the stretch of shadow inside a cone, creeping toward the body
-  // in proportion to that guard's meter.
+  // Graded red: the stretch of shadow actually inside a cone, softly
+  // tinted (alpha deepens toward the tip) — no beaded worm. A small eye
+  // marks the tip when a guard is catching it.
   G.guards.forEach(function (guard) {
     if (guard.cause !== 'shadow' || guard.meter <= 0.02) return;
-    var steps = 28, i, t, x, y, firstHot = null;
+    var steps = 40, i, t, x, y, firstHot = null, lastHot = null;
     for (i = 0; i <= steps; i++) {
       t = i / steps;
       x = thief.x + Math.cos(shadow.angle) * shadow.length * t;
       y = thief.y + Math.sin(shadow.angle) * shadow.length * t;
-      if (SP.pointInVisionCone(guard, x, y, G.level)) { firstHot = t; break; }
+      if (SP.pointInVisionCone(guard, x, y, G.level)) {
+        if (firstHot === null) firstHot = t;
+        lastHot = t;
+      }
     }
     if (firstHot === null) return;
-    // Red only on the stretch actually inside the cone, creeping a
-    // little toward the body as the meter fills. The rest stays black.
-    var creep = Math.max(firstHot - guard.meter * 0.14, 0.3);
     ctx.lineCap = 'round';
-    for (i = 0; i < 16; i++) {
-      var t0 = creep + (1 - creep) * i / 16, t1 = creep + (1 - creep) * (i + 1) / 16;
-      ctx.strokeStyle = i % 2 ? '#e63946' : '#ff5964';
-      ctx.lineWidth = 34 - 18 * t0;
+    for (i = 0; i < 24; i++) {
+      var t0 = firstHot + (lastHot - firstHot) * i / 24,
+          t1 = firstHot + (lastHot - firstHot) * (i + 1) / 24;
+      ctx.strokeStyle = 'rgba(230,57,70,' + (0.28 + 0.38 * t1).toFixed(2) + ')';
+      ctx.lineWidth = 30 - 14 * t0;
       ctx.beginPath();
       ctx.moveTo(thief.x + Math.cos(shadow.angle) * shadow.length * t0,
                  thief.y + Math.sin(shadow.angle) * shadow.length * t0);
@@ -197,6 +224,12 @@ function drawCastShadow(ctx, G) {
                  thief.y + Math.sin(shadow.angle) * shadow.length * t1);
       ctx.stroke();
     }
+    var tip = shadow.tip;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(tip.x, tip.y, 11, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#c1121f'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#c1121f';
+    ctx.beginPath(); ctx.arc(tip.x, tip.y, 4.5, 0, 7); ctx.fill();
   });
 }
 function drawVisionCone(ctx, G, guard) {
@@ -516,6 +549,26 @@ function drawYourShadowLabel(ctx, G) {
   ctx.beginPath(); ctx.arc(mx, my, 5, 0, 7); ctx.fill();
   plate(ctx, lx, ly, 'YOUR SHADOW', 48, '#ffffff');
 }
+// In-game annotation mode (H): the same callout language as screenshots,
+// but live — targets are the nearest lamp / guard to the thief right now,
+// so new players see what the judge sees without frozen overlays.
+function drawAnnotations(ctx, G) {
+  var lamp = null, ld = 1e9;
+  G.lamps.forEach(function (l) {
+    var d = SP.dist(G.thief.x, G.thief.y, l.x, l.y);
+    if (d < ld) { ld = d; lamp = l; }
+  });
+  if (lamp) callout(ctx, lamp.x, Math.max(196, lamp.y - 110), lamp.x, lamp.y - 20,
+    lamp.lit ? 'MOVING LAMP' : 'DOUSED LAMP', 24, '#ffd98a');
+  var guard = null, gd = 1e9;
+  G.guards.forEach(function (g) {
+    var d = SP.dist(G.thief.x, G.thief.y, g.x, g.y);
+    if (d < gd) { gd = d; guard = g; }
+  });
+  if (guard) callout(ctx, guard.x, Math.max(196, guard.y - 150), guard.x, guard.y - 70,
+    guard.glyph ? 'GUARD ' + guard.glyph : (guard.cautionFor > 0 ? 'GUARD · CAUTION' : 'GUARD'), 24, '#ffffff');
+  callout(ctx, G.thief.x, Math.max(196, G.thief.y - 110), G.thief.x, G.thief.y - 40, 'YOU — HIDE BODY + SHADOW', 24, '#ffd98a');
+}
 function pointAlongRoute(points, fraction) {
   var total = 0, i, seg;
   for (i = 0; i < points.length - 1; i++) total += SP.dist(points[i].x, points[i].y, points[i + 1].x, points[i + 1].y);
@@ -531,17 +584,12 @@ function pointAlongRoute(points, fraction) {
   return points[points.length - 1];
 }
 function drawRouteMap(ctx, G) {
-  // Lighter dim so the live level stays visible; routes get a dark outline
-  // plus a thicker coloured dash, and labels sit in empty space with a
-  // leader line to their route instead of on top of it.
+  // Dim + dashed lines only, UNDER entities: a line must never cross the
+  // player, a guard, or the EXIT plate. Labels are drawn separately, on
+  // top, by drawRouteLabels.
   ctx.fillStyle = 'rgba(5,12,18,0.28)';
   ctx.fillRect(0, 150, 1280, 570);
   var colors = ['#7bf1d3', '#ffffff', '#ffc740'];
-  var labelAt = {
-    // TIMING label moved to open space (was 580,330, crowding the YOU plate
-    // cluster): plate x622-778 / y248-304, clear of YOU, RISK leader/route.
-    TIMING: { x: 700, y: 290 }, SHADOW: { x: 330, y: 530 }, RISK: { x: 920, y: 300 }
-  };
   G.level.routes.forEach(function (route, idx) {
     var pts = route.points;
     ctx.strokeStyle = 'rgba(2,6,10,0.9)'; ctx.lineWidth = 13; ctx.setLineDash([16, 12]);
@@ -552,11 +600,19 @@ function drawRouteMap(ctx, G) {
     ctx.beginPath();
     pts.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
     ctx.stroke(); ctx.setLineDash([]);
-    // TIMING anchors mid-way along its horizontal stretch (was 0.38, at the
-    // route convergence): leader is near-vertical, clear of YOU/RISK.
-    var anchor = pointAlongRoute(pts, { TIMING: 0.45, SHADOW: 0.16, RISK: 0.58 }[route.name] || 0.4);
+  });
+}
+function drawRouteLabels(ctx, G) {
+  var colors = ['#7bf1d3', '#ffffff', '#ffc740'];
+  var labelAt = {
+    // TIMING in open space right of the centre wall (was 700,290: the
+    // wall at x620-648 swallowed the T); SHADOW above the bottom crate
+    // (was 330,530: the crate at y512 covered it).
+    TIMING: { x: 760, y: 290 }, SHADOW: { x: 330, y: 470 }, RISK: { x: 920, y: 300 }
+  };
+  G.level.routes.forEach(function (route, idx) {
+    var anchor = pointAlongRoute(route.points, { TIMING: 0.45, SHADOW: 0.55, RISK: 0.58 }[route.name] || 0.4);
     var lab = labelAt[route.name] || { x: anchor.x, y: anchor.y - 60 };
     callout(ctx, lab.x, lab.y, anchor.x, anchor.y, route.name, 36, colors[idx]);
   });
-  plate(ctx, 640, 200, 'STAGE PLAN — 3 ROUTES', 44, '#ffffff', 'center');
 }

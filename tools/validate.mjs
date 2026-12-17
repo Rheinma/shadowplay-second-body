@@ -1,7 +1,7 @@
 // Solver + unit checks: proves every route in every act is winnable and
 // the routes differ in risk, and pins the core shadow-detection rules.
 // Run: node tools/validate.mjs
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -11,7 +11,8 @@ const sandbox = { window: {}, console };
 sandbox.window = sandbox;
 vm.createContext(sandbox);
 for (const file of ['shadow-detection.js', 'guard-vision-cones.js', 'moving-stage-lamps.js',
-  'levels-three-routes.js', 'guard-patrols.js', 'thief-tools.js', 'hud-detection.js']) {
+  'levels-three-routes.js', 'guard-patrols.js', 'thief-tools.js', 'hud-detection.js',
+  'render-stage.js']) {
   vm.runInContext(readFileSync(join(here, '..', 'game', 'src', file), 'utf8'), sandbox, { filename: file });
 }
 const SP = sandbox.SP;
@@ -114,36 +115,43 @@ SP.LEVELS.forEach((lv, i) => {
     bad.length ? JSON.stringify(bad) : `${bodies.length} bodies checked`);
 });
 
-// Tier 1 (shot recomposition): thin hook strip, screenshot-only callouts,
-// YOU marker, honest HUD scope, debrief shot — checked statically here;
-// pixel/thumbnail readability is checked by the screenshot run.
-import { existsSync, statSync } from 'node:fs';
+// Tier 1 (shot recomposition) — REAL geometry checks, not string
+// presence: callout plate rects (from SP.plateRect) must not overlap the
+// guard / player / EXIT boxes of their own shot state. Coordinates come
+// from game/src/shot-states.js; the rect math is done here.
 const renderSrc = readFileSync(join(here, '..', 'game', 'src', 'render-stage.js'), 'utf8');
 const shotSrc = readFileSync(join(here, '..', 'game', 'src', 'shot-states.js'), 'utf8');
 const hudSrc = readFileSync(join(here, '..', 'game', 'src', 'hud-detection.js'), 'utf8');
 const mainSrc = readFileSync(join(here, '..', 'main.ts'), 'utf8');
-check('hook banner is a thin 48px strip', renderSrc.includes("fillRect(0, 64, 1280, 48)"));
-check('screenshot-only callout helper exists', renderSrc.includes('SP.callout = callout'));
-check('callouts drawn only from shot states', renderSrc.includes('if (G.shotCallouts)'));
-check('YOU ring/label drawn on thief', renderSrc.includes("plate(ctx, t.x, t.y - 62, 'YOU'"));
-check('route labels use empty-space callouts', renderSrc.includes('labelAt'));
-check('cover shot has MOVING LAMP / shadow callouts (YOU drawn by drawThief)',
-  shotSrc.includes("'MOVING LAMP'") && shotSrc.includes("'SHADOW IN CONE = ?'"));
-check('relight shot has DOUSED / PEBBLE callouts (CAUTION on guard + HUD)',
-  shotSrc.includes("'DOUSED LAMP'") && shotSrc.includes("'PEBBLE NOISE'"));
-// Visual-nit fixes (17 Dec): DOUSED LAMP plate sits right of the lamp so
-// its bottom (y162) clears the guard ? disc (top y168); TIMING label sits
-// in open space with a near-vertical leader to its route, and the routes
-// thief is nudged east so the YOU plate clears the RISK vertical segment.
-check('DOUSED LAMP plate clears guard ? disc (bx 560, by 190, below clip)',
-  shotSrc.includes("{ bx: 560, by: 190, tx: 420, ty: 232, text: 'DOUSED LAMP'"));
-check('TIMING label in open space, leader anchored mid-route (0.45)',
-  renderSrc.includes("TIMING: { x: 700, y: 290 }") && renderSrc.includes('TIMING: 0.45'));
-check('routes thief nudged east so YOU plate clears RISK segment',
-  shotSrc.includes('G.thief.x = 470; G.thief.y = 432;'));
-check('shot 4 is a real debrief state', shotSrc.includes("name === 'debrief'") && shotSrc.includes("G.mode = 'debrief'"));
+check('plateRect geometry helper exists', typeof SP.plateRect === 'function');
+check('per-shot banner + caption band exist', renderSrc.includes('G.shotBanner') && renderSrc.includes('G.shotCaption'));
+const callouts = [...shotSrc.matchAll(/\{\s*bx:\s*(\d+),\s*by:\s*(\d+),\s*tx:\s*\d+,\s*ty:\s*\d+,\s*text:\s*'([^']+)',\s*size:\s*(\d+)/g)]
+  .map(m => ({ bx: +m[1], by: +m[2], text: m[3], size: +m[4], rect: SP.plateRect(m[3], +m[4], +m[1], +m[2], 'center') }));
+const findCallout = t => callouts.find(c => c.text === t);
+const shadowPlate = findCallout('SHADOW IN CONE = ?');
+const guardBody = { x: 870, y: 420, w: 60, h: 100 }; // cover guard at (900,470)
+const exitBox = { x: 1118, y: 164, w: 68, h: 104 }; // exit door at (1152,216)
+check('cover SHADOW plate clear of guard body', shadowPlate && !overlaps(shadowPlate.rect, guardBody),
+  shadowPlate ? JSON.stringify(shadowPlate.rect) : 'plate missing');
+check('cover SHADOW plate clear of EXIT', shadowPlate && !overlaps(shadowPlate.rect, exitBox));
+const doused = findCallout('DOUSED LAMP');
+const qDisc = { x: 332, y: 168, w: 68, h: 68 }; // relight guard ? disc, centre (366,202) r34
+check('DOUSED LAMP plate clear of guard ? disc', doused && !overlaps(doused.rect, qDisc),
+  doused ? JSON.stringify(doused.rect) : 'plate missing');
+check('DOUSED leader targets the smoke, not the disc', /text: 'DOUSED LAMP'/.test(shotSrc) && shotSrc.includes('tx: 408, ty: 190'));
+// Routes shot: TIMING label (760,290) vs the YOU plate over the thief at
+// (700,540) — plate() baseline is y-62, so its rect is y 444-478.
+const timingRect = SP.plateRect('TIMING', 36, 760, 290, 'center');
+const youRect = SP.plateRect('YOU', 28, 700, 478, 'center');
+check('routes TIMING label clear of YOU plate', !overlaps(timingRect, youRect),
+  JSON.stringify({ timingRect, youRect }));
+// Debrief: left-aligned 54px title starting x90 vs the exit door box.
+const titleW = 'CURTAIN CALL — SHADOW'.length * 54 * 0.62 + 24;
+check('debrief title clear of exit door', !overlaps({ x: 90, y: 210 - 54 - 6, w: titleW, h: 54 + 20 }, exitBox),
+  `title width ~${Math.round(titleW)}px`);
 check('HUD scope says 2 GUARD TYPES, not 2 GUARDS', hudSrc.includes('2 GUARD TYPES') && !hudSrc.includes('2 GUARDS'));
 check('main.ts no longer claims ES modules', !mainSrc.includes('its ES') && mainSrc.includes('classic scripts'));
+check('README claims reachability check, not a solver', !readFileSync(join(here, '..', 'README.md'), 'utf8').includes('route solver'));
 for (const f of ['1-shadow-in-the-cone.jpg', '2-doused-lamp-relight.jpg', '3-three-routes.jpg', '4-debrief-grade.jpg']) {
   const p = join(here, '..', 'screenshots', f);
   check(`screenshot ${f} exists and <= 262144 bytes`, existsSync(p) && statSync(p).size <= 262144,

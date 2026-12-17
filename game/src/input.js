@@ -20,6 +20,7 @@ SP.makeInput = function (canvas, G, actions) {
     if (e.code === 'KeyP' || e.code === 'Escape') actions.pause();
     if (e.code === 'KeyR') actions.restart();
     if (e.code === 'KeyM') { SP.audio.muted = !SP.audio.muted; }
+    if (e.code === 'KeyH' && G.mode === 'play') { G.showAnnotations = !G.showAnnotations; }
     if (e.code === 'Enter' || e.code === 'Space') actions.confirm();
   });
   window.addEventListener('keyup', function (e) {

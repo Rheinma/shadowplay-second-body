@@ -85,7 +85,7 @@ SP.renderHud = function (ctx, G) {
     ctx.fillText('CAUTION ' + fmtTime(caution) + ' · WARY PATROL', 508, 698);
   } else {
     ctx.fillStyle = '#cfe3ee';
-    ctx.fillText(fmtTime(G.actTime) + ' · TAB = PLAN · CLICK = PEBBLE', 508, 698);
+    ctx.fillText(fmtTime(G.actTime) + ' · TAB = PLAN · H = NOTES', 508, 698);
   }
 
   // Right strip: masks + honest scope.
@@ -103,12 +103,16 @@ SP.renderHud = function (ctx, G) {
   if (G.dousable && G.mode === 'play') {
     SP.plate(ctx, G.dousable.x, G.dousable.y - 58, 'E — DOUSE LAMP', 32, '#ffd98a', 'center');
   }
-  if (G.toastFor > 0 && G.mode === 'play') {
+  // The teach toast hides while annotations are on: it would sit on
+  // top of the live callout plates.
+  if (G.toastFor > 0 && G.mode === 'play' && !G.showAnnotations) {
     SP.plate(ctx, 640, 196, G.level.teach, 28, '#ffffff', 'center');
   }
 };
 SP.renderOverlay = function (ctx, G) {
-  ctx.fillStyle = 'rgba(5,12,18,0.78)';
+  // Debrief is a light veil (0.45) so the stage — and the shadow that
+  // earned the grade — stays visible; menu/caught stay at 0.78.
+  ctx.fillStyle = 'rgba(5,12,18,' + (G.mode === 'debrief' ? '0.45' : '0.78') + ')';
   ctx.fillRect(0, 0, 1280, 720);
   ctx.textAlign = 'center';
   if (G.mode === 'menu') {
@@ -122,7 +126,7 @@ SP.renderOverlay = function (ctx, G) {
     ctx.font = '700 30px system-ui, sans-serif';
     ctx.fillStyle = '#cfe3ee';
     ctx.fillText('WASD / arrows move · C crouch (short shadow) · Shift sprint (loud)', 640, 412);
-    ctx.fillText('E douse lamp · Click throw pebble · Tab stage plan · P pause · R restart', 640, 456);
+    ctx.fillText('E douse lamp · Click throw pebble · Tab stage plan · H annotations · P pause · R restart', 640, 456);
     ctx.fillText('Shadow in a cone earns a ? — a lit body earns a !. Reach the EXIT unseen.', 640, 492);
     ctx.fillText('Lose them and the patrol stays wary: CAUTION means faster eyes.', 640, 534);
     drawButton(ctx, 640, 586, 'ENTER THE THEATRE');
@@ -144,15 +148,31 @@ SP.renderOverlay = function (ctx, G) {
   } else if (G.mode === 'debrief') {
     var grade = G.stats.bodySeen === 0 && G.stats.shadowSeen === 0 ? 'GHOST' :
       G.stats.bodySeen === 0 ? 'SHADOW' : 'SPOTTED';
+    // Smaller, left-aligned title: clear of the exit door (x1152) and
+    // of the thief standing at it.
+    ctx.textAlign = 'left';
     ctx.fillStyle = '#ffd98a';
-    ctx.font = '900 76px system-ui, sans-serif';
-    ctx.fillText(G.actIndex >= 2 ? 'CURTAIN CALL — ' + grade : 'ACT CLEAR — ' + grade, 640, 240);
+    ctx.font = '900 54px system-ui, sans-serif';
+    ctx.fillText(G.actIndex >= 2 ? 'CURTAIN CALL — ' + grade : 'ACT CLEAR — ' + grade, 90, 210);
     ctx.fillStyle = '#ffffff';
     ctx.font = '800 36px system-ui, sans-serif';
-    ctx.fillText('Time ' + fmtTime(G.actTime) + ' · Masks ' + G.masksTaken.filter(Boolean).length + '/3', 640, 326);
-    ctx.fillText('Times your shadow was seen: ' + G.stats.shadowSeen, 640, 382);
-    ctx.fillText('Times YOU were seen: ' + G.stats.bodySeen, 640, 438);
-    drawButton(ctx, 640, 546, G.actIndex >= 2 ? 'PLAY AGAIN' : 'NEXT ACT  (Enter)');
+    ctx.fillText('Time ' + fmtTime(G.actTime) + ' · Masks ' + G.masksTaken.filter(Boolean).length + '/3', 90, 286);
+    ctx.fillText('Times your shadow was seen: ' + G.stats.shadowSeen, 90, 342);
+    ctx.fillText('Times YOU were seen: ' + G.stats.bodySeen, 90, 398);
+    // Grade ladder: what each grade means, current grade highlighted.
+    ctx.font = '700 28px system-ui, sans-serif';
+    var ladder = [
+      ['GHOST', 'never seen at all'],
+      ['SHADOW', 'only the shadow was seen'],
+      ['SPOTTED', 'your body was seen']
+    ];
+    ladder.forEach(function (row, i) {
+      var y = 460 + i * 40;
+      ctx.fillStyle = row[0] === grade ? '#ffd98a' : '#cfe3ee';
+      ctx.fillText((row[0] === grade ? '▶ ' : '    ') + row[0] + ' — ' + row[1], 90, y);
+    });
+    ctx.textAlign = 'center';
+    drawButton(ctx, 640, 600, G.actIndex >= 2 ? 'PLAY AGAIN' : 'NEXT ACT  (Enter)');
   }
   ctx.textAlign = 'left';
 };

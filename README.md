@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-stealth-game-20261216-1200/Rheinma/shadowplay-second-body/rank.svg)](https://make.fun/bounty/best-stealth-game-20261216-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-stealth-game-20261216-1200)
 [![reward](https://make.fun/badge/best-stealth-game-20261216-1200/Rheinma/shadowplay-second-body/reward.svg)](https://make.fun/bounty/best-stealth-game-20261216-1200?utm_source=github&utm_medium=readme&utm_campaign=best-stealth-game-20261216-1200)
 
-**SHADOWPLAY** is a stealth game in a shadow-puppet theatre where every stage lamp throws your shadow ahead of you: hide your body and your shadow still betrays you. Guards detect the thief *or* the long pitch-black shadow crossing their vision cone — shadow in a cone earns a suspicious `?` and an investigation at the shadow's tip, a lit body in a cone drives the meter to `!`. Three acts, three routes per act (TIMING / SHADOW / RISK, each checked winnable with a different risk by the route solver in `tools/validate.mjs`), two guard kinds (patrol and lamp-bearer, whose lantern lengthens your shadow), moving lamps on rails you can douse — until a guard comes and relights them — pebble distractions, crouching that physically shortens your shadow, a CAUTION phase where a guard whose search failed stays wary (faster patrol, faster meter) instead of resetting, gold masks, and a debrief that counts how often your shadow was seen versus how often *you* were. Fully offline, no assets, no build step, synthesised sound.
+**SHADOWPLAY** is a stealth game in a shadow-puppet theatre where every stage lamp throws your shadow ahead of you: hide your body and your shadow still betrays you. Guards detect the thief *or* the long pitch-black shadow crossing their vision cone — shadow in a cone earns a suspicious `?` and an investigation at the shadow's tip, a lit body in a cone drives the meter to `!`. Three acts, three routes per act (TIMING / SHADOW / RISK, each checked reachable with a different risk by the reachability and risk-spread check in `tools/validate.mjs`), two guard kinds (patrol and lamp-bearer, whose lantern lengthens your shadow), moving lamps on rails you can douse — until a guard comes and relights them — pebble distractions, crouching that physically shortens your shadow, a CAUTION phase where a guard whose search failed stays wary (faster patrol, faster meter) instead of resetting, gold masks, and a debrief that counts how often your shadow was seen versus how often *you* were. Fully offline, no assets, no build step, synthesised sound.
 
 ## Run it
 
@@ -13,14 +13,16 @@ node serve.ts
 # then open http://localhost:8080
 ```
 
-Or open `game/index.html` straight from disk — classic scripts, no modules, no network. Requires Node.js 22.18 or later only for the server and hand-in: `mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts` copies `game/` and `screenshots/` to `out/` and writes `out/dossier.json` via the vendored make.fun library. `node tools/validate.mjs` runs the route solver, core-rule checks and the HUD exclusion-zone rectangle check (no panel overlaps spawn/routes/masks/exit); `node tools/playtest.mjs` play-tests spawn visibility and movement in a real browser.
+Or open `game/index.html` straight from disk — classic scripts, no modules, no network. Requires Node.js 22.18 or later only for the server and hand-in: `mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts` copies `game/` and `screenshots/` to `out/` and writes `out/dossier.json` via the vendored make.fun library. `node tools/validate.mjs` runs the reachability and risk-spread check, core-rule checks and the HUD exclusion-zone rectangle check (no panel overlaps spawn/routes/masks/exit); `node tools/playtest.mjs` play-tests spawn visibility and movement in a real browser.
 
 ## How to play
 
 - **WASD / arrows** move · **C** crouch (shorter shadow, silent) · **Shift** sprint (loud)
 - **E** douse a nearby lamp — a guard will investigate and relight it
 - **Click** throw a pebble: noise pulls guards to investigate, never full-alerts alone
-- **Tab** stage plan (3 routes) · **P** pause · **R** restart act · **M** mute
+- **Tab** stage plan (3 routes) · **P** pause · **R** restart act · **M** mute · **H** toggle live annotations (lamp / guard / YOU callouts, same language as the screenshots)
+
+`?shot=cover|relight|routes|debrief` renders a frozen, reachable moment of real play with screenshot overlays (per-shot banner, caption legend, callouts) — the same code path as normal play, only the instant is chosen.
 - In darkness you are an ink silhouette with a red scarf; in lamplight you are full colour — and so is your shadow's danger. Reach the EXIT unseen, collect 3 masks per act, earn GHOST / SHADOW / SPOTTED.
 
 ---
