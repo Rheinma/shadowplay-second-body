@@ -98,6 +98,11 @@ SP.applyShotCamera = function (ctx, G) {
 
 SP.renderStage = function (ctx, G) {
   var level = G.level, b = SP.BOUNDS, i, cam = G.shotCamera;
+  // Paint the full frame first: bands no layer owns (caption band
+  // y115-150, HUD gap) must not keep menu-overlay residue — the menu
+  // title's top slice used to linger under the banner in normal play.
+  ctx.fillStyle = '#0b1c26';
+  ctx.fillRect(0, 0, 1280, 720);
   if (!poolStamp) poolStamp = makePoolStamp();
   var banner = G.shotBanner || 'YOUR SHADOW IS A SECOND BODY';
   var rng = SP.seededRandom(700 + G.actIndex);
