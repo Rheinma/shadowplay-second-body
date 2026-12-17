@@ -1,9 +1,12 @@
-// Three acts of a shadow-puppet theatre, each with three routes of
+// Four acts of a shadow-puppet theatre, each with three routes of
 // different character — TIMING (wait for the lamp), SHADOW (dump your
 // shadow where no cone looks) and RISK (cut through the light). The exit
 // is visible from the start of every act. The reachability and
 // risk-spread check in tools/validate.mjs checks every route is reachable
 // with a different risk (it is not a full playthrough solver).
+// Room labels (level.rooms) are non-solid names painted on the floor —
+// BACKSTAGE, PROP STORE, FOYER — so each act reads as a set of rooms,
+// not one open board.
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -15,9 +18,14 @@ SP.LEVELS = [
     teach: 'Cover blocks cones. Lamps cast your shadow. Shadow in a cone earns a ?',
     start: { x: 300, y: 598 },
     exit: { x: 1152, y: 216 },
+    rooms: [
+      { name: 'BACKSTAGE', x: 60, y: 170, w: 200, h: 110 },
+      { name: 'FOYER', x: 900, y: 430, w: 200, h: 120 }
+    ],
     walls: [
       { x: 980, y: 150, w: 28, h: 150 },
-      { x: 180, y: 540, w: 240, h: 24 }
+      { x: 180, y: 540, w: 240, h: 24 },
+      { x: 90, y: 300, w: 24, h: 120 }
     ],
     crates: [
       { x: 600, y: 372, w: 96, h: 54 },
@@ -41,9 +49,14 @@ SP.LEVELS = [
     teach: 'Two lamps, opposite patrols. Douse a lamp and a guard relights it.',
     start: { x: 420, y: 598 },
     exit: { x: 1152, y: 216 },
+    rooms: [
+      { name: 'PROP STORE', x: 60, y: 170, w: 220, h: 110 },
+      { name: 'BACKSTAGE', x: 900, y: 170, w: 180, h: 110 }
+    ],
     walls: [
       { x: 620, y: 150, w: 28, h: 180 },
-      { x: 620, y: 472, w: 28, h: 88 }
+      { x: 620, y: 472, w: 28, h: 88 },
+      { x: 620, y: 300, w: 24, h: 80 }
     ],
     crates: [
       { x: 210, y: 318, w: 300, h: 44 },
@@ -63,9 +76,9 @@ SP.LEVELS = [
     ],
     masks: [{ x: 634, y: 404 }, { x: 240, y: 598 }, { x: 960, y: 238 }],
     routes: [
-      { name: 'TIMING', points: [{ x: 420, y: 598 }, { x: 420, y: 440 }, { x: 634, y: 404 }, { x: 920, y: 428 }, { x: 1152, y: 216 }] },
-      { name: 'SHADOW', points: [{ x: 420, y: 598 }, { x: 240, y: 598 }, { x: 180, y: 440 }, { x: 634, y: 404 }, { x: 920, y: 428 }, { x: 1152, y: 216 }] },
-      { name: 'RISK', points: [{ x: 420, y: 598 }, { x: 398, y: 246 }, { x: 634, y: 404 }, { x: 923, y: 588 }, { x: 1152, y: 216 }] }
+      { name: 'TIMING', points: [{ x: 420, y: 598 }, { x: 420, y: 440 }, { x: 634, y: 430 }, { x: 920, y: 428 }, { x: 1152, y: 216 }] },
+      { name: 'SHADOW', points: [{ x: 420, y: 598 }, { x: 240, y: 598 }, { x: 180, y: 440 }, { x: 634, y: 430 }, { x: 920, y: 428 }, { x: 1152, y: 216 }] },
+      { name: 'RISK', points: [{ x: 420, y: 598 }, { x: 398, y: 246 }, { x: 634, y: 430 }, { x: 923, y: 588 }, { x: 1152, y: 216 }] }
     ]
   },
   {
@@ -73,10 +86,15 @@ SP.LEVELS = [
     teach: 'Three lamps, overlapping cones. Wait for two lamps at once.',
     start: { x: 580, y: 598 },
     exit: { x: 1152, y: 216 },
+    rooms: [
+      { name: 'FOYER', x: 60, y: 430, w: 200, h: 120 },
+      { name: 'BACKSTAGE', x: 900, y: 170, w: 200, h: 110 }
+    ],
     walls: [
       { x: 430, y: 150, w: 28, h: 212 },
       { x: 850, y: 362, w: 28, h: 210 },
-      { x: 430, y: 560, w: 300, h: 24 }
+      { x: 430, y: 560, w: 300, h: 24 },
+      { x: 700, y: 560, w: 120, h: 24 }
     ],
     crates: [
       { x: 200, y: 360, w: 130, h: 52 },
@@ -103,6 +121,46 @@ SP.LEVELS = [
       { name: 'TIMING', points: [{ x: 580, y: 598 }, { x: 360, y: 470 }, { x: 640, y: 452 }, { x: 920, y: 320 }, { x: 1152, y: 216 }] },
       { name: 'SHADOW', points: [{ x: 580, y: 598 }, { x: 770, y: 598 }, { x: 920, y: 598 }, { x: 1010, y: 420 }, { x: 1152, y: 216 }] },
       { name: 'RISK', points: [{ x: 580, y: 598 }, { x: 280, y: 262 }, { x: 560, y: 240 }, { x: 800, y: 300 }, { x: 1010, y: 262 }, { x: 1152, y: 216 }] }
+    ]
+  },
+  {
+    name: 'ACT IV — THE ENCORE',
+    teach: 'A sweeper stands still and sweeps its cone. Time the sweep, not the walk.',
+    start: { x: 300, y: 598 },
+    exit: { x: 1152, y: 216 },
+    rooms: [
+      { name: 'BACKSTAGE', x: 60, y: 170, w: 220, h: 120 },
+      { name: 'PROP STORE', x: 480, y: 170, w: 240, h: 110 },
+      { name: 'FOYER', x: 900, y: 430, w: 220, h: 130 }
+    ],
+    walls: [
+      { x: 430, y: 150, w: 28, h: 120 },
+      { x: 850, y: 300, w: 28, h: 160 },
+      { x: 60, y: 470, w: 120, h: 24 }
+    ],
+    crates: [
+      { x: 520, y: 300, w: 110, h: 50 },
+      { x: 700, y: 460, w: 110, h: 54 },
+      // Was (960,300): it blocked lamp-3 line of sight to the debrief
+      // thief at (1000,340), killing his shadow in shot 4.
+      { x: 1080, y: 300, w: 60, h: 110 }
+    ],
+    curtains: [{ x: 640, y: 150, w: 26, h: 170 }],
+    lamps: [
+      { x1: 170, y1: 222, x2: 400, y2: 222, speed: 34, phase: 0.2, radius: 200 },
+      { x1: 520, y1: 468, x2: 800, y2: 468, speed: 29, phase: 0.7, radius: 200 },
+      { x1: 920, y1: 222, x2: 1150, y2: 222, speed: 37, phase: 0.45, radius: 200 }
+    ],
+    guards: [
+      { kind: 'patrol', path: [{ x: 250, y: 262 }, { x: 250, y: 470 }], speed: 70 },
+      { kind: 'sweeper', x: 640, y: 360, baseFacing: 0, sweepAmp: 1.0, sweepPeriod: 7, coneRange: 330 },
+      { kind: 'lamp-bearer', path: [{ x: 900, y: 560 }, { x: 1090, y: 560 }], speed: 60 }
+    ],
+    masks: [{ x: 640, y: 222 }, { x: 150, y: 222 }, { x: 980, y: 598 }],
+    routes: [
+      { name: 'TIMING', points: [{ x: 300, y: 598 }, { x: 360, y: 470 }, { x: 640, y: 452 }, { x: 920, y: 320 }, { x: 1152, y: 216 }] },
+      { name: 'SHADOW', points: [{ x: 300, y: 598 }, { x: 180, y: 598 }, { x: 180, y: 440 }, { x: 634, y: 404 }, { x: 920, y: 428 }, { x: 1152, y: 216 }] },
+      { name: 'RISK', points: [{ x: 300, y: 598 }, { x: 250, y: 360 }, { x: 560, y: 240 }, { x: 800, y: 300 }, { x: 1010, y: 262 }, { x: 1152, y: 216 }] }
     ]
   }
 ];

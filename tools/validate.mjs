@@ -169,7 +169,31 @@ function distToSeg(px, py, x1, y1, x2, y2) {
 check('debrief guard clear of thief shadow spine',
   distToSeg(820, 580, 1000, 340, 926, 631) > 70,
   `centre-to-spine ${Math.round(distToSeg(820, 580, 1000, 340, 926, 631))}px`);
-check('HUD scope says 2 GUARD TYPES, not 2 GUARDS', hudSrc.includes('2 GUARD TYPES') && !hudSrc.includes('2 GUARDS'));
+check('HUD scope says 3 GUARD TYPES, 4 acts, 12 routes', hudSrc.includes('4 ACTS · 12 ROUTES · 3 GUARD TYPES') && !hudSrc.includes('2 GUARDS') && !hudSrc.includes('3 ACTS'));
+
+// Tier 2: Act IV (data-only), rooms, sweeper guard.
+check('four acts, three routes each', SP.LEVELS.length === 4 &&
+  SP.LEVELS.every(l => l.routes.length === 3),
+  SP.LEVELS.map(l => `${l.name}: ${l.routes.length} routes`).join(' | '));
+SP.LEVELS.forEach((lv, i) => {
+  check(`act ${i + 1} has named rooms`, Array.isArray(lv.rooms) && lv.rooms.length >= 2,
+    (lv.rooms || []).map(r => r.name).join(', '));
+});
+const act4 = SP.LEVELS[3];
+const sweeperDef = act4.guards.find(g => g.kind === 'sweeper');
+check('Act IV has a stationary sweeper guard', !!sweeperDef && !sweeperDef.path,
+  sweeperDef ? `at (${sweeperDef.x},${sweeperDef.y}) period=${sweeperDef.sweepPeriod}s amp=${sweeperDef.sweepAmp}` : 'missing');
+const sw = SP.makeGuard(sweeperDef, 1);
+const swStart = { x: sw.x, y: sw.y, f: sw.facing };
+SP.updateGuardPatrols(sw, thief, { kind: 'none', x: 0, y: 0, distance: 0, visibility: 0 }, 1.75, act4, []);
+check('sweeper rotates its cone in place', sw.x === swStart.x && sw.y === swStart.y &&
+  Math.abs(sw.facing - swStart.f) > 0.2,
+  `facing ${swStart.f.toFixed(2)} -> ${sw.facing.toFixed(2)}, pos unchanged`);
+check('sweeper cone range is 330', sw.coneRange === 330);
+const act4Report = SP.validateThreeRoutesDifferentRisk(act4);
+check('Act IV routes reachable with real risk spread', act4Report.ok,
+  act4Report.routes.map(r => `${r.name} danger=${r.danger.toFixed(2)}`).join(', ') +
+  ` spread=${act4Report.riskSpread.toFixed(2)}`);
 check('main.ts no longer claims ES modules', !mainSrc.includes('its ES') && mainSrc.includes('classic scripts'));
 check('README claims reachability check, not a solver', !readFileSync(join(here, '..', 'README.md'), 'utf8').includes('route solver'));
 for (const f of ['1-shadow-in-the-cone.jpg', '2-doused-lamp-relight.jpg', '3-three-routes.jpg', '4-debrief-grade.jpg']) {

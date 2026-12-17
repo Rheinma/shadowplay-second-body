@@ -109,6 +109,15 @@ SP.renderStage = function (ctx, G) {
     var fx = rng() * 1280, fy = 156 + rng() * 550;
     ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + 34 + rng() * 50, fy); ctx.stroke();
   }
+  // Room names (non-solid labels): each act reads as a set of rooms.
+  (level.rooms || []).forEach(function (room) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 2;
+    ctx.strokeRect(room.x, room.y, room.w, room.h);
+    ctx.fillStyle = 'rgba(255,255,255,0.30)';
+    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(room.name, room.x + 10, room.y + 28);
+  });
   // Painted stage rug + centre mark: the set reads as a theatre, not a grid.
   ctx.fillStyle = 'rgba(91,33,64,0.34)';
   roundRect(ctx, 330, 250, 620, 300, 26); ctx.fill();
@@ -400,7 +409,9 @@ function drawGuard(ctx, G, guard) {
   ctx.strokeStyle = '#101c28'; ctx.lineWidth = 9; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x - 9, y + 12); ctx.lineTo(x - 11, y + 30); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x + 9, y + 12); ctx.lineTo(x + 11, y + 30); ctx.stroke();
-  ctx.fillStyle = '#274690';
+  // Sweeper: plum uniform + a spotlight lens in the facing hand, so the
+  // third guard kind reads as a different kind at thumbnail size.
+  ctx.fillStyle = guard.kind === 'sweeper' ? '#6d28a8' : '#274690';
   ctx.beginPath();
   ctx.moveTo(x - 22, y + 16); ctx.lineTo(x - 17, y - 18);
   ctx.quadraticCurveTo(x, y - 28, x + 17, y - 18);
@@ -424,6 +435,15 @@ function drawGuard(ctx, G, guard) {
   ctx.fillStyle = '#2c1a38';
   ctx.beginPath(); ctx.arc(x + fx * 11 - fy * 5, y - 35 + fy * 8, 2.2, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.arc(x + fx * 11 + fy * 5, y - 35 + fy * 8, 2.2, 0, 7); ctx.fill();
+  if (guard.kind === 'sweeper') {
+    // Pedestal base (it never walks) + spotlight lens facing the cone.
+    ctx.fillStyle = '#3b1a4d';
+    ctx.beginPath(); ctx.ellipse(x, y + 32, 30, 10, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffcf6e';
+    ctx.beginPath(); ctx.arc(x + fx * 30, y + fy * 12, 10, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#7a5210'; ctx.lineWidth = 3; ctx.stroke();
+    if (!guard.glyph && guard.cautionFor <= 0) plate(ctx, x, y - 58, 'SWEEPER', 20, '#e9d5ff', 'center');
+  }
   if (guard.kind === 'lamp-bearer') {
     ctx.strokeStyle = '#f2c49b'; ctx.lineWidth = 6;
     ctx.beginPath(); ctx.moveTo(x + 24, y + 6); ctx.lineTo(x + 36, y + 14); ctx.stroke();

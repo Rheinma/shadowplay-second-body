@@ -14,7 +14,7 @@ const check = (name, ok, detail = '') => {
   console.log((ok ? 'PASS' : 'FAIL') + ' ' + name + (detail ? ' — ' + detail : ''));
   if (!ok) failures++;
 };
-for (let act = 0; act < 3; act++) {
+for (let act = 0; act < 4; act++) { // SP.LEVELS.length acts
   await page.goto(`http://localhost:8741/?shot=spawn${act}`);
   await page.waitForTimeout(500);
   const st = JSON.parse(await page.evaluate(() => window.gameState()));

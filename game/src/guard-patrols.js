@@ -10,15 +10,22 @@
 var SP = window.SP || (window.SP = {});
 
 SP.makeGuard = function (def, index) {
-  var first = def.path[0], second = def.path[1] || def.path[0];
+  // Sweeper: a stationary guard (no path) whose cone rotates in place:
+  // facing = baseFacing + sweepAmp * sin(2*pi*t/sweepPeriod).
+  var first = def.path ? def.path[0] : { x: def.x, y: def.y };
+  var second = def.path ? (def.path[1] || def.path[0]) :
+    { x: first.x + Math.cos(def.baseFacing || 0), y: first.y + Math.sin(def.baseFacing || 0) };
   return {
     kind: def.kind, index: index,
     x: first.x, y: first.y,
     facing: Math.atan2(second.y - first.y, second.x - first.x),
-    path: def.path, waypoint: 1 % def.path.length, dir: 1,
-    speed: def.speed, pauseFor: 0,
-    coneRange: def.kind === 'lamp-bearer' ? 282 : 312,
-    coneHalf: 0.56,
+    path: def.path || [first], waypoint: def.path ? 1 % def.path.length : 0, dir: 1,
+    speed: def.speed || 0, pauseFor: 0,
+    baseFacing: def.baseFacing || 0, sweepAmp: def.sweepAmp || 0.9,
+    sweepPeriod: def.sweepPeriod || 6, sweepT: 0,
+    coneRange: def.kind === 'sweeper' ? (def.coneRange || 330) :
+      def.kind === 'lamp-bearer' ? 282 : 312,
+    coneHalf: def.kind === 'sweeper' ? 0.5 : 0.56,
     meter: 0, cause: 'shadow', state: 'patrol',
     stimulus: null, investigateFor: 0, searchFor: 0,
     navPath: null, relightLamp: null, relightFor: 0,
@@ -110,8 +117,20 @@ SP.updateGuardPatrols = function (guard, thief, exposure, dt, level, events) {
   guard.glyph = guard.state === 'alert' ? '!' :
     (guard.meter > 0.22 || guard.state === 'investigate' || guard.state === 'relight' ? '?' : '');
 
+  // A sweeper never walks: it can only be patrol / suspicious, and its
+  // cone rotates in place. It still catches you by meter (main.js), so a
+  // long exposure in the sweeping cone still ends the act.
+  if (guard.kind === 'sweeper' && guard.state !== 'patrol' && guard.state !== 'suspicious') {
+    guard.state = 'suspicious';
+  }
   switch (guard.state) {
     case 'patrol': {
+      if (guard.kind === 'sweeper') {
+        guard.sweepT += dt;
+        guard.facing = guard.baseFacing +
+          guard.sweepAmp * Math.sin(2 * Math.PI * guard.sweepT / guard.sweepPeriod);
+        break;
+      }
       if (guard.pauseFor > 0) { guard.pauseFor -= dt; break; }
       var wp = guard.path[guard.waypoint];
       if (moveGuardToward(guard, wp.x, wp.y, guard.speed * (guard.cautionFor > 0 ? 1.3 : 1), dt, level)) {
@@ -123,6 +142,13 @@ SP.updateGuardPatrols = function (guard, thief, exposure, dt, level, events) {
       break;
     }
     case 'suspicious': {
+      if (guard.kind === 'sweeper') {
+        guard.sweepT += dt;
+        guard.facing = guard.baseFacing +
+          guard.sweepAmp * Math.sin(2 * Math.PI * guard.sweepT / guard.sweepPeriod);
+        if (guard.meter < 0.1) guard.state = 'patrol';
+        break;
+      }
       if (guard.stimulus) {
         guard.facing = SP.turnToward(guard.facing,
           Math.atan2(guard.stimulus.y - guard.y, guard.stimulus.x - guard.x), dt * 2.6);

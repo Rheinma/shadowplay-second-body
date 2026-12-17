@@ -14,7 +14,7 @@ SP.applyShotState = function (G, name) {
   G.shotCaption = null;
   if (name.indexOf('spawn') === 0) {
     // Playtest state: the exact first frame of an act, thief at spawn.
-    SP.startAct(G, Math.min(2, Math.max(0, parseInt(name.slice(5), 10) || 0)));
+    SP.startAct(G, Math.min(SP.LEVELS.length - 1, Math.max(0, parseInt(name.slice(5), 10) || 0)));
     G.toastFor = 0;
   } else if (name === 'cover') {
     // Act I: body safe in darkness, long shadow deep inside the cone, ?
@@ -90,18 +90,18 @@ SP.applyShotState = function (G, name) {
     G.showRoutes = true;
     G.actTime = 64;
   } else if (name === 'debrief') {
-    // Shot 4: CURTAIN CALL — Act III debrief, the run's final grade.
+    // Shot 4: CURTAIN CALL — final-act (Act IV) debrief, the run's final grade.
     // Shadow-seen vs YOU-seen counts, masks and time; a real end-of-act
     // state, not a composited image. Shadow still visible: the thief
     // stands at the exit with the third lamp's shadow behind him.
-    SP.startAct(G, 2);
+    SP.startAct(G, SP.LEVELS.length - 1);
     G.time = 14.0;
     G.lamps[2].x = 1030; G.lamps[2].y = 222;
     // Thief just short of the exit, not on it: lamp 2 (1030,222) throws
     // his shadow down-left across open floor to the floor's edge (on the
     // door itself the shadow would run off-stage east and be invisible).
     G.thief.x = 1000; G.thief.y = 340; G.thief.facing = 1.2;
-    // Keep the debrief text zone clear: the Act III patrol used to sit
+    // Keep the debrief text zone clear: the final-act patrol used to sit
     // at (180,560), its head behind the SPOTTED ladder row. It now stands
     // at (820,580) — east of the ladder text (ends ~x660), clear of the
     // PLAY AGAIN button (ends ~x784), the wall (x850-878, body ends

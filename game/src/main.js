@@ -1,5 +1,5 @@
 // SHADOWPLAY — every stage lamp throws your shadow ahead of you: hide your
-// body and your shadow still betrays you. 3 acts, 9 routes, 2 guard kinds.
+// body and your shadow still betrays you. 4 acts, 12 routes, 3 guard kinds.
 // Fixed-step loop with clamped frames; classic scripts, fully offline,
 // opens from file:// as well as served.
 'use strict';
@@ -72,7 +72,7 @@ var actions = {
     if (G.mode === 'menu') { SP.startAct(G, 0); G.mode = 'play'; }
     else if (G.mode === 'caught') { SP.startAct(G, G.actIndex); G.mode = 'play'; }
     else if (G.mode === 'debrief') {
-      SP.startAct(G, G.actIndex >= 2 ? 0 : G.actIndex + 1);
+      SP.startAct(G, G.actIndex >= SP.LEVELS.length - 1 ? 0 : G.actIndex + 1);
       G.mode = 'play';
     }
   }

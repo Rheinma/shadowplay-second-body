@@ -97,8 +97,8 @@ SP.renderHud = function (ctx, G) {
   ctx.font = '900 29px system-ui, sans-serif';
   ctx.fillText('MASKS ' + masks + '/3', 924, 668);
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 19px system-ui, sans-serif';
-  ctx.fillText('3 ACTS · 9 ROUTES · 2 GUARD TYPES', 924, 698);
+  ctx.font = '800 17px system-ui, sans-serif';
+  ctx.fillText('4 ACTS · 12 ROUTES · 3 GUARD TYPES', 924, 698);
 
   if (G.dousable && G.mode === 'play') {
     SP.plate(ctx, G.dousable.x, G.dousable.y - 58, 'E — DOUSE LAMP', 32, '#ffd98a', 'center');
@@ -153,7 +153,7 @@ SP.renderOverlay = function (ctx, G) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ffd98a';
     ctx.font = '900 54px system-ui, sans-serif';
-    ctx.fillText(G.actIndex >= 2 ? 'CURTAIN CALL — ' + grade : 'ACT CLEAR — ' + grade, 90, 210);
+    ctx.fillText(G.actIndex >= SP.LEVELS.length - 1 ? 'CURTAIN CALL — ' + grade : 'ACT CLEAR — ' + grade, 90, 210);
     ctx.fillStyle = '#ffffff';
     ctx.font = '800 36px system-ui, sans-serif';
     ctx.fillText('Time ' + fmtTime(G.actTime) + ' · Masks ' + G.masksTaken.filter(Boolean).length + '/3', 90, 286);
@@ -172,7 +172,7 @@ SP.renderOverlay = function (ctx, G) {
       ctx.fillText((row[0] === grade ? '▶ ' : '    ') + row[0] + ' — ' + row[1], 90, y);
     });
     ctx.textAlign = 'center';
-    drawButton(ctx, 640, 600, G.actIndex >= 2 ? 'PLAY AGAIN' : 'NEXT ACT  (Enter)');
+    drawButton(ctx, 640, 600, G.actIndex >= SP.LEVELS.length - 1 ? 'PLAY AGAIN' : 'NEXT ACT  (Enter)');
   }
   ctx.textAlign = 'left';
 };
