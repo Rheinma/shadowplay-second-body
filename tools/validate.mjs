@@ -149,6 +149,26 @@ check('routes TIMING label clear of YOU plate', !overlaps(timingRect, youRect),
 const titleW = 'CURTAIN CALL — SHADOW'.length * 54 * 0.62 + 24;
 check('debrief title clear of exit door', !overlaps({ x: 90, y: 210 - 54 - 6, w: titleW, h: 54 + 20 }, exitBox),
   `title width ~${Math.round(titleW)}px`);
+// Debrief guard 0 (moved from (180,560), where its head sat behind the
+// SPOTTED ladder row) at (820,580): body rect must clear the ladder text
+// zone, the PLAY AGAIN button, and the thief's shadow spine (thief
+// (1000,340) -> tip ~(926,631)); shadow must stay visible.
+const debriefGuard = { x: 790, y: 530, w: 60, h: 100 }; // guard body at (820,580)
+const ladderZone = { x: 90, y: 432, w: 580, h: 128 }; // rows y460/500/540, 28px
+const playAgainBtn = { x: 498, y: 558, w: 284, h: 72 }; // centred (640,600)
+check('debrief guard clear of grade ladder text', !overlaps(debriefGuard, ladderZone),
+  JSON.stringify({ debriefGuard, ladderZone }));
+check('debrief guard clear of PLAY AGAIN button', !overlaps(debriefGuard, playAgainBtn),
+  JSON.stringify({ debriefGuard, playAgainBtn }));
+function distToSeg(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy;
+  let t = len2 ? ((px - x1) * dx + (py - y1) * dy) / len2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+check('debrief guard clear of thief shadow spine',
+  distToSeg(820, 580, 1000, 340, 926, 631) > 70,
+  `centre-to-spine ${Math.round(distToSeg(820, 580, 1000, 340, 926, 631))}px`);
 check('HUD scope says 2 GUARD TYPES, not 2 GUARDS', hudSrc.includes('2 GUARD TYPES') && !hudSrc.includes('2 GUARDS'));
 check('main.ts no longer claims ES modules', !mainSrc.includes('its ES') && mainSrc.includes('classic scripts'));
 check('README claims reachability check, not a solver', !readFileSync(join(here, '..', 'README.md'), 'utf8').includes('route solver'));

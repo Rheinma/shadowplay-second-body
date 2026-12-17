@@ -101,9 +101,13 @@ SP.applyShotState = function (G, name) {
     // his shadow down-left across open floor to the floor's edge (on the
     // door itself the shadow would run off-stage east and be invisible).
     G.thief.x = 1000; G.thief.y = 340; G.thief.facing = 1.2;
-    // Keep the debrief text zone clear: move the Act III patrol out of
-    // the title/stats column to the bottom-left corner.
-    G.guards[0].x = 180; G.guards[0].y = 560;
+    // Keep the debrief text zone clear: the Act III patrol used to sit
+    // at (180,560), its head behind the SPOTTED ladder row. It now stands
+    // at (820,580) — east of the ladder text (ends ~x660), clear of the
+    // PLAY AGAIN button (ends ~x784), the wall (x850-878, body ends
+    // x847), the crates, and the thief's shadow spine (passes x~939 at
+    // y580), so the shadow stays visible.
+    G.guards[0].x = 820; G.guards[0].y = 580;
     G.stats = { shadowSeen: 2, bodySeen: 0 };
     G.masksTaken = [true, true, false];
     G.actTime = 178;
