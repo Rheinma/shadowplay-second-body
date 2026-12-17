@@ -75,9 +75,14 @@ SP.applyShotState = function (G, name) {
     // (618,337) on the wall's west face. Patrol guard (450,465)
     // faces that visible decoy point and earns the ?. The real thief
     // waits east at (820,470); his own black shadow is occluded by
-    // the south wall and no guard has real exposure. Lamp-bearer
-    // (1020,428) faces east, away from the bait. Centre + south-west
-    // masks taken (2/3); the north-east mask stays visible.
+    // the south wall and no guard has real exposure. The lamp-bearer
+    // stays on its south-east patrol waypoint (1020,428) and investigates a pebble the thief
+    // just threw to the empty south-east floor (1145,470): noise ring
+    // + ear-cause ? facing AWAY from the thief, cone over empty floor
+    // only. Moving this guard north was rejected: its lantern is the
+    // thief's shadow source, and north of the east crate the lantern
+    // loses line of sight and the thief's shadow collapses to a stub.
+    // Centre + south-west masks taken (2/3); north-east mask visible.
     // Camera 1.3x at (241,145): EXIT plate right edge at screen
     // ~1271, puppet/thief/guards all clear of the HUD strip.
     SP.startAct(G, 1);
@@ -94,21 +99,38 @@ SP.applyShotState = function (G, name) {
     g0.meter = 0.58; g0.cause = 'decoy'; g0.state = 'investigate';
     g0.stimulus = { x: 618, y: 337 }; g0.glyph = '?';
     var g1 = G.guards[1];
-    // Pebble noise ring was tried here and skipped: it crowded shot 2
-    // (second ?, east cone over the thief). East guard stays patrol.
     g1.x = 1020; g1.y = 428; g1.facing = 0;
     g1.meter = 0; g1.cause = 'shadow'; g1.state = 'patrol'; g1.glyph = '';
+    // Pebble noise, built through the real throw/land path (not a
+    // screenshot overlay): throwPebble spends one pebble (HUD 5 -> 4,
+    // throw 325px < 430 max), updatePebbles lands it and
+    // noiseRaisesSuspicionNotAlarm sets the east guard investigate /
+    // cause 'noise' / glyph 'ear' / meter 0.36 — below the decoy's
+    // 0.58, so the HUD still reads DECOY DETECTION and the hook stays
+    // dominant. The west guard is 357px away, out of noise range.
+    // Frozen 0.22s after landing: two white rings (r 47/13 world)
+    // clear of the plate above, the HUD below and the frame edge,
+    // guard turned to the stimulus (cone south-east, thief behind it).
+    var pebble = SP.throwPebble(G.thief, 1145, 470);
+    pebble.t = 0.99;
+    G.pebbles = [pebble];
+    SP.updatePebbles(G.pebbles, 0.05, G.guards, G.level, []);
+    G.pebbles[0].ringFor = 0.22;
+    g1.facing = Math.atan2(470 - g1.y, 1145 - g1.x);
     G.masksTaken = [true, true, false];
     G.actTime = 83;
     G.shotCamera = { scale: 1.3, cx: 241, cy: 145 }; // cy145: EXIT door top clears banner
     G.shotBanner = 'A SHADOW WITH NOBODY IN IT';
-    G.shotCaption = 'Q PLANTS A PUPPET  ·  GUARD WATCHES THE DECOY';
+    G.shotCaption = 'Q PLANTS A PUPPET  ·  CLICK = PEBBLE NOISE';
     G.shotCallouts = [
       // PUPPET plate north-west of the puppet; DECOY plate west of
       // the centre wall, leader to the occluded decoy tip on the
-      // wall's west face. Neither plate covers a body, ? or EXIT.
+      // wall's west face. NOISE plate on the empty east edge between
+      // the EXIT plate and the pebble ring, leader down to the ring
+      // centre — clear of the east guard, its ? bubble and EXIT.
       { bx: 300, by: 180, tx: 480, ty: 232, text: 'PUPPET (Q)', size: 28, fg: '#ffb35c' },
-      { bx: 100, by: 500, tx: 618, ty: 337, text: 'DECOY = ?', size: 28, fg: '#ffb35c' }
+      { bx: 100, by: 500, tx: 618, ty: 337, text: 'DECOY = ?', size: 28, fg: '#ffb35c' },
+      { bx: 1172, by: 430, tx: 1145, ty: 470, text: 'NOISE = ?', size: 28, fg: '#ffffff' }
     ];
   } else if (name === 'routes') {
     // Act II stage plan: three dashed routes over the live level.

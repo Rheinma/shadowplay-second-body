@@ -196,7 +196,7 @@ const callouts = [...shotSrc.matchAll(/\{\s*bx:\s*(\d+),\s*by:\s*(\d+),\s*tx:\s*
   .map(m => ({ bx: +m[1], by: +m[2], text: m[3], size: +m[4], rect: SP.plateRect(m[3], +m[4], +m[1], +m[2], 'center') }));
 const findCallout = t => callouts.find(c => c.text === t);
 check('all shot callout plates inside stage viewport y108-632',
-  callouts.length === 4 && callouts.every(c =>
+  callouts.length === 5 && callouts.every(c =>
     c.rect.x >= 8 && c.rect.x + c.rect.w <= 1272 &&
     c.rect.y >= 108 && c.rect.y + c.rect.h <= 632),
   callouts.map(c => `${c.text}@${Math.round(c.rect.x)},${Math.round(c.rect.y)}`).join(' | '));
@@ -231,9 +231,18 @@ const puppetBoxes = {
   bubble: { x: 228, y: 341, w: 88, h: 88 },
   southCrateW: { x: 116, y: 586, w: 338, h: 57 },
   southCrateE: { x: 792, y: 586, w: 312, h: 57 },
-  wallS: { x: 493, y: 534, w: 36, h: 114 }
+  wallS: { x: 493, y: 534, w: 36, h: 114 },
+  // Pebble-noise staging (east guard investigates the landed pebble):
+  // guard body, ? disc, ear cause disc, NE mask and the outer noise
+  // ring (centre screen 1175,531, r 61) — the NOISE plate must clear
+  // every one, and the ring itself must clear EXIT plate + HUD strip.
+  eastGuard: { x: 974, y: 367, w: 78, h: 174 },
+  eastBubble: { x: 969, y: 310, w: 88, h: 88 },
+  eastCauseDisc: { x: 1046, y: 307, w: 42, h: 42 },
+  maskNE: { x: 896, y: 190, w: 78, h: 78 },
+  pebbleRing: { x: 1115, y: 470, w: 121, h: 121 }
 };
-for (const t of ['PUPPET (Q)', 'DECOY = ?']) {
+for (const t of ['PUPPET (Q)', 'DECOY = ?', 'NOISE = ?']) {
   const plate = findCallout(t);
   const bad = plate && Object.entries(puppetBoxes)
     .filter(([, box]) => overlaps(plate.rect, box)).map(([n]) => n);
@@ -242,7 +251,16 @@ for (const t of ['PUPPET (Q)', 'DECOY = ?']) {
 }
 check('puppet shot banner + caption explain the rule',
   shotSrc.includes('A SHADOW WITH NOBODY IN IT') &&
-  shotSrc.includes('Q PLANTS A PUPPET'));
+  shotSrc.includes('Q PLANTS A PUPPET') &&
+  shotSrc.includes('CLICK = PEBBLE NOISE'));
+check('puppet pebble ring clear of EXIT plate, east guard and HUD strip',
+  !overlaps(puppetBoxes.pebbleRing, puppetBoxes.exitPlate) &&
+  !overlaps(puppetBoxes.eastCauseDisc, puppetBoxes.exitPlate) &&
+  !overlaps(puppetBoxes.eastBubble, puppetBoxes.exitPlate) &&
+  !overlaps(puppetBoxes.pebbleRing, puppetBoxes.eastGuard) &&
+  puppetBoxes.pebbleRing.y + puppetBoxes.pebbleRing.h <= 632 &&
+  puppetBoxes.pebbleRing.x + puppetBoxes.pebbleRing.w <= 1272,
+  `ring x${puppetBoxes.pebbleRing.x}-${puppetBoxes.pebbleRing.x + puppetBoxes.pebbleRing.w} y${puppetBoxes.pebbleRing.y}-${puppetBoxes.pebbleRing.y + puppetBoxes.pebbleRing.h}`);
 // Routes labels (screen-space layout) vs YOU / EXIT / guards / masks.
 const routeLayout = SP.routeLabelLayout(
   { level: SP.LEVELS[1], shotCamera: { scale: 1.19, cx: 215, cy: 146 } });
@@ -798,6 +816,22 @@ function puppetStaging() {
       !shadowCrossesSolid(G.puppets[0], G.puppets[0].shadow, G.level) &&
       !shadowCrossesSolid(G.thief, G.shadow, G.level),
       `puppet=${G.puppets[0].x} guard=${G.guards[0].x} tip=${Math.round(G.puppets[0].shadow.tip.x)}`);
+    // Pebble noise staging is a reachable real state: one pebble spent
+    // (HUD agrees), landed ring live, east guard investigating the
+    // stimulus facing away from the thief, meter below the decoy's so
+    // the HUD label stays DECOY, and neither guard has real exposure.
+    const east = G.guards[1], peb = G.pebbles[0];
+    check('puppet shot: pebble noise landed, east guard investigates away from thief',
+      G.pebbles.length === 1 && peb.landed && peb.ringFor > 0 && peb.ringFor < 1.5 &&
+      G.thief.pebbles === 4 && east.state === 'investigate' &&
+      east.cause === 'noise' && east.glyph === 'ear' &&
+      east.stimulus && east.stimulus.x === peb.x && east.stimulus.y === peb.y &&
+      east.meter < G.guards[0].meter && G.detection.cause === 'decoy' &&
+      Math.abs(SP.angleDiff(east.facing,
+        Math.atan2(G.thief.y - east.y, G.thief.x - east.x))) > east.coneHalf &&
+      SP.dist(G.thief.x, G.thief.y, peb.x, peb.y) <= 430 &&
+      !SP.circleHitsSolid(peb.x, peb.y, 15, G.level),
+      `pebbles=${G.thief.pebbles} ringFor=${peb.ringFor} east=${east.state}/${east.cause}/${east.glyph} meter=${east.meter.toFixed(2)} hud=${G.detection.cause}`);
   }
   { // Routes: plan on, detection 0, masks 0/3 all on stage.
     const G = fresh(); SP.applyShotState(G, 'routes');
