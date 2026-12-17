@@ -130,7 +130,7 @@ SP.LEVELS.forEach((lv, i) => {
 // must not overlap the screen-space guard / player / pillar / EXIT /
 // ?-bubble boxes of their own shot. Screen boxes are the world boxes
 // mapped through each shot camera (cover 1.3x cx255 cy155, puppet
-// 1.3x cx241 cy160, routes 1.19x cx215 cy163, debrief 1.22x cx210
+// 1.3x cx241 cy145, routes 1.19x cx215 cy146, debrief 1.22x cx210
 // cy162; stage viewport y108-632). Applied-state checks (exposure,
 // GHOST stats, shadow in frame) run after the H-annotation stubs
 // below, where SP.startAct/refreshDerived exist in this VM.
@@ -187,16 +187,16 @@ check('cover ? bubble clear of pillar crate',
 check('cover thief body fully west of pillar (behind cover)',
   coverBoxes.thief.x + coverBoxes.thief.w < coverBoxes.pillar.x,
   `thief right ${coverBoxes.thief.x + coverBoxes.thief.w} pillar left ${coverBoxes.pillar.x}`);
-// Puppet screen boxes (camera 1.3x cx241 cy160).
+// Puppet screen boxes (camera 1.3x cx241 cy145; EXIT door clears banner).
 const puppetBoxes = {
-  puppet: { x: 381, y: 220, w: 68, h: 120 },
-  baitGuard: { x: 818, y: 391, w: 78, h: 130 },
-  thief: { x: 259, y: 438, w: 78, h: 120 },
-  exitPlate: { x: 1097, y: 238, w: 174, h: 94 },
-  bubble: { x: 813, y: 290, w: 88, h: 88 },
-  southCrateW: { x: 116, y: 566, w: 338, h: 57 },
-  southCrateE: { x: 792, y: 566, w: 312, h: 57 },
-  wallS: { x: 493, y: 514, w: 36, h: 114 }
+  puppet: { x: 381, y: 240, w: 68, h: 120 },
+  baitGuard: { x: 818, y: 411, w: 78, h: 130 },
+  thief: { x: 259, y: 458, w: 78, h: 120 },
+  exitPlate: { x: 1097, y: 258, w: 174, h: 94 },
+  bubble: { x: 813, y: 310, w: 88, h: 88 },
+  southCrateW: { x: 116, y: 586, w: 338, h: 57 },
+  southCrateE: { x: 792, y: 586, w: 312, h: 57 },
+  wallS: { x: 493, y: 534, w: 36, h: 114 }
 };
 for (const t of ['PUPPET (Q)', 'DECOY = ?']) {
   const plate = findCallout(t);
@@ -210,14 +210,14 @@ check('puppet shot banner + caption explain the rule',
   shotSrc.includes('Q PLANTS A PUPPET'));
 // Routes labels (screen-space layout) vs YOU / EXIT / guards / masks.
 const routeLayout = SP.routeLabelLayout(
-  { level: SP.LEVELS[1], shotCamera: { scale: 1.19, cx: 215, cy: 163 } });
+  { level: SP.LEVELS[1], shotCamera: { scale: 1.19, cx: 215, cy: 146 } });
 const routeBoxes = {
-  youPlate: { x: 524, y: 442, w: 107, h: 57 },
-  exitPlate: { x: 1035, y: 221, w: 159, h: 86 },
-  guard0: { x: 184, y: 147, w: 71, h: 119 },
-  guard1: { x: 922, y: 364, w: 71, h: 119 },
-  maskCentre: { x: 469, y: 359, w: 71, h: 71 },
-  maskNE: { x: 851, y: 162, w: 71, h: 71 }
+  youPlate: { x: 524, y: 462, w: 107, h: 57 },
+  exitPlate: { x: 1035, y: 241, w: 159, h: 86 },
+  guard0: { x: 184, y: 167, w: 71, h: 119 },
+  guard1: { x: 922, y: 384, w: 71, h: 119 },
+  maskCentre: { x: 469, y: 379, w: 71, h: 71 },
+  maskNE: { x: 851, y: 182, w: 71, h: 71 }
 };
 for (const lab of routeLayout) {
   const bad = Object.entries(routeBoxes)
@@ -234,8 +234,8 @@ const panel = SP.SHOT_DEBRIEF_PANEL;
 const debriefBoxes = {
   thief: { x: 927, y: 257, w: 73, h: 112 },
   exitDoor: { x: 1108, y: 110, w: 83, h: 127 },
-  sweeper: { x: 488, y: 284, w: 73, h: 134 },
-  lampBearer: { x: 1037, y: 533, w: 73, h: 122 },
+  sweeper: { x: 561, y: 284, w: 73, h: 134 },
+  lampBearer: { x: 1000, y: 478, w: 73, h: 122 },
   patrol: { x: 12, y: 264, w: 73, h: 122 }
 };
 check('debrief compact panel inside stage, clear of every body/EXIT',
@@ -295,6 +295,24 @@ check('sweeper rotates its cone in place', sw.x === swStart.x && sw.y === swStar
   Math.abs(sw.facing - swStart.f) > 0.2,
   `facing ${swStart.f.toFixed(2)} -> ${sw.facing.toFixed(2)}, pos unchanged`);
 check('sweeper cone range is 330', sw.coneRange === 330);
+// Verdict polish: decoy stare expires and sweep return is smooth, no snap.
+{
+  const g = SP.makeGuard(sweeperDef, 1);
+  g.state = 'suspicious'; g.cause = 'decoy'; g.meter = 0.5;
+  g.stimulus = { x: g.x + 200, y: g.y }; g.facing = 0;
+  const ev = [], thief = { x: 0, y: 0 };
+  SP.updateGuardPatrols(g, thief, { kind: 'decoy', x: g.x + 200, y: g.y }, 1 / 60, act4, ev);
+  check('sweeper stares at live decoy', g.decoyHoldFor > 0);
+  let maxStep = 0, prev = g.facing;
+  for (let i = 0; i < 240; i++) {
+    SP.updateGuardPatrols(g, thief, { kind: 'none' }, 1 / 60, act4, ev);
+    let d = Math.abs(g.facing - prev); if (d > Math.PI) d = 2 * Math.PI - d;
+    maxStep = Math.max(maxStep, d); prev = g.facing;
+  }
+  check('sweeper decoy hold expires, sweep return never snaps',
+    g.decoyHoldFor === 0 && maxStep <= (1 / 60) * 2.2 + 1e-9,
+    `hold=${g.decoyHoldFor} maxStep=${maxStep.toFixed(4)}rad/frame`);
+}
 const act4Report = SP.validateThreeRoutesDifferentRisk(act4);
 check('Act IV routes reachable with real risk spread', act4Report.ok,
   act4Report.routes.map(r => `${r.name} danger=${r.danger.toFixed(2)}`).join(', ') +

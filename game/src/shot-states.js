@@ -78,7 +78,7 @@ SP.applyShotState = function (G, name) {
     // visible and distinct from the hatched decoy). Centre + south-
     // west masks taken (2/3): the centre mask sat half behind the
     // wall under the decoy spine; the north-east mask stays visible.
-    // Camera 1.3x at (241,160): EXIT plate right edge at screen
+    // Camera 1.3x at (241,145): EXIT plate right edge at screen
     // ~1271, puppet/thief/guard all clear of the HUD strip.
     SP.startAct(G, 1);
     G.time = 9.6;
@@ -97,7 +97,7 @@ SP.applyShotState = function (G, name) {
     g1.stimulus = { x: 809, y: 388 }; g1.glyph = '?';
     G.masksTaken = [true, true, false];
     G.actTime = 83;
-    G.shotCamera = { scale: 1.3, cx: 241, cy: 160 };
+    G.shotCamera = { scale: 1.3, cx: 241, cy: 145 }; // cy145: EXIT door top clears banner
     G.shotBanner = 'A SHADOW WITH NOBODY IN IT';
     G.shotCaption = 'Q PLANTS A PUPPET  ·  GUARD WATCHES THE DECOY';
     G.shotCallouts = [
@@ -111,7 +111,7 @@ SP.applyShotState = function (G, name) {
     ];
   } else if (name === 'routes') {
     // Act II stage plan: three dashed routes over the live level.
-    // Camera 1.19x at (215,163), not 1.3x: a plan shot must keep the
+    // Camera 1.19x at (215,146), not 1.3x: a plan shot must keep the
     // west SHADOW leg, the EXIT plate and the bottom lamp in frame
     // together, and that span (~999px wide, ~439px tall in world
     // units) cannot fit a 1.3x viewport (985x403). 1.19x plus the
@@ -125,7 +125,7 @@ SP.applyShotState = function (G, name) {
     G.lamps[0].x = 300; G.lamps[0].y = 222;
     G.lamps[1].x = 1000; G.lamps[1].y = 588;
     G.thief.x = 700; G.thief.y = 540; G.thief.facing = -0.3;
-    G.shotCamera = { scale: 1.19, cx: 215, cy: 163 }; // cx215: PROP STORE label fully out of frame, no clipped letter
+    G.shotCamera = { scale: 1.19, cx: 215, cy: 146 }; // cy146: EXIT door top clears banner; cx215 keeps PROP STORE out
     G.shotBanner = 'THREE ROUTES — ONE EXIT';
     G.shotCaption = 'TIMING WAITS  ·  SHADOW DUMPS  ·  RISK CUTS THROUGH';
     G.guards[0].x = 400; G.guards[0].y = 246; G.guards[0].facing = 0;
@@ -160,8 +160,9 @@ SP.applyShotState = function (G, name) {
     G.thief.x = 1000; G.thief.y = 340; G.thief.facing = 1.2;
     G.guards[0].x = 250; G.guards[0].y = 340;
     G.guards[0].facing = -Math.PI / 2; // patrol heading north
-    G.guards[1].facing = 0.35; // sweeper (640,360) sweeping south-east
-    G.guards[2].x = 1090; G.guards[2].y = 560;
+    G.guards[1].x = 700; G.guards[1].y = 360;
+    G.guards[1].facing = 0.35; // sweeper staged east of crate, label on open floor
+    G.guards[2].x = 1060; G.guards[2].y = 515; // fully above HUD strip
     G.guards[2].facing = 0; // lamp-bearer at east waypoint, facing east
     G.puppetsLeft = 2; // no puppet spent: GHOST without the decoy
     G.stats = { shadowSeen: 0, bodySeen: 0, fooled: 0 };

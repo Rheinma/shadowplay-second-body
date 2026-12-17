@@ -29,7 +29,7 @@ SP.makeGuard = function (def, index) {
     meter: 0, cause: 'shadow', state: 'patrol',
     stimulus: null, investigateFor: 0, searchFor: 0,
     navPath: null, relightLamp: null, relightFor: 0,
-    lastSeen: null, glyph: '', cautionFor: 0
+    lastSeen: null, glyph: '', cautionFor: 0, decoyHoldFor: 0
   };
 };
 SP.guardEntersCautionAfterFailedSearch = function (guard, seconds) {
@@ -101,6 +101,10 @@ SP.updateGuardPatrols = function (guard, thief, exposure, dt, level, events) {
   }
   var gainDt = exposure.kind !== 'none' && guard.cautionFor > 0 ? dt * 1.5 : dt;
   SP.gradualDetectionFromShadowExposure(guard, exposure, gainDt);
+  // Decoy stimulus expires shortly after the bait stops being seen,
+  // so a sweeper cannot stare forever at a torn/expired puppet.
+  if (exposure.kind === 'decoy') guard.decoyHoldFor = 1.2;
+  else guard.decoyHoldFor = Math.max(0, (guard.decoyHoldFor || 0) - dt);
   if (exposure.kind !== 'none') {
     guard.cause = exposure.kind === 'shadow' ? 'shadow' :
       exposure.kind === 'decoy' ? 'decoy' : 'body';
@@ -129,8 +133,10 @@ SP.updateGuardPatrols = function (guard, thief, exposure, dt, level, events) {
     case 'patrol': {
       if (guard.kind === 'sweeper') {
         guard.sweepT += dt;
-        guard.facing = guard.baseFacing +
-          guard.sweepAmp * Math.sin(2 * Math.PI * guard.sweepT / guard.sweepPeriod);
+        // Turn toward the sweep target at a bounded rate: returning
+        // from a decoy stare must never snap the cone unfairly.
+        guard.facing = SP.turnToward(guard.facing, guard.baseFacing +
+          guard.sweepAmp * Math.sin(2 * Math.PI * guard.sweepT / guard.sweepPeriod), dt * 1.8);
         break;
       }
       if (guard.pauseFor > 0) { guard.pauseFor -= dt; break; }
@@ -149,13 +155,13 @@ SP.updateGuardPatrols = function (guard, thief, exposure, dt, level, events) {
         // (sweep paused) instead of walking to it, so the arc it was
         // guarding opens while the puppet lives. Real exposure still
         // wins because decoy is only evaluated when real is none.
-        if (guard.stimulus && guard.cause === 'decoy') {
+        if (guard.stimulus && guard.cause === 'decoy' && guard.decoyHoldFor > 0) {
           guard.facing = SP.turnToward(guard.facing,
             Math.atan2(guard.stimulus.y - guard.y, guard.stimulus.x - guard.x), dt * 2.2);
         } else {
           guard.sweepT += dt;
-          guard.facing = guard.baseFacing +
-            guard.sweepAmp * Math.sin(2 * Math.PI * guard.sweepT / guard.sweepPeriod);
+          guard.facing = SP.turnToward(guard.facing, guard.baseFacing +
+            guard.sweepAmp * Math.sin(2 * Math.PI * guard.sweepT / guard.sweepPeriod), dt * 1.8);
         }
         if (guard.meter < 0.1) guard.state = 'patrol';
         break;
