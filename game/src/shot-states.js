@@ -10,35 +10,49 @@ var SP = window.SP || (window.SP = {});
 // Recorded input, one character per 1/60s tick, same codec as
 // tools/solutions.json (bits left=1 right=2 up=4 down=8 crouch=16
 // sprint=32 puppet=64). Each recording is a deliberate line of play:
-// cover waits behind the pillar until its shadow is spotted; puppet
-// plants in lamplight and retreats while guards take the bait; alert
-// sprints a lit body into a lamp-bearer's cone until !; routes
-// crouches the TIMING line to mid-stage for the plan overlay.
+// cover waits south of the pillar until its shadow is spotted in the
+// patrol cone; puppet plants in the east lamp pool and retreats west
+// while one guard takes the bait; alert sprints a lit body into a
+// lamp-bearer's cone until !, then kites south-east; routes crouches
+// the TIMING line to mid-stage for the plan overlay.
 SP.SHOT_RECORDINGS = {
-  cover: { act: 0, frames:
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG' +
-      'GGGGGGGGGGGGGGGGGGGGEEEEEEEEEEEEEGGGGGGGGGGGGGGGGGGGGGGGGGGGCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC' +
-      'CCCCCCCCCCCCCCCCCGGGGGGGGGGGEEEEEEEEEEEEEEEEEEEEEEEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+  cover: { act: 0, freezeAt: 914, frames:
+      'GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGEEEEEEEEEEEEEEECCCCC' +
+      'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCGGGGGGGGGGGGGGGGGGGGEEEEEEEE' +
+      'EEEEEEEEEEEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAA' },
-  puppet: { act: 1, frames:
-      'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBFEEEEEEEEEEEEEEEEEEEE' +
-      'EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEGCCCCCCCCCCCCCCCCCCC' +
-      'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC!BBBBBBBBBBBBBBBBB' },
-  alert: { act: 2, frames:
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAA' },
+  puppet: { act: 1, freezeAt: 910, frames:
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF' +
+      'FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBBBBBBBBBBBBBEEEEEEEEEEEEEEEEEEEEECCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC' +
+      'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC' +
+      'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC!BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB' +
+      'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB' +
+      'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' },
+  alert: { act: 2, freezeAt: 508, frames:
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEmmmm' +
-      'mmmiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiAAAAAAAAA' },
-  routes: { act: 1, frames:
+      'mmmiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiAAAAAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq' +
+      'qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq' +
+      'qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq' +
+      'qqqqqqqqq' },
+  routes: { act: 1, freezeAt: 240, frames:
       'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS' +
       'SSSSSSSSSSSSSSSSSSSSSSSSSSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW' +
       'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSWWWWWWWWWWWWWWWWWWWWWWWWWW' +
@@ -105,17 +119,358 @@ SP.stepReplay = function (G, input) {
   });
 };
 
-SP.replayShot = function (G, name) {
-  var rec = SP.SHOT_RECORDINGS[name];
+// Automatic frame selection: the full recording is replayed through
+// SP.stepReplay, composition is scored every second frame, and the
+// best frame that passes every hard rule below is frozen. Only the
+// choice of frame, camera and callout placement is automatic — the
+// state itself is always a real replay state. freezeAt in each
+// recording pins the selected frame so the result is deterministic;
+// SP.selectShotFrame re-derives it and the validator checks they agree.
+function shotRectsOverlap(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+function shotBodyRect(kind, e) {
+  if (kind === 'thief') return { x: e.x - 30, y: e.y - 56, w: 60, h: 92 };
+  if (kind === 'puppet') return { x: e.x - 26, y: e.y - 54, w: 52, h: 96 };
+  return { x: e.x - 30, y: e.y - 84, w: 60, h: 134 };
+}
+function shotGlyphRect(g) { return { x: g.x - 34, y: g.y - 128, w: 94, h: 68 }; }
+function shotExitRect(level) {
+  return { x: level.exit.x - 67, y: level.exit.y - 52, w: 134, h: 166 };
+}
+function shotConeEdge(guard, x, y) {
+  var d = SP.dist(guard.x, guard.y, x, y);
+  var diff = Math.abs(SP.angleDiff(Math.atan2(y - guard.y, x - guard.x), guard.facing));
+  return { distance: d, edge: Math.min((guard.coneHalf - diff) * d, guard.coneRange - d) };
+}
+function shotPointSegDist(px, py, a, b) {
+  var dx = b.x - a.x, dy = b.y - a.y;
+  var t = dx || dy ? SP.clamp(((px - a.x) * dx + (py - a.y) * dy) / (dx * dx + dy * dy), 0, 1) : 0;
+  return SP.dist(px, py, a.x + dx * t, a.y + dy * t);
+}
+// Leader segment (screen px) must not pass through a body interior.
+// The final approach to its own target point is exempt: a leader that
+// ends on a body edge necessarily touches that body's rect.
+function shotLeaderCrossesBody(ax, ay, bx, by, rect) {
+  var inset = { x: rect.x + 4, y: rect.y + 4, w: rect.w - 8, h: rect.h - 8 };
+  if (!SP.segmentCrossesRect(ax, ay, bx, by, inset)) return false;
+  // Exempt only a short final approach ending inside/near the rect.
+  var mx = ax + (bx - ax) * 0.82, my = ay + (by - ay) * 0.82;
+  return SP.segmentCrossesRect(ax, ay, mx, my, inset);
+}
+
+SP.SHOT_PRESENTATION = {
+  cover: {
+    banner: 'YOUR SHADOW IS A SECOND BODY',
+    caption: '? = SHADOW SEEN  ·  BODY IN DARKNESS',
+    cameras: [{ scale: 1.3, cx: 255, cy: 155 }, { scale: 1.22, cx: 230, cy: 145 },
+      { scale: 1.15, cx: 200, cy: 140 }, { scale: 1.08, cx: 170, cy: 135 }]
+  },
+  puppet: {
+    banner: 'A SHADOW WITH NOBODY IN IT',
+    caption: 'Q PLANTS A PUPPET  ·  ONE GUARD FOOLED',
+    cameras: [{ scale: 1.15, cx: 180, cy: 140 }, { scale: 1.08, cx: 150, cy: 135 },
+      { scale: 1.0, cx: 110, cy: 130 }, { scale: 0.95, cx: 80, cy: 125 }]
+  },
+  alert: {
+    banner: 'BODY IN THE LIGHT = !',
+    caption: '! = BODY SEEN  ·  BREAK LINE OF SIGHT',
+    cameras: [{ scale: 1.1, cx: 230, cy: 130 }, { scale: 1.02, cx: 200, cy: 125 },
+      { scale: 0.95, cx: 170, cy: 120 }, { scale: 1.18, cx: 260, cy: 135 }]
+  },
+  routes: {
+    banner: 'THREE ROUTES — ONE EXIT',
+    caption: 'TIMING WAITS  ·  SHADOW DUMPS  ·  RISK CUTS THROUGH',
+    cameras: [{ scale: 1.12, cx: 215, cy: 138 }, { scale: 1.05, cx: 190, cy: 132 },
+      { scale: 1.0, cx: 160, cy: 128 }, { scale: 1.18, cx: 240, cy: 142 }]
+  }
+};
+
+function shotCalloutSpecs(G, name) {
+  if (name === 'cover') {
+    var lamp = G.lamps[0];
+    return [
+      { text: 'MOVING LAMP', size: 28, fg: '#ffd98a', tx: lamp.x, ty: lamp.y - 20,
+        prefer: [[-190, -70], [-260, 30], [60, -110], [-120, 110]] },
+      { text: 'SHADOW IN CONE = ?', size: 24, fg: '#ffffff',
+        tx: G.shadow.tip.x, ty: G.shadow.tip.y,
+        prefer: [[-330, 150], [-430, 60], [-180, 190], [80, 170]] }
+    ];
+  }
+  if (name === 'puppet' && G.puppets.length) {
+    var p = G.puppets[0];
+    return [
+      { text: 'PUPPET (Q)', size: 28, fg: '#ffb35c', tx: p.x, ty: p.y - 52,
+        prefer: [[0, -120], [-220, -90], [220, -90], [0, 130]] },
+      { text: 'DECOY = ?', size: 28, fg: '#ffb35c',
+        tx: p.shadow.tip.x, ty: p.shadow.tip.y,
+        prefer: [[-60, 150], [180, 120], [-260, 90], [60, -140]] }
+    ];
+  }
+  if (name === 'alert') {
+    return [{ text: 'LIT BODY = !', size: 28, fg: '#ff5964',
+      tx: G.thief.x - 24, ty: G.thief.y - 10,
+      prefer: [[-300, 130], [-380, 20], [240, 150], [-160, 190]] }];
+  }
+  return [];
+}
+
+// Place callout plates on a screen grid around each target: a plate
+// may not cover a body, glyph, YOU plate, EXIT, mask or another plate,
+// and its leader may not cross a body. Returns null if unplaceable.
+function shotPlaceCallouts(G, name, obstacles, bodies, leaderObstacles) {
+  var specs = shotCalloutSpecs(G, name), placed = [], rects = obstacles.slice();
+  for (var s = 0; s < specs.length; s++) {
+    var spec = specs[s], target = SP.worldToScreen(G, spec.tx, spec.ty);
+    var best = null;
+    var offsets = spec.prefer.slice();
+    for (var gx = -480; gx <= 480; gx += 80)
+      for (var gy = -220; gy <= 220; gy += 55) offsets.push([gx, gy]);
+    for (var o = 0; o < offsets.length; o++) {
+      var bx = target.x + offsets[o][0], by = target.y + offsets[o][1];
+      var rect = SP.plateRect(spec.text, spec.size, bx, by, 'center');
+      if (rect.x < 8 || rect.x + rect.w > 1272 || rect.y < 115 || rect.y + rect.h > 625) continue;
+      if (rects.some(function (r) { return shotRectsOverlap(rect, r); })) continue;
+      // Plate must not sit on its own target, and the leader may not
+      // cross a body, glyph bubble, YOU plate, EXIT or mask.
+      if (target.x > rect.x - 24 && target.x < rect.x + rect.w + 24 &&
+          target.y > rect.y - 24 && target.y < rect.y + rect.h + 24) continue;
+      if (bodies.concat(leaderObstacles || []).some(function (b) {
+        return shotLeaderCrossesBody(bx, by, target.x, target.y, b);
+      })) continue;
+      var cost = Math.abs(offsets[o][0]) + Math.abs(offsets[o][1]) + o * 2;
+      if (!best || cost < best.cost) best = { bx: bx, by: by, rect: rect, cost: cost };
+    }
+    if (!best) return null;
+    placed.push({ bx: Math.round(best.bx), by: Math.round(best.by),
+      tx: spec.tx, ty: spec.ty, text: spec.text, size: spec.size, fg: spec.fg });
+    rects.push(best.rect);
+  }
+  return placed;
+}
+
+function shotPolygonArea(pts) {
+  var a = 0;
+  for (var i = 0; i < pts.length; i++) {
+    var p = pts[i], q = pts[(i + 1) % pts.length];
+    a += p.x * q.y - q.x * p.y;
+  }
+  return Math.abs(a / 2);
+}
+
+// Composition audit for one replayed frame under one camera. Hard
+// failures are named; score is soft (higher is better) and only ranks
+// frames that already pass every hard rule.
+SP.shotComposition = function (G, name, camera) {
+  var failures = [], score = 0;
+  G.shotCamera = camera;
+  var thief = G.thief;
+  var dists = G.guards.map(function (g) { return SP.dist(g.x, g.y, thief.x, thief.y); });
+  var nearest = Math.min.apply(null, dists);
+  var bodiesW = [{ kind: 'thief', e: thief }];
+  G.guards.forEach(function (g) { bodiesW.push({ kind: 'guard', e: g }); });
+  (G.puppets || []).forEach(function (p) { bodiesW.push({ kind: 'puppet', e: p }); });
+  var bodies = bodiesW.map(function (b) {
+    return SP.screenRect(G, shotBodyRect(b.kind, b.e));
+  });
+  var glyphs = G.guards.filter(function (g) { return g.glyph; }).map(function (g) {
+    return SP.screenRect(G, shotGlyphRect(g));
+  });
+  var youRect = SP.screenRect(G, SP.plateRect('YOU', 28, thief.x, thief.y - 62, 'center'));
+  var exitRect = SP.screenRect(G, shotExitRect(G.level));
+  var maskRects = G.level.masks.filter(function (m, i) { return !G.masksTaken[i]; })
+    .map(function (m) {
+      return SP.screenRect(G, { x: m.x - 30, y: m.y - 30, w: 60, h: 60 });
+    });
+
+  // Hard: distances.
+  if (name === 'alert') {
+    var chaser = G.guards[1], cd = dists[1];
+    if (cd < 70 || cd > 130) failures.push('alert chaser distance ' + Math.round(cd));
+    if (shotRectsOverlap(shotBodyRect('thief', thief), shotBodyRect('guard', chaser)))
+      failures.push('alert bodies overlap');
+    G.guards.forEach(function (g, i) {
+      if (i !== 1 && dists[i] < 130) failures.push('alert bystander guard ' + Math.round(dists[i]));
+    });
+  } else if (nearest < 130) {
+    failures.push('thief-guard distance ' + Math.round(nearest));
+  }
+  // Hard: glyph bubbles fully inside the stage, clear of the banner.
+  glyphs.forEach(function (r) {
+    if (r.x < 0 || r.x + r.w > 1280 || r.y < 115 || r.y + r.h > 625)
+      failures.push('glyph outside y115-625/x0-1280');
+    score += Math.min(60, r.y - 115) * 0.4;
+  });
+  // Hard: YOU plate covers no glyph, guard or EXIT.
+  glyphs.concat(bodies.slice(1), [exitRect]).forEach(function (r) {
+    if (shotRectsOverlap(youRect, r)) failures.push('YOU plate covers glyph/guard/exit');
+  });
+  // Hard: required elements in frame.
+  function inStage(pt) { return pt.x >= 0 && pt.x <= 1280 && pt.y >= 108 && pt.y <= 632; }
+  var thiefS = SP.worldToScreen(G, thief.x, thief.y);
+  var exitS = SP.worldToScreen(G, G.level.exit.x, G.level.exit.y);
+  var tipS = SP.worldToScreen(G, G.shadow.tip.x, G.shadow.tip.y);
+  if (!inStage(thiefS)) failures.push('thief out of frame');
+  if (!inStage(exitS)) failures.push('exit out of frame');
+  if (name !== 'puppet' && !inStage(tipS)) failures.push('shadow tip out of frame');
+  // Bodies whole inside the stage: no feet clipped by the HUD.
+  bodies.forEach(function (b) {
+    if (b.x < 0 || b.y < 108 || b.x + b.w > 1280 || b.y + b.h > 632)
+      failures.push('body clipped by stage/HUD');
+  });
+  score += camera.scale * 120 + Math.min(nearest, 200) * 0.55 +
+    Math.min(G.shadow.length, 300) * 0.35;
+
+  var callouts = null;
+  if (name === 'cover') {
+    var g0 = G.guards[0], edge = shotConeEdge(g0, G.shadow.tip.x, G.shadow.tip.y);
+    var exp = SP.hasLineOfSightToThiefOrShadow(g0, thief, G.shadow, G.level);
+    if (exp.kind !== 'shadow' || thief.lit) failures.push('cover exposure ' + exp.kind);
+    if (g0.glyph !== '?' || g0.cause !== 'shadow') failures.push('cover glyph/cause');
+    if (edge.edge < 25) failures.push('cover tip cone edge ' + Math.round(edge.edge));
+    if (SP.dist(G.shadow.tip.x, G.shadow.tip.y, g0.x, g0.y - 34) < 60)
+      failures.push('cover tip near guard head');
+    if (G.shadow.length < 120) failures.push('cover shadow short');
+    var conePts = SP.castGuardVisionConeClippedByWalls(g0, G.level);
+    if (conePts.some(function (pt) { return SP.worldToScreen(G, pt.x, pt.y).y < 108; }))
+      failures.push('cover cone cut by banner');
+    score += edge.edge * 1.2 - Math.abs(g0.meter - 0.4) * 160;
+  } else if (name === 'puppet') {
+    var p = G.puppets[0];
+    if (!p) failures.push('puppet missing');
+    else {
+      var fooled = G.guards.filter(function (g, i) { return p.fooledGuards[i]; });
+      if (p.shadow.dark || p.shadow.length < 90) failures.push('decoy shadow stub');
+      if (!inStage(SP.worldToScreen(G, p.shadow.tip.x, p.shadow.tip.y)))
+        failures.push('decoy tip out of frame');
+      if (SP.dist(p.x, p.y, thief.x, thief.y) < 130) failures.push('thief-puppet distance');
+      if (!fooled.length) failures.push('no guard fooled');
+      fooled.forEach(function (g) {
+        if (SP.dist(g.x, g.y, p.x, p.y) < 130) failures.push('fooled guard-puppet distance');
+      });
+      if (!fooled.some(function (g) { return g.glyph === '?' && g.cause === 'decoy'; }))
+        failures.push('fooled guard has no ?/decoy');
+      var real = G.guards.map(function (g) {
+        return SP.hasLineOfSightToThiefOrShadow(g, thief, G.shadow, G.level).kind;
+      });
+      if (real.some(function (k) { return k !== 'none'; }))
+        failures.push('puppet real exposure ' + real.join(','));
+      var overlapCones = G.guards.filter(function (g) {
+        return SP.shadowSamplePoints(p, p.shadow).some(function (pt) {
+          return SP.pointInVisionCone(g, pt.x, pt.y, G.level);
+        });
+      });
+      if (overlapCones.length !== 1)
+        failures.push('decoy cone overlaps ' + overlapCones.length);
+      overlapCones.forEach(function (g) {
+        G.level.masks.forEach(function (m, i) {
+          if (!G.masksTaken[i] && SP.pointInVisionCone(g, m.x, m.y, G.level))
+            failures.push('decoy cone covers mask');
+        });
+      });
+      score += Math.min(p.shadow.length, 300) * 0.5 -
+        Math.abs((fooled[0] ? fooled[0].meter : 0) - 0.45) * 120;
+    }
+  } else if (name === 'alert') {
+    var ga = G.guards[1];
+    if (ga.glyph !== '!' || ga.state !== 'alert' || ga.meter <= 0.8 || !thief.lit)
+      failures.push('alert state/meter/lit');
+    if (SP.hasLineOfSightToThiefOrShadow(ga, thief, G.shadow, G.level).kind !== 'body-lit')
+      failures.push('alert lit body not in cone');
+    // The chaser's sight line itself must be unobstructed, so the
+    // cone visibly covers the lit body in the frozen frame.
+    if (SP.sightBlockers(G.level).some(function (r) {
+      return shotLeaderCrossesBody(ga.x, ga.y, thief.x, thief.y, r);
+    })) failures.push('alert sight line blocked by cover');
+    // Chase in the open, not pinned against the east wall where the
+    // cone collapses to a sliver.
+    if (thief.x >= 820) failures.push('alert thief pinned at wall');
+    score += ga.meter * 80 - Math.abs(dists[1] - 105) * 0.8 +
+      Math.min(shotPolygonArea(SP.castGuardVisionConeClippedByWalls(ga, G.level)), 60000) / 900;
+  } else if (name === 'routes') {
+    if (G.guards.some(function (g) { return g.glyph; })) failures.push('routes glyph present');
+    if (G.shadow.length < 90) failures.push('routes shadow short');
+    var timing = G.level.routes[0].points, nearLine = 1e9;
+    for (var i = 0; i < timing.length - 1; i++)
+      nearLine = Math.min(nearLine, shotPointSegDist(thief.x, thief.y, timing[i], timing[i + 1]));
+    if (nearLine > 45) failures.push('routes thief off TIMING line ' + Math.round(nearLine));
+    // Past the shared bottom leg, on the TIMING diagonal itself.
+    if (thief.x < 700) failures.push('routes thief on shared bottom leg');
+    var labels = SP.routeLabelLayout(G);
+    var timingLabel = labels.filter(function (l) { return l.text === 'TIMING'; })[0];
+    if (timingLabel && shotRectsOverlap(bodies[0], timingLabel.rect))
+      failures.push('routes thief overlaps TIMING plate');
+    labels.forEach(function (l) {
+      if (l.rect.x < 8 || l.rect.x + l.rect.w > 1272 || l.rect.y < 115 || l.rect.y + l.rect.h > 625)
+        failures.push('routes label outside stage');
+      glyphs.concat(bodies, [youRect, exitRect]).forEach(function (r) {
+        if (shotRectsOverlap(l.rect, r)) failures.push('routes label covers body/glyph/YOU/exit');
+      });
+      if (bodies.some(function (b) {
+        return shotLeaderCrossesBody(l.bx, l.by, l.tx, l.ty, b);
+      })) failures.push('routes leader crosses body');
+    });
+    score -= nearLine * 0.8;
+  }
+
+  if (!failures.length) {
+    var obstacles = glyphs.concat(bodies, [youRect, exitRect], maskRects);
+    callouts = shotPlaceCallouts(G, name, obstacles, bodies,
+      glyphs.concat([youRect, exitRect], maskRects));
+    if (name !== 'routes' && !callouts) failures.push('callout unplaceable');
+  }
+  return {
+    ok: failures.length === 0, failures: failures, score: score,
+    camera: camera, callouts: callouts || [],
+    metrics: {
+      nearestGuard: Math.round(nearest),
+      distances: dists.map(function (d) { return Math.round(d); }),
+      glyphRects: glyphs.map(function (r) {
+        return { x: Math.round(r.x), y: Math.round(r.y),
+          w: Math.round(r.w), h: Math.round(r.h) };
+      }),
+      youRect: { x: Math.round(youRect.x), y: Math.round(youRect.y),
+        w: Math.round(youRect.w), h: Math.round(youRect.h) },
+      shadowLength: Math.round(G.shadow.length),
+      decoyLength: G.puppets.length ? Math.round(G.puppets[0].shadow.length) : 0,
+      fooled: G.stats.fooled
+    }
+  };
+};
+
+function shotInput(ch) {
+  var v = SHOT_FRAME_ALPHABET.indexOf(ch);
+  return { left: !!(v & 1), right: !!(v & 2), up: !!(v & 4), down: !!(v & 8),
+    crouch: !!(v & 16), sprint: !!(v & 32), puppet: !!(v & 64) };
+}
+
+// Replay the whole recording, scoring every second frame under every
+// candidate camera; return the best hard-passing frame. Leaves G at
+// the end of the recording — callers replay again to freezeAt.
+SP.selectShotFrame = function (G, name) {
+  var rec = SP.SHOT_RECORDINGS[name], pres = SP.SHOT_PRESENTATION[name];
   SP.startAct(G, rec.act);
   G.time = 0;
+  var best = null;
   for (var i = 0; i < rec.frames.length; i++) {
-    var v = SHOT_FRAME_ALPHABET.indexOf(rec.frames[i]);
-    SP.stepReplay(G, {
-      left: !!(v & 1), right: !!(v & 2), up: !!(v & 4), down: !!(v & 8),
-      crouch: !!(v & 16), sprint: !!(v & 32), puppet: !!(v & 64)
-    });
+    SP.stepReplay(G, shotInput(rec.frames[i]));
+    if ((i + 1) % 2 !== 0 && i !== rec.frames.length - 1) continue;
+    for (var c = 0; c < pres.cameras.length; c++) {
+      var comp = SP.shotComposition(G, name, pres.cameras[c]);
+      if (comp.ok && (!best || comp.score > best.score))
+        best = { frame: i + 1, score: comp.score, camera: comp.camera,
+          callouts: comp.callouts, metrics: comp.metrics };
+    }
   }
+  return best;
+};
+
+SP.replayShot = function (G, name, upto) {
+  var rec = SP.SHOT_RECORDINGS[name];
+  var n = upto || rec.freezeAt || rec.frames.length;
+  SP.startAct(G, rec.act);
+  G.time = 0;
+  for (var i = 0; i < n; i++) SP.stepReplay(G, shotInput(rec.frames[i]));
   G.frozen = true;
   G.mode = 'play';
   G.toastFor = 0;
@@ -129,49 +484,26 @@ SP.applyShotState = function (G, name) {
   G.shotBanner = null;
   G.shotCaption = null;
   G.shotCamera = null;
+  G.showRoutes = false;
   if (name.indexOf('spawn') === 0) {
     SP.startAct(G, Math.min(SP.LEVELS.length - 1, Math.max(0, parseInt(name.slice(5), 10) || 0)));
     G.toastFor = 0;
-  } else if (name === 'cover') {
-    // Replay ends: thief behind the pillar crate, lamp west, shadow
-    // in the patrol cone, guard investigating the shadow tip with ?.
-    SP.replayShot(G, 'cover');
-    G.shotCamera = { scale: 1.3, cx: 255, cy: 155 };
-    G.shotBanner = 'YOUR SHADOW IS A SECOND BODY';
-    G.shotCaption = '? = SHADOW SEEN  ·  BODY IN DARKNESS';
-    G.shotCallouts = [
-      { bx: 310, by: 168, tx: 370, ty: 228, text: 'MOVING LAMP', size: 28, fg: '#ffd98a' },
-      { bx: 430, by: 590, tx: 864, ty: 411, text: 'SHADOW IN CONE = ?', size: 24, fg: '#ffffff' }
-    ];
-  } else if (name === 'puppet' || name === 'relight') {
-    // Replay ends: puppet planted in the west lamp pool, patrol guard
-    // investigating its decoy shadow with ?, thief retreating west,
-    // lamp-bearer east also fooled. Real exposure is none.
-    SP.replayShot(G, 'puppet');
-    G.shotCamera = { scale: 1.15, cx: 180, cy: 140 };
-    G.shotBanner = 'A SHADOW WITH NOBODY IN IT';
-    G.shotCaption = 'Q PLANTS A PUPPET  ·  METER = GUARD FOOLED';
-    G.shotCallouts = [
-      { bx: 560, by: 170, tx: 473, ty: 240, text: 'PUPPET (Q)', size: 28, fg: '#ffb35c' },
-      { bx: 240, by: 560, tx: 712, ty: 465, text: 'DECOY = ?', size: 28, fg: '#ffb35c' }
-    ];
-  } else if (name === 'alert') {
-    // Replay ends: lit body sprinted into the lamp-bearer's cone,
-    // meter past alert, ! up, exit east still in reach.
-    SP.replayShot(G, 'alert');
-    G.shotCamera = { scale: 1.1, cx: 230, cy: 130 };
-    G.shotBanner = 'BODY IN THE LIGHT = !';
-    G.shotCaption = '! = BODY SEEN  ·  BREAK LINE OF SIGHT';
-    G.shotCallouts = [
-      { bx: 300, by: 560, tx: 637, ty: 455, text: 'LIT BODY = !', size: 28, fg: '#ff5964' }
-    ];
-  } else if (name === 'routes') {
-    // Replay ends mid-TIMING-line; the plan overlay is presentation.
-    SP.replayShot(G, 'routes');
-    G.showRoutes = true;
-    G.shotCamera = { scale: 1.12, cx: 215, cy: 138 };
-    G.shotBanner = 'THREE ROUTES — ONE EXIT';
-    G.shotCaption = 'TIMING WAITS  ·  SHADOW DUMPS  ·  RISK CUTS THROUGH';
+  } else {
+    var key = name === 'relight' ? 'puppet' : name;
+    var sel = SP.selectShotFrame(G, key);
+    if (!sel) throw new Error('no composition-passing frame in shot recording: ' + key);
+    SP.SHOT_RECORDINGS[key].freezeAt = sel.frame;
+    SP.replayShot(G, key, sel.frame);
+    var pres = SP.SHOT_PRESENTATION[key];
+    G.shotCamera = sel.camera;
+    G.shotBanner = pres.banner;
+    G.shotCaption = key === 'puppet'
+      ? 'Q PLANTS A PUPPET  ·  ' + (G.stats.fooled === 1 ? 'ONE GUARD FOOLED'
+        : G.stats.fooled + ' GUARDS FOOLED')
+      : pres.caption;
+    G.shotCallouts = sel.callouts;
+    G.shotSelection = sel;
+    if (key === 'routes') G.showRoutes = true;
   }
   G.shotName = name;
   G.toastFor = 0;

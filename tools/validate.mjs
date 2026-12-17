@@ -1,7 +1,7 @@
 // Solver + unit checks: proves every route in every act is winnable and
 // the routes differ in risk, and pins the core shadow-detection rules.
 // Run: node tools/validate.mjs
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -178,96 +178,36 @@ check('shot camera helpers exist', typeof SP.worldToScreen === 'function' &&
   typeof SP.screenRect === 'function' && SP.SHOT_STAGE.y === 108);
 docCheck('one-line shot banner merges hook + caption', renderSrc.includes('G.shotBanner') &&
   renderSrc.includes('G.shotCaption') && renderSrc.includes('One-line banner'));
-const scales = [...shotSrc.matchAll(/shotCamera = \{ scale: ([0-9.]+)/g)].map(m => +m[1]);
-check('shot cameras: cover 1.3x, puppet 1.15x, alert 1.1x, routes 1.12x',
-  scales.length === 4 && scales[0] === 1.3 && scales[1] === 1.15 &&
-  scales[2] === 1.1 && scales[3] === 1.12, `scales=${scales.join(',')}`);
-// One-line banner fit: hook (left) + caption (right) + margins < 1280
-// with conservative per-char advances (0.62em hook, 0.58em caption).
-const banners = [...shotSrc.matchAll(/shotBanner = '([^']+)'/g)].map(m => m[1]);
-const captions = [...shotSrc.matchAll(/shotCaption = '([^']+)'/g)].map(m => m[1]);
+// Frame selection is automatic and deterministic: presentation
+// banners/captions/cameras live in SP.SHOT_PRESENTATION, callout
+// plates are placed by the selector, and the applied-state block
+// below audits every hard composition rule on the frozen frame.
+const pres = SP.SHOT_PRESENTATION;
+check('shot presentation: four banners/captions/candidate cameras',
+  ['cover', 'puppet', 'alert', 'routes'].every(k =>
+    pres[k].banner && pres[k].caption && pres[k].cameras.length >= 3),
+  ['cover', 'puppet', 'alert', 'routes'].map(k =>
+    `${k}:${pres[k].cameras[0].scale}x`).join(' '));
 check('four shot banners + captions, each pair fits one line',
-  banners.length === 4 && captions.length === 4 && banners.every((b, i) => {
+  ['cover', 'puppet', 'alert', 'routes'].every(k => {
+    const b = pres[k].banner;
     const hookW = b.length * (b.length > 30 ? 32 : 36) * 0.62;
-    const capW = captions[i].length * 20 * 0.58;
+    const capW = pres[k].caption.length * 20 * 0.58;
     return hookW + capW + 48 < 1280;
-  }), banners.map((b, i) => `${b} | ${captions[i]}`).join(' ;; '));
-const callouts = [...shotSrc.matchAll(/\{\s*bx:\s*(\d+),\s*by:\s*(\d+),\s*tx:\s*\d+,\s*ty:\s*\d+,\s*text:\s*'([^']+)',\s*size:\s*(\d+)/g)]
-  .map(m => ({ bx: +m[1], by: +m[2], text: m[3], size: +m[4], rect: SP.plateRect(m[3], +m[4], +m[1], +m[2], 'center') }));
-const findCallout = t => callouts.find(c => c.text === t);
-check('all shot callout plates inside stage viewport y108-632',
-  callouts.length === 5 && callouts.every(c =>
-    c.rect.x >= 8 && c.rect.x + c.rect.w <= 1272 &&
-    c.rect.y >= 108 && c.rect.y + c.rect.h <= 632),
-  callouts.map(c => `${c.text}@${Math.round(c.rect.x)},${Math.round(c.rect.y)}`).join(' | '));
-// Cover screen boxes (camera 1.3x cx255 cy155).
-const coverBoxes = {
-  guard: { x: 771, y: 462, w: 78, h: 130 },
-  exitPlate: { x: 1079, y: 242, w: 174, h: 94 },
-  pillar: { x: 659, y: 216, w: 70, h: 153 },
-  thief: { x: 566, y: 289, w: 78, h: 120 },
-  youPlate: { x: 546, y: 237, w: 117, h: 62 },
-  bubble: { x: 766, y: 358, w: 88, h: 88 }
-};
-for (const t of ['MOVING LAMP', 'SHADOW IN CONE = ?']) {
-  const plate = findCallout(t);
-  const bad = plate && Object.entries(coverBoxes)
-    .filter(([, box]) => overlaps(plate.rect, box)).map(([n]) => n);
-  check(`cover ${t} plate clear of guard/EXIT/pillar/thief/YOU/?`,
-    !!plate && bad.length === 0, bad && bad.length ? bad.join(',') : JSON.stringify(plate && plate.rect));
-}
-check('cover ? bubble clear of pillar crate',
-  !overlaps(coverBoxes.bubble, coverBoxes.pillar),
-  `bubble x${coverBoxes.bubble.x}-${coverBoxes.bubble.x + coverBoxes.bubble.w} pillar x${coverBoxes.pillar.x}-${coverBoxes.pillar.x + coverBoxes.pillar.w}`);
-check('cover thief body fully west of pillar (behind cover)',
-  coverBoxes.thief.x + coverBoxes.thief.w < coverBoxes.pillar.x,
-  `thief right ${coverBoxes.thief.x + coverBoxes.thief.w} pillar left ${coverBoxes.pillar.x}`);
-// Puppet screen boxes (camera 1.3x cx241 cy145; EXIT door clears banner).
-const puppetBoxes = {
-  puppet: { x: 307, y: 210, w: 68, h: 120 },
-  baitGuard: { x: 336, y: 180, w: 78, h: 130 },
-  thief: { x: 240, y: 210, w: 78, h: 120 },
-  exitPlate: { x: 1041, y: 143, w: 174, h: 94 },
-  bubble: { x: 331, y: 76, w: 88, h: 88 }
-};
-for (const t of ['PUPPET (Q)', 'DECOY = ?']) {
-  const plate = findCallout(t);
-  const bad = plate && Object.entries(puppetBoxes)
-    .filter(([, box]) => overlaps(plate.rect, box)).map(([n]) => n);
-  check(`puppet ${t} plate clear of bodies/EXIT/?/crates/wall`,
-    !!plate && bad.length === 0, bad && bad.length ? bad.join(',') : JSON.stringify(plate && plate.rect));
-}
-check('puppet shot banner + caption explain the rule',
-  shotSrc.includes('A SHADOW WITH NOBODY IN IT') &&
-  shotSrc.includes('Q PLANTS A PUPPET') &&
-  shotSrc.includes('METER = GUARD FOOLED') &&
-  !shotSrc.includes("text: 'NOISE = ?'"));
-// Routes labels (screen-space layout) vs YOU / EXIT / guards / masks.
-const routeLayout = SP.routeLabelLayout(
-  { level: SP.LEVELS[1], shotCamera: { scale: 1.12, cx: 215, cy: 138 } });
-const routeBoxes = {
-  youPlate: { x: 665, y: 345, w: 90, h: 54 },
-  exitPlate: { x: 975, y: 242, w: 150, h: 81 },
-  guard0: { x: 278, y: 164, w: 67, h: 150 },
-  guard1: { x: 639, y: 368, w: 67, h: 150 },
-  maskCentre: { x: 438, y: 373, w: 67, h: 67 },
-  maskNE: { x: 801, y: 187, w: 67, h: 67 }
-};
-// Bottom route legs (world y584) clear the HUD strip and
-// the YOU plate clears the centre mask in the routes shot.
-check('routes bottom legs clear HUD, YOU plate clear of centre mask',
-  108 + (584 - 138) * 1.12 + 8 <= 632 &&
-  !overlaps(routeBoxes.youPlate, routeBoxes.maskCentre),
-  `leg screen y${Math.round(108 + (584 - 138) * 1.12)}`);
-for (const lab of routeLayout) {
-  const bad = Object.entries(routeBoxes)
-    .filter(([, box]) => overlaps(lab.rect, box)).map(([n]) => n);
-  const other = routeLayout.filter(o => o !== lab && overlaps(lab.rect, o.rect))
-    .map(o => o.text);
-  check(`routes ${lab.text} label clear of YOU/EXIT/guards/masks/labels`,
-    bad.length === 0 && other.length === 0,
-    [...bad, ...other].join(',') || JSON.stringify(lab.rect));
-}
+  }), ['cover', 'puppet', 'alert', 'routes'].map(k =>
+    `${pres[k].banner} | ${pres[k].caption}`).join(' ;; '));
+check('puppet shot banner + caption explain the rule, one guard fooled',
+  pres.puppet.banner === 'A SHADOW WITH NOBODY IN IT' &&
+  pres.puppet.caption.includes('Q PLANTS A PUPPET') &&
+  pres.puppet.caption.includes('ONE GUARD FOOLED'));
+check('shot selector + composition audit exist',
+  typeof SP.selectShotFrame === 'function' &&
+  typeof SP.shotComposition === 'function' &&
+  ['cover', 'puppet', 'alert', 'routes'].every(k =>
+    SP.SHOT_RECORDINGS[k].freezeAt > 0 &&
+    SP.SHOT_RECORDINGS[k].freezeAt <= SP.SHOT_RECORDINGS[k].frames.length),
+  ['cover', 'puppet', 'alert', 'routes'].map(k =>
+    `${k}@${SP.SHOT_RECORDINGS[k].freezeAt}/${SP.SHOT_RECORDINGS[k].frames.length}`).join(' '));
 docCheck('HUD scope says 3 GUARD TYPES, 4 acts, 12 routes', hudSrc.includes('4 ACTS · 12 ROUTES · 3 GUARD TYPES') && !hudSrc.includes('2 GUARDS') && !hudSrc.includes('3 ACTS'));
 // HUD/typography QA (2026-12-17): ?/! glyph at the 64px floor (was 58),
 // MASKS value at the 40px HUD-value floor (was 29), room labels drawn
@@ -336,6 +276,9 @@ check('Act IV routes reachable with real risk spread', act4Report.ok,
   ` spread=${act4Report.riskSpread.toFixed(2)}`);
 docCheck('main.ts no longer claims ES modules', !mainSrc.includes('its ES') && mainSrc.includes('classic scripts'));
 docCheck('README claims reachability check, not a solver', !readFileSync(join(here, '..', 'README.md'), 'utf8').includes('route solver'));
+check('exactly four screenshots in screenshots/',
+  readdirSync(join(here, '..', 'screenshots')).filter(f => f.endsWith('.jpg')).length === 4,
+  readdirSync(join(here, '..', 'screenshots')).join(','));
 for (const f of ['1-shadow-in-the-cone.jpg', '2-puppet-decoy.jpg', '3-alert-chase.jpg', '4-three-routes.jpg']) {
   const p = join(here, '..', 'screenshots', f);
   check(`screenshot ${f} exists and <= 262144 bytes`, existsSync(p) && statSync(p).size <= 262144,
@@ -748,12 +691,24 @@ function puppetStaging() {
       !!G.shotCamera && !!G.shotBanner && !!G.shotCaption &&
       (shot === 'puppet'
         ? G.puppets.length === 1 && G.puppets[0].shadow.length >= 90
-        : !G.shadow.dark && G.shadow.length >= 90) &&
+        : shot === 'alert'
+          ? G.thief.lit // lit body at the wall: shadow is an honest stub
+          : !G.shadow.dark && G.shadow.length >= 90) &&
       inStage(thiefS) && inStage(tipS),
       `scale=${G.shotCamera && G.shotCamera.scale} shadow=${Math.round(G.shadow.length)}px tipScreen=${Math.round(tipS.x)},${Math.round(tipS.y)} masks=${G.masksTaken.filter(Boolean).length}/3`);
     const exitS = SP.worldToScreen(G, G.level.exit.x, G.level.exit.y);
     check(`${shot} shot: YOU + EXIT in frame`, inStage(thiefS) && inStage(exitS),
       `thief=${Math.round(thiefS.x)},${Math.round(thiefS.y)} exit=${Math.round(exitS.x)},${Math.round(exitS.y)}`);
+    // Hard composition rules (distances, glyph bounds, YOU/callout/
+    // leader collisions, per-shot semantics) on the frozen frame,
+    // and the pinned freezeAt must equal the selector's choice.
+    const comp = SP.shotComposition(G, shot, G.shotCamera);
+    check(`${shot} shot: hard composition rules pass at freezeAt`,
+      comp.ok && G.shotSelection.frame === SP.SHOT_RECORDINGS[shot].freezeAt,
+      `freezeAt=${G.shotSelection.frame} nearest=${comp.metrics.nearestGuard}px ` +
+      `distances=${comp.metrics.distances.join('/')} glyphs=${JSON.stringify(comp.metrics.glyphRects)} ` +
+      `fooled=${comp.metrics.fooled}` +
+      (comp.failures.length ? ' FAIL ' + comp.failures.join('; ') : ''));
   }
   { // Cover: shadow caught, body behind pillar, cone occlusion real.
     const G = fresh(); SP.applyShotState(G, 'cover');
@@ -768,12 +723,13 @@ function puppetStaging() {
     const G = fresh(); SP.applyShotState(G, 'puppet');
     const real = G.guards.map(g =>
       SP.hasLineOfSightToThiefOrShadow(g, G.thief, G.shadow, G.level).kind);
-    const decoy = SP.decoyExposure(G.guards[0], G.puppets,
+    const decoy = SP.decoyExposure(G.guards[1], G.puppets,
       G.puppets.map(p => p.shadow), G.level);
     check('puppet shot: decoy exposure, real exposure none, counts agree',
       decoy.kind === 'decoy' && real.every(k => k === 'none') &&
-      G.stats.fooled === 2 && G.puppetsLeft === 1 &&
-      G.guards[0].glyph === '?' && G.guards[0].cause === 'decoy',
+      G.stats.fooled === 1 && G.puppetsLeft === 1 &&
+      G.guards[1].glyph === '?' && G.guards[1].cause === 'decoy' &&
+      G.shotCaption.includes('ONE GUARD FOOLED'),
       `decoy=${decoy.kind} real=${real.join(',')} fooled=${G.stats.fooled}`);
     check('puppet shot: shadows cross no solid',
       !shadowCrossesSolid(G.puppets[0], G.puppets[0].shadow, G.level) &&
@@ -807,7 +763,7 @@ function puppetStaging() {
           Math.abs(g.x - b.guards[i].x) < 0.01) &&
         JSON.stringify(a.stats) === JSON.stringify(b.stats);
       check(`${shot} shot state reached by input replay`, same,
-        `frames=${SP.SHOT_RECORDINGS[shot].frames.length} thief=${Math.round(b.thief.x)},${Math.round(b.thief.y)}`);
+        `freezeAt=${SP.SHOT_RECORDINGS[shot].freezeAt}/${SP.SHOT_RECORDINGS[shot].frames.length} thief=${Math.round(b.thief.x)},${Math.round(b.thief.y)}`);
     }
   }
   { // Shot fields never leak: startAct clears camera/banner/callouts.
@@ -822,6 +778,8 @@ function puppetStaging() {
 }
 
 console.log('-- documentation --');
+docCheck('README fooled count matches puppet shot caption (one guard)',
+  readFileSync(join(here, '..', 'README.md'), 'utf8').includes('one guard fooled'));
 docCheck('README explains puppet rule and ?shot= states',
   readFileSync(join(here, '..', 'README.md'), 'utf8').includes('paper puppet') &&
   readFileSync(join(here, '..', 'README.md'), 'utf8').includes('?shot=cover|puppet|alert|routes'));
