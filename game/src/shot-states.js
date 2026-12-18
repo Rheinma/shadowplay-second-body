@@ -110,8 +110,14 @@ SP.stepReplay = function (G, input) {
       }
     });
   }
+  // Spawn grace mirrors main.js: idle at spawn up to 5s registers
+  // no exposure; first movement input ends it.
+  if (input.left || input.right || input.up || input.down) G.spawnGraceFor = 0;
+  else if (G.spawnGraceFor > 0) G.spawnGraceFor = Math.max(0, G.spawnGraceFor - dt);
   G.guards.forEach(function (guard) {
-    var exposure = SP.hasLineOfSightToThiefOrShadow(guard, G.thief, G.shadow, G.level);
+    var exposure = G.spawnGraceFor > 0 && SP.dist(G.thief.x, G.thief.y, G.level.start.x, G.level.start.y) < 2
+      ? { kind: 'none', x: G.thief.x, y: G.thief.y, distance: 0, visibility: 0 }
+      : SP.hasLineOfSightToThiefOrShadow(guard, G.thief, G.shadow, G.level);
     var realKind = exposure.kind;
     if (realKind === 'none') {
       exposure = SP.decoyExposure(guard, G.puppets,

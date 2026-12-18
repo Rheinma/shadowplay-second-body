@@ -151,9 +151,19 @@ SP.toggleFuse = function (G, fuse) {
     var lamp = G.lamps[idx];
     if (!lamp) return;
     lamp.lit = fuse.on;
+    lamp.fuseOff = !fuse.on;
     lamp.dousedFor = 0;
     lamp.smoke = fuse.on ? 0 : 0.6;
     lamp.relightBy = null;
+  });
+  // Cancel any guard already travelling to relight a lamp this fuse
+  // just switched off; he returns to patrol instead of defeating it.
+  if (!fuse.on) (G.guards || []).forEach(function (guard) {
+    if (guard.state === 'relight' && guard.relightLamp &&
+        fuse.lamps.some(function (idx) { return G.lamps[idx] === guard.relightLamp; })) {
+      guard.state = 'return'; guard.relightLamp = null; guard.relightFor = 0;
+      guard.navPath = null; guard.glyph = '';
+    }
   });
   return fuse.on;
 };

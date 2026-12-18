@@ -1,6 +1,5 @@
 // Guard footsteps: a walking guard is audible before he is visible.
-// Every stride drops an expanding ripple at his feet (judge- and
-// player-visible) and a soft boot tap panned toward his side of the
+// Every stride drops an expanding ripple at his feet (readable at a glance) and a soft boot tap panned toward his side of the
 // stage, louder as he nears the thief. Pure presentation: footsteps
 // never change detection, patrols or the solver recordings.
 'use strict';

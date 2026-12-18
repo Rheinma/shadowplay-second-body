@@ -326,6 +326,9 @@ if (!existsSync(solPath)) {
     check(`act ${act} route recordings are pairwise distinct`,
       new Set(frames).size === 3);
   }
+  check('all 24 route recordings are pairwise distinct',
+    new Set(Object.values(sol.results).map(r => r.frames)).size === 24,
+    `${new Set(Object.values(sol.results).map(r => r.frames)).size} unique of 24`);
   check('act 2 trajectories within 100px of route polylines',
     ['TIMING', 'SHADOW', 'RISK'].every(n => sol.results[`act2-${n}`].maxDev <= 100),
     ['TIMING', 'SHADOW', 'RISK'].map(n => `${n}=${sol.results[`act2-${n}`].maxDev}px`).join(' '));
@@ -781,7 +784,7 @@ function puppetStaging() {
 }
 
 
-// ---- Judge-criteria systems: footsteps, near-miss, lighting, themes ----
+// ---- Presentation systems: footsteps, near-miss, lighting, themes ----
 {
   const thief = { x: 640, y: 400 };
   const west = SP.footstepPanVolume({ x: 200, y: 400 }, thief);
@@ -914,6 +917,38 @@ function puppetStaging() {
     off === false && on === true && mid.every(v => v === false) &&
     G.lamps.every((l, i) => l.lit === before[i]),
     `before=${before} mid=${mid}`);
+  // Spawn grace: idle at spawn for 5s registers no exposure in any
+  // act (reading the toast must not earn a SPOTTED grade).
+  {
+    const idle = { left: false, right: false, up: false, down: false, crouch: false, sprint: false, puppet: false };
+    const bad = [];
+    for (let act = 0; act < 8; act++) {
+      const G = newGame(simSP, act);
+      for (let i = 0; i < 300; i++) step(simSP, G, idle);
+      const maxMeter = Math.max(...G.guards.map(g => g.meter));
+      if (G.stats.bodySeen || G.stats.shadowSeen || maxMeter > 0.01)
+        bad.push(`act${act + 1}: body=${G.stats.bodySeen} shadow=${G.stats.shadowSeen} meter=${maxMeter.toFixed(2)}`);
+    }
+    check('spawn idle 5s: no exposure in all eight acts', bad.length === 0,
+      bad.join('; ') || 'all clean');
+  }
+  // Fuse-off lamps cannot be relit by a travelling guard or timer.
+  {
+    const G = newGame(simSP, 5);
+    const lamp = G.lamps[0], guard = G.guards[0];
+    SP.douseLamp(lamp, G.guards);
+    const travelling = guard.state === 'relight' && guard.relightLamp === lamp;
+    SP.toggleFuse(G, G.fuses[0]); // fuse off while guard travels
+    const cancelled = guard.state !== 'relight' && !guard.relightLamp;
+    const refused = SP.relightLamp(lamp) === false && !lamp.lit;
+    lamp.dousedFor = 99;
+    SP.updateMovingStageLamps(G.lamps, G.time, 1 / 60);
+    check('fuse-off lamp: relight guard cancelled, manual + timer relight refused',
+      travelling && cancelled && refused && !lamp.lit && lamp.fuseOff,
+      `travelling=${travelling} cancelled=${cancelled} lit=${lamp.lit}`);
+    SP.toggleFuse(G, G.fuses[0]);
+    check('fuse back on restores its lamps', lamp.lit && !lamp.fuseOff);
+  }
   check('menu act select has eight cards', SP.MENU_CARDS.length === 8 &&
     SP.menuCardAt(SP.MENU_CARDS[7].x + 4, SP.MENU_CARDS[7].y + 4) === 7);
   docCheck('menu click selected card starts act',

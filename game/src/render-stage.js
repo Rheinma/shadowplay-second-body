@@ -100,6 +100,10 @@ SP.nearMissBadgeCenter = function (G, guard) {
       cost += 400;
     if (Math.abs(c.x - guard.x) < 110 && Math.abs(c.y - (guard.y - 94)) < 62)
       cost += 250;
+    // Never sit on the guard's own body/feet.
+    if (rect.x < guard.x + 34 && rect.x + rect.w > guard.x - 34 &&
+        rect.y < guard.y + 40 && rect.y + rect.h > guard.y - 56)
+      cost += 800;
     if (cost < bestCost) { bestCost = cost; best = c; }
   });
   return best;
@@ -819,7 +823,10 @@ function drawGuard(ctx, G, guard) {
   }
   // ? / ! disc: shape-coded, huge, never colour alone.
   if (guard.glyph) {
-    var gy = y - 94;
+    // Keep the whole disc + cause icon inside the stage floor even
+    // when the guard stands near the top edge (alert shot west guard).
+    var gy = Math.max(y - 94, SP.BOUNDS.y + 40);
+    gy = Math.min(gy, SP.BOUNDS.y + SP.BOUNDS.h - 40);
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.arc(x, gy, 34, 0, 7); ctx.fill();
     ctx.strokeStyle = '#e63946'; ctx.lineWidth = 6; ctx.stroke();
@@ -827,7 +834,7 @@ function drawGuard(ctx, G, guard) {
     ctx.font = '900 64px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(guard.glyph === 'lamp' || guard.glyph === 'ear' ? '?' : guard.glyph, x, gy + 20);
-    drawCauseGlyph(ctx, guard, x + 58, gy - 26);
+    drawCauseGlyph(ctx, guard, Math.min(x + 58, SP.BOUNDS.x + SP.BOUNDS.w - 20), Math.max(gy - 26, SP.BOUNDS.y + 20));
   }
   if (guard.nearMissBadgeFor > 0) {
     var badgeAt = SP.nearMissBadgeCenter(G, guard);
@@ -872,7 +879,7 @@ function drawCauseGlyph(ctx, guard, x, y) {
 }
 
 // Decoy shadow: warm hatched outline, deliberately unlike the thief's
-// pitch-black shadow — the judge (and player) must tell bait from body
+// pitch-black shadow — the player must tell bait from body
 // at thumbnail size. Dark stub when the puppet stands out of lamplight.
 function drawDecoyShadows(ctx, G) {
   (G.puppets || []).forEach(function (puppet) {
@@ -1004,7 +1011,7 @@ function drawYourShadowLabel(ctx, G) {
 }
 // In-game annotation mode (H): the same callout language as screenshots,
 // but live — targets are the nearest lamp / guard to the thief right now,
-// so new players see what the judge sees without frozen overlays.
+// so new players can read the scene without frozen overlays.
 // Pure annotation layout with de-collision: candidate plates are
 // shifted (vertical first, then horizontal) until they overlap no
 // other plate and no guard/player/puppet body box. Shot callouts

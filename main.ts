@@ -19,8 +19,9 @@
 // below alert so it never alerts, torn by a fooled guard who stays cautious.
 //
 // CONTENT
-// 8 acts (rehearsal to grand finale — each its own set: palette,
-// ambient, props), 3 routes per act (TIMING / SHADOW / RISK),
+// 8 acts on 4 stage layouts, re-staged with new guard types and
+// fuse switches (rehearsal to grand finale: palette, ambient, props
+// and shifted cover per act), 3 routes per act (TIMING / SHADOW / RISK),
 // 24 routes with recorded solution replays, 4 guard kinds (patrol,
 // lamp-bearer, stationary sweeper, listener warden who hears noise
 // at 300px), fuse switches toggling linked lamps in Acts IV-VIII,

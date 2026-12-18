@@ -202,7 +202,7 @@ SP.updateGuardPatrols = function (guard, thief, exposure, dt, level, events) {
     }
     case 'relight': {
       var lamp = guard.relightLamp;
-      if (!lamp || lamp.lit) { guard.state = 'return'; guard.relightLamp = null; break; }
+      if (!lamp || lamp.lit || lamp.fuseOff) { guard.state = 'return'; guard.relightLamp = null; guard.glyph = ''; break; }
       if (followNavPath(guard, lamp.x, lamp.y, guard.speed * 1.4, dt, level)) {
         guard.facing = SP.turnToward(guard.facing, Math.atan2(lamp.y - guard.y, lamp.x - guard.x), dt * 4);
         guard.relightFor += dt;

@@ -10,7 +10,7 @@ SP.makeLamp = function (def) {
   return {
     x1: def.x1, y1: def.y1, x2: def.x2, y2: def.y2,
     speed: def.speed, phase: def.phase || 0, radius: def.radius || 265,
-    x: def.x1, y: def.y1, lit: true, dousedFor: 0, relightBy: null, smoke: 0
+    x: def.x1, y: def.y1, lit: true, dousedFor: 0, relightBy: null, smoke: 0, fuseOff: false
   };
 };
 SP.updateMovingStageLamps = function (lamps, time, dt) {
@@ -29,7 +29,7 @@ SP.updateMovingStageLamps = function (lamps, time, dt) {
       lamp.smoke = Math.max(0, 1 - lamp.dousedFor / 6);
       // A stagehand relights it after a while, even if the guard who was
       // coming got distracted — a lamp never stays doused forever.
-      if (lamp.dousedFor > 16) SP.relightLamp(lamp);
+      if (lamp.dousedFor > 16 && !lamp.fuseOff) SP.relightLamp(lamp);
     }
   }
 };
@@ -80,8 +80,12 @@ SP.douseLamp = function (lamp, guards) {
   if (best) SP.guardRelightsDousedLamp(best, lamp);
 };
 SP.relightLamp = function (lamp) {
+  // A fuse switched off is a deliberate circuit state: no guard and
+  // no stagehand timer may relight its lamps until the fuse is on.
+  if (lamp.fuseOff) return false;
   lamp.lit = true;
   lamp.dousedFor = 0;
   lamp.smoke = 0;
   lamp.relightBy = null;
+  return true;
 };

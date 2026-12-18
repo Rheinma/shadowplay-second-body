@@ -48,7 +48,7 @@ export function newGame(SP, actIndex) {
     puppetMsg: '', puppetMsgFor: 0,
     shadow: null, detection: { value: 0, cause: 'shadow', guard: null },
     masksTaken: [false, false, false], dousable: null,
-    time: 0, actTime: 0, toastFor: 0, showRoutes: false, showAnnotations: false, frozen: false,
+    time: 0, actTime: 0, toastFor: 0, spawnGraceFor: 5, showRoutes: false, showAnnotations: false, frozen: false,
     stats: { shadowSeen: 0, bodySeen: 0, fooled: 0, nearMiss: 0 }, seenFlags: {}, footstepRipples: []
   };
   G.guards = G.level.guards.map((def, i) => SP.makeGuard(def, i));
@@ -78,8 +78,14 @@ export function step(SP, G, input) {
       }
     });
   }
+  // Mirror of main.js spawn grace: idle at spawn up to 5s registers
+  // no exposure; first movement input ends it.
+  if (input.left || input.right || input.up || input.down) G.spawnGraceFor = 0;
+  else if (G.spawnGraceFor > 0) G.spawnGraceFor = Math.max(0, G.spawnGraceFor - DT);
   G.guards.forEach((guard) => {
-    let exposure = SP.hasLineOfSightToThiefOrShadow(guard, G.thief, G.shadow, G.level);
+    let exposure = G.spawnGraceFor > 0 && SP.dist(G.thief.x, G.thief.y, G.level.start.x, G.level.start.y) < 2
+      ? { kind: 'none', x: G.thief.x, y: G.thief.y, distance: 0, visibility: 0 }
+      : SP.hasLineOfSightToThiefOrShadow(guard, G.thief, G.shadow, G.level);
     const realKind = exposure.kind;
     if (realKind === 'none') {
       exposure = SP.decoyExposure(guard, G.puppets, G.puppets.map((p) => p.shadow), G.level);

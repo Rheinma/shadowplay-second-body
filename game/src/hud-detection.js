@@ -211,7 +211,7 @@ SP.renderOverlay = function (ctx, G) {
   }
   // Debrief is a light veil (0.45) so the stage — and the shadow that
   // earned the grade — stays visible; menu/caught stay at 0.78.
-  ctx.fillStyle = 'rgba(5,12,18,' + (G.mode === 'debrief' ? '0.45' : '0.78') + ')';
+  ctx.fillStyle = 'rgba(5,12,18,' + (G.mode === 'debrief' ? '0.45' : G.mode === 'menu' ? '0.90' : '0.78') + ')';
   ctx.fillRect(0, 0, 1280, 720);
   ctx.textAlign = 'center';
   if (G.mode === 'menu') {
@@ -225,7 +225,7 @@ SP.renderOverlay = function (ctx, G) {
     ctx.font = '700 26px system-ui, sans-serif';
     ctx.fillStyle = '#cfe3ee';
     ctx.fillText('WASD / arrows move · Backspace/C crouch (short shadow) · Shift sprint (loud)', 640, 348);
-    ctx.fillText('E douse lamp · Click throw pebble · Tab stage plan · H annotations', 640, 386);
+    ctx.fillText('E douse lamp / work fuse switch · Click throw pebble · Tab plan · H notes', 640, 386);
     ctx.fillText('Q plant a paper puppet — its shadow draws guards, never alerts them', 640, 424);
     ctx.fillText('Shadow in a cone earns a ? — a lit body earns a !. Reach the EXIT unseen.', 640, 462);
     // Act select: eight cards, best rank + masks from local storage.
@@ -244,8 +244,13 @@ SP.renderOverlay = function (ctx, G) {
         card.x + 14, card.y + 54);
     });
     ctx.textAlign = 'center';
+    // Opaque backing so the hint never collides with the HUD strip
+    // showing through behind the menu.
+    ctx.fillStyle = 'rgba(5,12,18,0.94)';
+    SP.roundRect(ctx, 250, 656, 780, 44, 12); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,217,138,0.5)'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#ffd98a'; ctx.font = '800 24px system-ui, sans-serif';
-    ctx.fillText('1-8 / arrows / click card to select · click again or Enter to start', 640, 692);
+    ctx.fillText('1-8 / arrows / click card to select · click again or Enter to start', 640, 686);
   } else if (G.mode === 'pause') {
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 72px system-ui, sans-serif';

@@ -1,4 +1,7 @@
-// Eight acts of a shadow-puppet theatre, each with three routes of
+// Eight acts of a shadow-puppet theatre on four stage layouts:
+// Acts V-VIII re-stage the first four sets with shifted cover,
+// different guard kinds, fuse switches and distinct route waypoints.
+// Each act has three routes of
 // different character — TIMING (wait for the lamp), SHADOW (dump your
 // shadow where no cone looks) and RISK (cut through the light). The exit
 // is visible from the start of every act. The reachability and
@@ -185,14 +188,14 @@ SP.LEVELS = [
     walls: [
       { x: 980, y: 150, w: 28, h: 150 },
       { x: 180, y: 540, w: 240, h: 24 },
-      { x: 90, y: 300, w: 24, h: 120 }
+      { x: 90, y: 332, w: 24, h: 88 }
     ],
     crates: [
       { x: 600, y: 372, w: 96, h: 54 },
-      { x: 762, y: 238, w: 54, h: 118 },
+      { x: 792, y: 226, w: 54, h: 118 },
       { x: 250, y: 428, w: 110, h: 50 }
     ],
-    curtains: [{ x: 640, y: 150, w: 26, h: 170 }],
+    curtains: [{ x: 692, y: 150, w: 26, h: 170 }],
     lamps: [
       { x1: 300, y1: 228, x2: 606, y2: 228, speed: 27, phase: 0.13, radius: 272 }
     ],
@@ -203,9 +206,9 @@ SP.LEVELS = [
     masks: [{ x: 622, y: 584 }, { x: 1086, y: 470 }, { x: 238, y: 238 }],
     fuses: [{ x: 470, y: 584, lamps: [0] }],
     routes: [
-      { name: 'TIMING', points: [{ x: 300, y: 584 }, { x: 470, y: 492 }, { x: 830, y: 492 }, { x: 1052, y: 420 }, { x: 1152, y: 216 }] },
-      { name: 'SHADOW', points: [{ x: 300, y: 584 }, { x: 500, y: 584 }, { x: 700, y: 584 }, { x: 1060, y: 552 }, { x: 1152, y: 216 }] },
-      { name: 'RISK', points: [{ x: 300, y: 584 }, { x: 300, y: 306 }, { x: 700, y: 246 }, { x: 930, y: 372 }, { x: 1152, y: 216 }] }
+      { name: 'TIMING', points: [{ x: 300, y: 584 }, { x: 448, y: 502 }, { x: 846, y: 478 }, { x: 1040, y: 404 }, { x: 1152, y: 216 }] },
+      { name: 'SHADOW', points: [{ x: 300, y: 584 }, { x: 524, y: 576 }, { x: 716, y: 584 }, { x: 1046, y: 540 }, { x: 1152, y: 216 }] },
+      { name: 'RISK', points: [{ x: 300, y: 584 }, { x: 316, y: 318 }, { x: 724, y: 262 }, { x: 946, y: 386 }, { x: 1152, y: 216 }] }
     ]
   },
   {
@@ -221,16 +224,16 @@ SP.LEVELS = [
     walls: [
       { x: 620, y: 150, w: 28, h: 180 },
       { x: 620, y: 472, w: 28, h: 88 },
-      { x: 620, y: 300, w: 24, h: 80 }
+      { x: 620, y: 286, w: 24, h: 94 }
     ],
     crates: [
-      { x: 210, y: 318, w: 300, h: 44 },
-      { x: 770, y: 318, w: 300, h: 44 },
+      { x: 196, y: 306, w: 300, h: 44 },
+      { x: 784, y: 330, w: 286, h: 44 },
       { x: 330, y: 512, w: 260, h: 44 },
       { x: 850, y: 512, w: 240, h: 44 },
       { x: 1050, y: 196, w: 60, h: 60 }
     ],
-    curtains: [{ x: 150, y: 150, w: 26, h: 150 }],
+    curtains: [{ x: 192, y: 150, w: 26, h: 150 }],
     lamps: [
       { x1: 240, y1: 222, x2: 556, y2: 222, speed: 31, phase: 0.0, radius: 262 },
       { x1: 760, y1: 588, x2: 1086, y2: 588, speed: 25, phase: 0.55, radius: 262 }
@@ -242,9 +245,9 @@ SP.LEVELS = [
     masks: [{ x: 634, y: 404 }, { x: 240, y: 584 }, { x: 960, y: 238 }],
     fuses: [{ x: 420, y: 584, lamps: [0, 1] }],
     routes: [
-      { name: 'TIMING', points: [{ x: 420, y: 584 }, { x: 620, y: 584 }, { x: 800, y: 500 }, { x: 852, y: 404 }, { x: 760, y: 320 }, { x: 950, y: 294 }, { x: 1152, y: 216 }] },
-      { name: 'SHADOW', points: [{ x: 420, y: 584 }, { x: 220, y: 584 }, { x: 260, y: 487 }, { x: 520, y: 487 }, { x: 690, y: 500 }, { x: 760, y: 584 }, { x: 980, y: 584 }, { x: 1100, y: 540 }, { x: 1140, y: 340 }, { x: 1152, y: 216 }] },
-      { name: 'RISK', points: [{ x: 420, y: 584 }, { x: 700, y: 584 }, { x: 1000, y: 584 }, { x: 1100, y: 560 }, { x: 1060, y: 444 }, { x: 1108, y: 370 }, { x: 1152, y: 216 }] }
+      { name: 'TIMING', points: [{ x: 420, y: 584 }, { x: 604, y: 576 }, { x: 786, y: 492 }, { x: 866, y: 416 }, { x: 744, y: 306 }, { x: 964, y: 282 }, { x: 1152, y: 216 }] },
+      { name: 'SHADOW', points: [{ x: 420, y: 584 }, { x: 236, y: 576 }, { x: 276, y: 478 }, { x: 504, y: 494 }, { x: 676, y: 492 }, { x: 776, y: 576 }, { x: 972, y: 584 }, { x: 1104, y: 536 }, { x: 1132, y: 356 }, { x: 1152, y: 216 }] },
+      { name: 'RISK', points: [{ x: 420, y: 584 }, { x: 760, y: 584 }, { x: 1120, y: 584 }, { x: 1120, y: 300 }, { x: 1152, y: 216 }] }
     ]
   },
   {
@@ -261,17 +264,17 @@ SP.LEVELS = [
       { x: 430, y: 150, w: 28, h: 212 },
       { x: 850, y: 362, w: 28, h: 210 },
       { x: 430, y: 560, w: 300, h: 24 },
-      { x: 700, y: 560, w: 120, h: 24 }
+      { x: 700, y: 560, w: 88, h: 24 }
     ],
     crates: [
       { x: 200, y: 360, w: 130, h: 52 },
-      { x: 560, y: 300, w: 120, h: 52 },
+      { x: 548, y: 282, w: 120, h: 52 },
       { x: 900, y: 470, w: 130, h: 52 },
       { x: 1020, y: 300, w: 40, h: 90 }
     ],
     curtains: [
       { x: 640, y: 150, w: 26, h: 190 },
-      { x: 240, y: 500, w: 26, h: 110 }
+      { x: 208, y: 500, w: 26, h: 110 }
     ],
     lamps: [
       { x1: 170, y1: 222, x2: 400, y2: 222, speed: 34, phase: 0.2, radius: 256 },
@@ -286,9 +289,9 @@ SP.LEVELS = [
     masks: [{ x: 640, y: 222 }, { x: 150, y: 222 }, { x: 980, y: 584 }],
     fuses: [{ x: 360, y: 584, lamps: [1, 2] }],
     routes: [
-      { name: 'TIMING', points: [{ x: 360, y: 584 }, { x: 360, y: 470 }, { x: 640, y: 452 }, { x: 920, y: 320 }, { x: 1152, y: 216 }] },
-      { name: 'SHADOW', points: [{ x: 360, y: 584 }, { x: 770, y: 600 }, { x: 920, y: 600 }, { x: 1010, y: 420 }, { x: 1152, y: 216 }] },
-      { name: 'RISK', points: [{ x: 360, y: 584 }, { x: 280, y: 262 }, { x: 560, y: 240 }, { x: 800, y: 300 }, { x: 1010, y: 262 }, { x: 1152, y: 216 }] }
+      { name: 'TIMING', points: [{ x: 360, y: 584 }, { x: 376, y: 458 }, { x: 624, y: 440 }, { x: 906, y: 306 }, { x: 1152, y: 216 }] },
+      { name: 'SHADOW', points: [{ x: 360, y: 584 }, { x: 762, y: 600 }, { x: 928, y: 600 }, { x: 1002, y: 412 }, { x: 1152, y: 216 }] },
+      { name: 'RISK', points: [{ x: 360, y: 584 }, { x: 296, y: 276 }, { x: 544, y: 226 }, { x: 816, y: 286 }, { x: 996, y: 248 }, { x: 1152, y: 216 }] }
     ]
   },
   {
@@ -305,14 +308,14 @@ SP.LEVELS = [
     walls: [
       { x: 430, y: 150, w: 28, h: 120 },
       { x: 850, y: 300, w: 28, h: 160 },
-      { x: 60, y: 470, w: 120, h: 24 }
+      { x: 60, y: 470, w: 88, h: 24 }
     ],
     crates: [
-      { x: 520, y: 300, w: 110, h: 50 },
+      { x: 500, y: 282, w: 110, h: 50 },
       { x: 700, y: 460, w: 110, h: 54 },
       { x: 1080, y: 300, w: 60, h: 110 }
     ],
-    curtains: [{ x: 640, y: 150, w: 26, h: 170 }],
+    curtains: [{ x: 676, y: 150, w: 26, h: 170 }],
     lamps: [
       { x1: 170, y1: 222, x2: 400, y2: 222, speed: 34, phase: 0.2, radius: 200 },
       { x1: 520, y1: 468, x2: 800, y2: 468, speed: 29, phase: 0.7, radius: 200 },
@@ -326,9 +329,9 @@ SP.LEVELS = [
     masks: [{ x: 640, y: 222 }, { x: 150, y: 222 }, { x: 980, y: 584 }],
     fuses: [{ x: 760, y: 584, lamps: [1, 2] }],
     routes: [
-      { name: 'TIMING', points: [{ x: 300, y: 584 }, { x: 360, y: 470 }, { x: 640, y: 452 }, { x: 920, y: 320 }, { x: 1152, y: 216 }] },
-      { name: 'SHADOW', points: [{ x: 300, y: 584 }, { x: 180, y: 584 }, { x: 180, y: 440 }, { x: 634, y: 404 }, { x: 920, y: 428 }, { x: 1152, y: 216 }] },
-      { name: 'RISK', points: [{ x: 300, y: 584 }, { x: 250, y: 360 }, { x: 560, y: 240 }, { x: 800, y: 300 }, { x: 1010, y: 262 }, { x: 1152, y: 216 }] }
+      { name: 'TIMING', points: [{ x: 300, y: 584 }, { x: 344, y: 458 }, { x: 656, y: 440 }, { x: 934, y: 306 }, { x: 1152, y: 216 }] },
+      { name: 'SHADOW', points: [{ x: 300, y: 584 }, { x: 196, y: 576 }, { x: 196, y: 428 }, { x: 618, y: 392 }, { x: 906, y: 416 }, { x: 1152, y: 216 }] },
+      { name: 'RISK', points: [{ x: 300, y: 584 }, { x: 258, y: 352 }, { x: 552, y: 234 }, { x: 806, y: 294 }, { x: 1004, y: 256 }, { x: 1152, y: 216 }] }
     ]
   }
 ];

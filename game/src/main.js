@@ -16,7 +16,7 @@ var G = {
   puppetMsg: '', puppetMsgFor: 0,
   shadow: null, detection: { value: 0, cause: 'shadow', guard: null },
   masksTaken: [false, false, false], dousable: null,
-  time: 0, actTime: 0, toastFor: 0, showRoutes: false, showAnnotations: false, frozen: false,
+  time: 0, actTime: 0, toastFor: 0, spawnGraceFor: 5, showRoutes: false, showAnnotations: false, frozen: false,
   stats: { shadowSeen: 0, bodySeen: 0, fooled: 0, nearMiss: 0 }, seenFlags: {}, footstepRipples: []
 };
 
@@ -34,6 +34,7 @@ SP.startAct = function (G, actIndex) {
   G.puppetMsg = ''; G.puppetMsgFor = 0;
   G.masksTaken = G.level.masks.map(function () { return false; });
   G.actTime = 0;
+  G.spawnGraceFor = 5;
   G.toastFor = 7;
   G.showRoutes = false;
   // Screenshot overlays never leak into normal play: starting an act
@@ -132,8 +133,17 @@ function update(dt) {
       }
     });
   }
+  // Spawn grace: while the player is still reading the act toast
+  // (no movement input yet, up to 5s) exposure does not register.
+  // The first movement input ends it, so it can never be used to
+  // cross a cone unseen.
+  var moving = input.left || input.right || input.up || input.down;
+  if (moving) G.spawnGraceFor = 0;
+  else if (G.spawnGraceFor > 0) G.spawnGraceFor = Math.max(0, G.spawnGraceFor - dt);
   G.guards.forEach(function (guard) {
-    var exposure = SP.hasLineOfSightToThiefOrShadow(guard, G.thief, G.shadow, G.level);
+    var exposure = G.spawnGraceFor > 0 && SP.dist(G.thief.x, G.thief.y, G.level.start.x, G.level.start.y) < 2
+      ? { kind: 'none', x: G.thief.x, y: G.thief.y, distance: 0, visibility: 0 }
+      : SP.hasLineOfSightToThiefOrShadow(guard, G.thief, G.shadow, G.level);
     var realKind = exposure.kind;
     if (realKind === 'none') {
       // Real exposure always wins; only then may a decoy shadow bait.
