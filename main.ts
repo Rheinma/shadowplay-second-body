@@ -12,7 +12,8 @@
 // investigation at its tip, a lit body drives the meter to !, crouch
 // physically shortens the shadow, sprint is loud. Moving rail lamps
 // guards relight after a douse, pebble noise, wary CAUTION after a
-// failed search, near-miss badge + count when a hot meter cools.
+// failed search, near-miss badge + local CAUTION alarm when a hot
+// meter cools, crimson danger vignette past 0.65 detection.
 // Guard footsteps ripple on the boards and tap panned to his side.
 // Q plants a paper puppet (2/act): its shadow baits guards, capped
 // below alert so it never alerts, torn by a fooled guard who stays cautious.

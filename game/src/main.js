@@ -100,8 +100,11 @@ var actions = {
 var input = SP.makeInput(canvas, G, actions);
 
 function update(dt) {
+  // A frozen shot frame is fully deterministic: time stops too, so
+  // mask bob, lamp flicker and exit pulse render identically.
+  if (G.frozen) return;
   G.time += dt;
-  if (G.mode !== 'play' || G.frozen) return;
+  if (G.mode !== 'play') return;
   G.actTime += dt;
   if (G.toastFor > 0) G.toastFor -= dt;
   if (G.puppetMsgFor > 0 && G.toastFor <= 0) G.puppetMsgFor -= dt;

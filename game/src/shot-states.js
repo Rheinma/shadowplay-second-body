@@ -17,11 +17,13 @@ var SP = window.SP || (window.SP = {});
 // wholly inside the stage);
 // Act II puppet plants in the east lamp pool and the thief retreats
 // to the far south-west while one guard takes the bait; Act III alert
-// sprints a lit body into the lamp-bearer's cone until !; Act IV
+// brushes the west patrol until its meter peaks, slips away so the
+// near-miss alarm badges him CAUTION, then sprints a lit body into
+// the lamp-bearer's cone until ! under the danger vignette; Act IV
 // routes walks the west TIMING leg under the plan overlay (the east
 // diagonal sits in the sweeper cone, so no clean frame exists there).
 SP.SHOT_RECORDINGS = {
-  cover: { act: 0, freezeAt: 1324, frames:
+  cover: { act: 0, freezeAt: 1336, frames:
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
@@ -55,18 +57,19 @@ SP.SHOT_RECORDINGS = {
       'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' },
-  alert: { act: 2, freezeAt: 826, frames:
+  alert: { act: 2, freezeAt: 896, frames:
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAkkkkkkkkkkkk' +
+      'kkkkkkkkkkhhhhlhlhlhlhlhllhlhlhlhlhlhllhlhlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii' +
+      'iiiiiiiiiiiiiiiqiqiqiqiqqiqiqiqiqiqiqqiqiqiqiqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'iiiiiiiimmkkkkkkkkkkkkmiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiimkk' +
-      'kkkggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg' +
-      'gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg' +
-      'gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg' +
-      'gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg' +
-      'gggggggggggggggggggggggggggggggggggggggggggggg' },
+      'AAAAAAAAAAAAAAAAAAAAA' },
   routes: { act: 3, freezeAt: 476, frames:
       'GGGGGGGGGGGGGGGGGGGGGGGGGGGEEEEEEEEEEEEEEEEEEGGGGGCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
@@ -359,6 +362,21 @@ SP.shotComposition = function (G, name, camera) {
   glyphs.concat(bodies.slice(1), [exitRect]).forEach(function (r) {
     if (shotRectsOverlap(youRect, r)) failures.push('YOU plate covers glyph/guard/exit');
   });
+  // Hard: NEAR MISS badge plates whole inside the stage, clear of
+  // the thief body and YOU plate.
+  G.guards.filter(function (g) { return g.nearMissBadgeFor > 0; })
+    .forEach(function (g) {
+      var at = SP.nearMissBadgeCenter(G, g);
+      var rect = SP.screenRect(G, SP.plateRect('NEAR MISS', 24, at.x, at.y, 'center'));
+      if (rect.x < 42 || rect.x + rect.w > 1238 || rect.y < 115 || rect.y + rect.h > 625)
+        failures.push('NEAR MISS badge clipped');
+      if (shotRectsOverlap(rect, bodies[0]) || shotRectsOverlap(rect, youRect))
+        failures.push('NEAR MISS badge covers thief/YOU');
+      var tipS = SP.worldToScreen(G, G.shadow.tip.x, G.shadow.tip.y);
+      if (tipS.x >= rect.x - 12 && tipS.x <= rect.x + rect.w + 12 &&
+          tipS.y >= rect.y - 12 && tipS.y <= rect.y + rect.h + 12)
+        failures.push('NEAR MISS badge covers shadow tip');
+    });
   // Hard: YOU plate never sits on the cast shadow polygon.
   if (G.shadow && G.shadow.points.some(function (pt, i, pts) {
     var q = pts[(i + 1) % pts.length];
@@ -435,6 +453,14 @@ SP.shotComposition = function (G, name, camera) {
     score += coneFrac * 90;
     if (shotDistToSolid(G, thief.x, thief.y) > 55)
       failures.push('cover thief not against cover');
+    // Footsteps proven on the cover: a live ripple at the patrolling
+    // guard's feet, young enough to still read at thumbnail size.
+    var coverRipples = (G.footstepRipples || []).filter(function (r) {
+      return r.guardIndex === 0 && r.age / r.life < 0.85 &&
+        SP.dist(r.x, r.y, g0.x, g0.y + 30) <= 72;
+    });
+    if (!coverRipples.length) failures.push('cover no footstep ripple at guard feet');
+    score += coverRipples.length * 18;
     score += edge.edge * 1.2 - Math.abs(g0.meter - 0.4) * 160;
   } else if (name === 'puppet') {
     var p = G.puppets[0];
@@ -515,6 +541,22 @@ SP.shotComposition = function (G, name, camera) {
             failures.push('alert patrol line crosses room label');
       });
     });
+    // Criterion 3 on the contact sheet: a secondary guard shows the
+    // near-miss alarm (badge, or CAUTION plate with no glyph covering
+    // it) while the chaser is at !, and the crimson danger vignette
+    // is active (detection >= 0.65).
+    var secondary = G.guards.filter(function (g, i) {
+      return i !== 1 && (g.nearMissBadgeFor > 0 ||
+        (g.cautionFor > 0 && !g.glyph));
+    });
+    if (!secondary.length)
+      failures.push('alert no secondary NEAR MISS/CAUTION guard');
+    if (SP.dangerVignetteAlpha(G) <= 0)
+      failures.push('alert danger vignette inactive');
+    score += secondary.length * 45 +
+      secondary.reduce(function (sum, g) {
+        return sum + (g.nearMissBadgeFor > 0 ? 30 : 0);
+      }, 0);
     score += ga.meter * 80 - Math.abs(dists[1] - 105) * 0.8 +
       Math.min(shotPolygonArea(SP.castGuardVisionConeClippedByWalls(ga, G.level)), 60000) / 900;
   } else if (name === 'routes') {
@@ -629,8 +671,13 @@ SP.shotComposition = function (G, name, camera) {
         w: Math.round(youRect.w), h: Math.round(youRect.h) },
       shadowLength: Math.round(G.shadow.length),
       decoyLength: G.puppets.length ? Math.round(G.puppets[0].shadow.length) : 0,
-      fooled: G.stats.fooled
-    }
+      fooled: G.stats.fooled,
+      ripples: (G.footstepRipples || []).length,
+      nearMiss: G.stats.nearMiss || 0,
+      secondaryAlarm: G.guards.map(function (g, i) {
+        return i !== 1 && (g.nearMissBadgeFor > 0 ||
+          (g.cautionFor > 0 && !g.glyph)) ? g.index : -1;
+      }).filter(function (i) { return i >= 0; })    }
   };
 };
 

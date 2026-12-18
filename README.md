@@ -21,7 +21,7 @@ Reach the EXIT unseen. In darkness you are an ink silhouette; in lamplight you a
 - 4 acts, each its own set (rehearsal boards, prop-store shelves and backdrop rolls, opening-night red carpet and footlights, encore purple velvet and gold swags), 3 routes per act (TIMING / SHADOW / RISK), 3 gold masks per act, GHOST / SHADOW / SPOTTED grades
 - 3 guard kinds: patrol, lamp-bearer (lantern lengthens your shadow), stationary sweeper (rotating cone, turns toward a puppet decoy shadow)
 - Walls, crates and curtains clip vision cones, cast shadows *and* lamp pools — a shadow stops at the solid face, never reappears beyond it, and the floor behind cover stays in safe darkness
-- Guard footsteps ripple on the boards and tap in stereo, panned to the guard's side and louder as he nears; escaping a hot meter records a near miss (badge, wary CAUTION, debrief count) instead of a silent reset
+- Guard footsteps ripple on the boards and tap in stereo, panned to the guard's side and louder as he nears; escaping a hot meter records a near miss (NEAR MISS badge, wary CAUTION for him and guards within earshot, debrief count) instead of a silent reset; a crimson danger vignette closes in as detection passes 0.65
 - Moving lamps on rails, named rooms (BACKSTAGE, PROP STORE, FOYER), CAUTION phase: a guard whose search failed stays wary instead of resetting
 - Debrief counts shadow-seen vs YOU-seen vs guards fooled vs near misses. Fully offline, no assets, synthesised sound
 

@@ -791,21 +791,41 @@ function puppetStaging() {
   const ev = [];
   for (let i = 0; i < 240; i++) step(simSP, G, { left: false, right: false, up: false, down: false, crouch: true, sprint: false, puppet: false });
   check('walking guard drops footstep ripples + pan events',
-    G.footstepRipples.length > 0,
+    G.footstepRipples.length > 0 &&
+    G.footstepRipples.every(r => r.life === 1.15),
     `ripples=${G.footstepRipples.length} guard=(${Math.round(G.guards[0].x)},${Math.round(G.guards[0].y)})`);
+  check('danger vignette: off below 0.65, on at alert/high detection',
+    SP.dangerVignetteAlpha({ detection: { value: 0.5 }, guards: [{ state: 'patrol' }] }) === 0 &&
+    SP.dangerVignetteAlpha({ detection: { value: 0.9 }, guards: [{ state: 'alert' }] }) > 0.5 &&
+    SP.dangerShake({ frozen: true, mode: 'play', time: 3, guards: [{ state: 'alert' }] }).x === 0);
 }
 {
   const G = newGame(simSP, 0);
   const guard = G.guards[0];
   guard.state = 'investigate'; guard.meter = 0.9;
+  guard.stimulus = { x: guard.x + 120, y: guard.y };
   SP.updateNearMissAlarm(G, 1 / 60, []);
   guard.meter = 0.2;
   const ev = [];
   SP.updateNearMissAlarm(G, 1 / 60, ev);
-  check('near-miss: peak then clear counts, badges, leaves caution',
-    G.stats.nearMiss === 1 && guard.nearMissBadgeFor > 0 &&
-    guard.cautionFor >= 6 && ev.some(e => e.type === 'near-miss'),
-    `nearMiss=${G.stats.nearMiss} badge=${guard.nearMissBadgeFor.toFixed(1)}s caution=${guard.cautionFor}s`);
+  check('near-miss: peak>=0.72 then clear<0.42 counts, badge 3s, caution 8s, turns to stimulus',
+    G.stats.nearMiss === 1 && guard.nearMissBadgeFor >= 2.9 &&
+    guard.cautionFor >= 8 && ev.some(e => e.type === 'near-miss') &&
+    Math.abs(guard.facing) < 0.01,
+    `nearMiss=${G.stats.nearMiss} badge=${guard.nearMissBadgeFor.toFixed(1)}s caution=${guard.cautionFor}s facing=${guard.facing.toFixed(2)}`);
+  // Nearby guards within 280px go wary; far guards do not.
+  const G3 = newGame(simSP, 2);
+  G3.guards[0].x = 300; G3.guards[0].y = 400;
+  G3.guards[1].x = 500; G3.guards[1].y = 400;
+  G3.guards[2].x = 1100; G3.guards[2].y = 400;
+  G3.guards[0].state = 'investigate'; G3.guards[0].meter = 0.8;
+  SP.updateNearMissAlarm(G3, 1 / 60, []);
+  G3.guards[0].meter = 0.3;
+  SP.updateNearMissAlarm(G3, 1 / 60, []);
+  check('near-miss raises local alarm: guard within 280px caution, far guard calm',
+    G3.stats.nearMiss === 1 && G3.guards[1].cautionFor >= 8 &&
+    G3.guards[2].cautionFor === 0,
+    `near caution=${G3.guards[1].cautionFor}s far caution=${G3.guards[2].cautionFor}s`);
   const G2 = newGame(simSP, 0);
   G2.guards[0].meter = 0.5;
   SP.updateNearMissAlarm(G2, 1 / 60, []);

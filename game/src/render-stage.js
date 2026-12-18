@@ -72,6 +72,91 @@ SP.plateRect = function (text, size, bx, by, align) {
   return { x: x, y: by - size - 6, w: w, h: size + 20 };
 };
 SP.callout = callout;
+// NEAR MISS badge: amber plate with a crimson border, sized to read
+// at contact-sheet scale beside the guard who was slipped.
+// Badge centre: beside the guard, away from the thief, and above
+// the glyph disc when the guard stands too low for a plate below
+// his feet (it would clip into the HUD strip).
+SP.nearMissBadgeCenter = function (G, guard) {
+  var side = guard.x <= G.thief.x ? -118 : 118;
+  var candidates = [
+    { x: guard.x + side, y: guard.y + 42 },
+    { x: guard.x, y: guard.y - 150 },
+    { x: guard.x - side * 1.09, y: guard.y - 50 },
+    { x: guard.x + side * 1.09, y: guard.y - 50 },
+    { x: guard.x, y: guard.y + 66 }
+  ];
+  var best = null, bestCost = 1e9;
+  candidates.forEach(function (c) {
+    c.x = SP.clamp(c.x, 128, 1152);
+    var rect = SP.plateRect('NEAR MISS', 24, c.x, c.y, 'center');
+    var cost = 0;
+    if (rect.y < 122 || rect.y + rect.h > 622 || rect.x < 48 || rect.x + rect.w > 1232) cost += 1000;
+    if (G.shadow && G.shadow.tip &&
+        G.shadow.tip.x >= rect.x - 12 && G.shadow.tip.x <= rect.x + rect.w + 12 &&
+        G.shadow.tip.y >= rect.y - 12 && G.shadow.tip.y <= rect.y + rect.h + 12)
+      cost += 600;
+    if (Math.abs(c.x - G.thief.x) < 130 && Math.abs(c.y - G.thief.y) < 80)
+      cost += 400;
+    if (Math.abs(c.x - guard.x) < 110 && Math.abs(c.y - (guard.y - 94)) < 62)
+      cost += 250;
+    if (cost < bestCost) { bestCost = cost; best = c; }
+  });
+  return best;
+};
+function nearMissPlate(ctx, x, y) {
+  var text = 'NEAR MISS', size = 24;
+  ctx.font = '900 ' + size + 'px system-ui, sans-serif';
+  var w = ctx.measureText(text).width;
+  ctx.fillStyle = 'rgba(46,16,4,0.92)';
+  roundRect(ctx, x - w / 2 - 14, y - size - 8, w + 28, size + 24, 10);
+  ctx.fill();
+  ctx.strokeStyle = '#e63946'; ctx.lineWidth = 4;
+  roundRect(ctx, x - w / 2 - 14, y - size - 8, w + 28, size + 24, 10);
+  ctx.stroke();
+  ctx.fillStyle = '#ffb703';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(text, x - w / 2, y);
+}
+// Crimson danger vignette strength: 0 below detection 0.65, rising
+// to full when any guard is alert or the meter is near full. Pure
+// function of state so the validator can pin the threshold.
+SP.dangerVignetteAlpha = function (G) {
+  var det = G.detection ? G.detection.value : 0;
+  var alert = (G.guards || []).some(function (g) { return g.state === 'alert'; });
+  if (!alert && det < 0.65) return 0;
+  return Math.min(1, 0.45 + Math.max(0, det - 0.65) * 1.6 + (alert ? 0.25 : 0));
+};
+// Micro screen-shake during an active alert chase only; frozen
+// screenshot frames and calm play never shake.
+SP.dangerShake = function (G) {
+  if (G.frozen || G.mode !== 'play') return { x: 0, y: 0 };
+  var alert = (G.guards || []).some(function (g) { return g.state === 'alert'; });
+  if (!alert) return { x: 0, y: 0 };
+  return { x: Math.sin(G.time * 71) * 2.5, y: Math.cos(G.time * 83) * 2 };
+};
+var vignetteStamp = null;
+function drawDangerVignette(ctx, G) {
+  var alpha = SP.dangerVignetteAlpha(G);
+  if (alpha <= 0) return;
+  if (!vignetteStamp) {
+    vignetteStamp = document.createElement('canvas');
+    vignetteStamp.width = 1280; vignetteStamp.height = 524;
+    var g = vignetteStamp.getContext('2d');
+    var grad = g.createRadialGradient(640, 262, 240, 640, 262, 760);
+    grad.addColorStop(0, 'rgba(160,10,24,0)');
+    grad.addColorStop(0.72, 'rgba(160,10,24,0.10)');
+    grad.addColorStop(1, 'rgba(170,8,22,0.55)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 1280, 524);
+  }
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  // Shot viewport y108-632; normal play stage floor y150-624.
+  if (G.shotCamera) ctx.drawImage(vignetteStamp, 0, SP.SHOT_STAGE.y);
+  else ctx.drawImage(vignetteStamp, 0, 150, 1280, 474);
+  ctx.restore();
+}
 
 // Screenshot camera: shot states only. G.shotCamera
 // is set by SP.applyShotState for the four dossier shots and cleared by
@@ -195,8 +280,9 @@ SP.screenRect = function (G, r) {
 };
 SP.applyShotCamera = function (ctx, G) {
   var c = G.shotCamera;
+  var shake = SP.dangerShake(G);
   ctx.beginPath(); ctx.rect(0, SP.SHOT_STAGE.y, 1280, SP.SHOT_STAGE.h); ctx.clip();
-  ctx.translate(0, SP.SHOT_STAGE.y);
+  ctx.translate(shake.x, SP.SHOT_STAGE.y + shake.y);
   ctx.scale(c.scale, c.scale);
   ctx.translate(-c.cx, -c.cy);
 };
@@ -216,8 +302,10 @@ SP.renderStage = function (ctx, G) {
     ctx.fillStyle = '#2c1a38';
     ctx.fillRect(0, 64, 1280, 44);
     ctx.fillStyle = 'rgba(255,220,150,0.75)';
+    // Decorative stars stay left of x760: the right-aligned caption
+    // keeps 100% clean contrast.
     for (i = 0; i < 30; i++) {
-      var csx = rng() * 1280, csy = 68 + rng() * 34;
+      var csx = rng() * 740, csy = 68 + rng() * 34;
       ctx.beginPath(); ctx.arc(csx, csy, 1.6, 0, 7); ctx.fill();
     }
     ctx.textAlign = 'left';
@@ -269,6 +357,7 @@ SP.renderStage = function (ctx, G) {
   // Stage floor: teal boards. Shot mode draws the same world through
   // the camera transform, clipped to the taller stage viewport.
   if (cam) { ctx.save(); SP.applyShotCamera(ctx, G); }
+  else { var shake = SP.dangerShake(G); ctx.save(); ctx.translate(shake.x, shake.y); }
   var visW = cam ? 1280 / cam.scale : 1280;
   var visH = cam ? SP.SHOT_STAGE.h / cam.scale : 570;
   var floorX = cam ? cam.cx - 8 : 0;
@@ -361,6 +450,10 @@ SP.renderStage = function (ctx, G) {
     });
   }
   ctx.restore(); // inner floor clip
+  if (!cam) ctx.restore(); // normal-play shake translate
+  // Crimson danger edge inside the stage viewport, under the
+  // screen-space callouts so plates stay crisp.
+  drawDangerVignette(ctx, G);
   if (cam) {
     ctx.restore(); // camera transform
     // Screen-space plates over the zoomed world: route labels and
@@ -688,7 +781,8 @@ function drawGuard(ctx, G, guard) {
     drawCauseGlyph(ctx, guard, x + 58, gy - 26);
   }
   if (guard.nearMissBadgeFor > 0) {
-    plate(ctx, x, y + 64, 'NEAR MISS', 22, '#ffb703', 'center');
+    var badgeAt = SP.nearMissBadgeCenter(G, guard);
+    nearMissPlate(ctx, badgeAt.x, badgeAt.y);
   } else if (!guard.glyph && guard.cautionFor > 0) {
     // Caution: amber ring at the feet + word label, never colour alone.
     ctx.strokeStyle = '#ffb703'; ctx.lineWidth = 5;
