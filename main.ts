@@ -26,8 +26,10 @@
 // at 300px), fuse switches toggling linked lamps in Acts IV-VIII,
 // 3 gold masks per act, GHOST / SHADOW / SPOTTED grades, S / A / B
 // act rank, menu act select with locally saved best ranks.
-// Screenshots are director-scripted input
-// replays, one act per shot, frozen by a composition selector.
+// Screenshots are recorded-input replays through the game loop:
+// Act I shadow spotted in a cone, Act II puppet decoy, Act III lit
+// body at ! with a near-miss badge, Act VIII routes with warden
+// and fuse switch.
 //
 // VERIFICATION
 // tools/solve.mjs proves all 24 routes and writes the recordings in

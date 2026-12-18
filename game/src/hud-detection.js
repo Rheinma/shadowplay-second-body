@@ -245,7 +245,7 @@ SP.renderOverlay = function (ctx, G) {
     });
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffd98a'; ctx.font = '800 24px system-ui, sans-serif';
-    ctx.fillText('1-8 / arrows / click select act · Enter start', 640, 692);
+    ctx.fillText('1-8 / arrows / click card to select · click again or Enter to start', 640, 692);
   } else if (G.mode === 'pause') {
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 72px system-ui, sans-serif';

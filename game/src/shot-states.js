@@ -19,11 +19,12 @@ var SP = window.SP || (window.SP = {});
 // to the far south-west while one guard takes the bait; Act III alert
 // brushes the west patrol until its meter peaks, slips away so the
 // near-miss alarm badges him CAUTION, then sprints a lit body into
-// the lamp-bearer's cone until ! under the danger vignette; Act IV
+// the lamp-bearer's cone until ! under the danger vignette; Act VIII
 // routes walks the west TIMING leg under the plan overlay (the east
-// diagonal sits in the sweeper cone, so no clean frame exists there).
+// diagonal sits in the sweeper cone, so no clean frame exists there),
+// proving the finale act, the emerald warden and the fuse switch.
 SP.SHOT_RECORDINGS = {
-  cover: { act: 0, freezeAt: 1336, frames:
+  cover: { act: 0, freezeAt: 1310, frames:
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
@@ -33,8 +34,8 @@ SP.SHOT_RECORDINGS = {
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii' +
       'iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiimkkkkkkkkFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF' +
-      'FFFFFFBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBFEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEGCCCC' +
-      'CCCCCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'FFFFFFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBFEEEEEEEEEEEEEEEEEEEEE' +
+      'EEEEEEEEEEEEEEEEEEEEEEEEEGCCCCCCCCCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
@@ -46,7 +47,9 @@ SP.SHOT_RECORDINGS = {
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' },
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAA'
+},
   puppet: { act: 1, freezeAt: 658, frames:
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
@@ -70,7 +73,7 @@ SP.SHOT_RECORDINGS = {
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAA' },
-  routes: { act: 3, freezeAt: 476, frames:
+  routes: { act: 7, freezeAt: 476, frames:
       'GGGGGGGGGGGGGGGGGGGGGGGGGGGEEEEEEEEEEEEEEEEEEGGGGGCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
@@ -460,6 +463,10 @@ SP.shotComposition = function (G, name, camera) {
         SP.dist(r.x, r.y, g0.x, g0.y + 30) <= 72;
     });
     if (!coverRipples.length) failures.push('cover no footstep ripple at guard feet');
+    // Cover is the pure hook: no stale NEAR MISS badge competing with
+    // SHADOW IN CONE = ? on the cone.
+    if (G.guards.some(function (g) { return g.nearMissBadgeFor > 0; }))
+      failures.push('cover NEAR MISS badge present');
     score += coverRipples.length * 18;
     score += edge.edge * 1.2 - Math.abs(g0.meter - 0.4) * 160;
   } else if (name === 'puppet') {
@@ -545,12 +552,13 @@ SP.shotComposition = function (G, name, camera) {
     // near-miss alarm (badge, or CAUTION plate with no glyph covering
     // it) while the chaser is at !, and the crimson danger vignette
     // is active (detection >= 0.65).
+    if (ga.nearMissBadgeFor > 0)
+      failures.push('alert chaser NEAR MISS badge present');
     var secondary = G.guards.filter(function (g, i) {
-      return i !== 1 && (g.nearMissBadgeFor > 0 ||
-        (g.cautionFor > 0 && !g.glyph));
+      return i !== 1 && g.nearMissBadgeFor > 0;
     });
     if (!secondary.length)
-      failures.push('alert no secondary NEAR MISS/CAUTION guard');
+      failures.push('alert no secondary NEAR MISS guard');
     if (SP.dangerVignetteAlpha(G) <= 0)
       failures.push('alert danger vignette inactive');
     score += secondary.length * 45 +
@@ -624,18 +632,42 @@ SP.shotComposition = function (G, name, camera) {
             { x: labels[li].bx, y: labels[li].by }, { x: labels[li].tx, y: labels[li].ty },
             { x: labels[lj].bx, y: labels[lj].by }, { x: labels[lj].tx, y: labels[lj].ty }))
           failures.push('routes leaders cross');
-    // The SWEEPER name plate sits clear of every route line + label.
-    G.guards.filter(function (g) { return g.kind === 'sweeper'; }).forEach(function (g) {
-      var plate = SP.plateRect('SWEEPER', 20, g.x, g.y - 58, 'center');
+    // Act VIII proof in-frame: emerald warden + fuse switch, plates
+    // clear of route lines and labels.
+    if (G.actIndex !== 7) failures.push('routes not Act VIII');
+    if (!G.guards.some(function (g) { return g.kind === 'warden'; }))
+      failures.push('routes no warden');
+    (G.fuses || []).forEach(function (fuse) {
+      var plate = SP.plateRect(fuse.on ? 'FUSE ON' : 'FUSE OFF', 20, fuse.x, fuse.y - 52, 'center');
+      if (plate.x < 8 || plate.x + plate.w > 1272 || plate.y < 115 || plate.y + plate.h > 625)
+        failures.push('routes FUSE plate outside stage');
       G.level.routes.forEach(function (route) {
         for (var ri = 0; ri < route.points.length - 1; ri++)
           if (shotSegRectIntersect(route.points[ri], route.points[ri + 1], plate))
-            failures.push('routes SWEEPER plate covers route line');
+            failures.push('routes FUSE plate covers route line');
+      });
+      labels.forEach(function (l) {
+        if (shotRectsOverlap(plate, l.rect))
+          failures.push('routes FUSE plate covers label');
+      });
+      if (bodies.some(function (b) { return shotRectsOverlap(plate, b); }))
+        failures.push('routes FUSE plate covers body');
+    });
+    if (!(G.fuses || []).length) failures.push('routes no fuse switch');
+    // The SWEEPER/WARDEN name plates sit clear of every route line + label.
+    G.guards.filter(function (g) {
+      return g.kind === 'sweeper' || g.kind === 'warden';
+    }).forEach(function (g) {
+      var plate = SP.plateRect(g.kind.toUpperCase(), 20, g.x, g.y - 58, 'center');
+      G.level.routes.forEach(function (route) {
+        for (var ri = 0; ri < route.points.length - 1; ri++)
+          if (shotSegRectIntersect(route.points[ri], route.points[ri + 1], plate))
+            failures.push('routes ' + g.kind.toUpperCase() + ' plate covers route line');
       });
       labels.forEach(function (l) {
         if (shotRectsOverlap(plate, l.rect) ||
             shotSegRectIntersect({ x: l.bx, y: l.by }, { x: l.tx, y: l.ty }, plate))
-          failures.push('routes SWEEPER plate covers label/leader');
+          failures.push('routes ' + g.kind.toUpperCase() + ' plate covers label/leader');
       });
     });
     score -= nearLine * 0.8;

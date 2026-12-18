@@ -594,6 +594,7 @@ function puppetStaging() {
     G.thief = SP.makeThief(G.level.start);
     G.guards = G.level.guards.map((def, i) => SP.makeGuard(def, i));
     G.lamps = G.level.lamps.map(SP.makeLamp);
+    G.fuses = (G.level.fuses || []).map(SP.makeFuse);
     G.pebbles = []; G.puppets = [];
     G.puppetsLeft = G.level.puppets ?? SP.PUPPET_ALLOWANCE;
     G.puppetMsg = ''; G.puppetMsgFor = 0;
@@ -747,9 +748,11 @@ function puppetStaging() {
   }
   { // Routes: plan overlay on a replayed mid-line frame.
     const G = fresh(); SP.applyShotState(G, 'routes');
-    check('routes shot: plan on, thief mid-line, shadow visible',
-      G.showRoutes && G.shadow.length >= 90 &&
-      G.masksTaken.every(m => !m), `detection=${G.detection.value.toFixed(2)}`);
+    check('routes shot: Act VIII plan, warden + fuse, thief mid-line',
+      G.actIndex === 7 && G.showRoutes && G.shadow.length >= 90 &&
+      G.guards.some(g => g.kind === 'warden') && G.fuses.length === 1 &&
+      G.masksTaken.every(m => !m),
+      `act=${G.actIndex + 1} guards=${G.guards.map(g => g.kind).join(',')} fuse=${G.fuses[0].x},${G.fuses[0].y} detection=${G.detection.value.toFixed(2)}`);
   }
   { // Every shot state is reached by replaying recorded input:
     // re-applying the recording from spawn lands on the same thief,
@@ -832,6 +835,16 @@ function puppetStaging() {
   G2.guards[0].meter = 0.1;
   SP.updateNearMissAlarm(G2, 1 / 60, []);
   check('near-miss: low peak does not count', G2.stats.nearMiss === 0);
+  // Stale badge clears the moment the guard is alert or back >=0.65.
+  const G4 = newGame(simSP, 0);
+  G4.guards[0].nearMissBadgeFor = 3; G4.guards[0].meter = 0.7;
+  SP.updateNearMissAlarm(G4, 1 / 60, []);
+  const highCleared = G4.guards[0].nearMissBadgeFor === 0;
+  G4.guards[0].nearMissBadgeFor = 3; G4.guards[0].meter = 0.2;
+  G4.guards[0].state = 'alert';
+  SP.updateNearMissAlarm(G4, 1 / 60, []);
+  check('near-miss badge clears on alert / meter>=0.65',
+    highCleared && G4.guards[0].nearMissBadgeFor === 0);
 }
 {
   // Lamp pool clipped by the Act I pillar: no pool point crosses a
@@ -869,8 +882,8 @@ function puppetStaging() {
       contrast(theme.floor, '#ffffff') >= 4.5 && bad.length === 0,
       `contrast=${contrast(theme.floor, '#ffffff').toFixed(1)} props=${theme.props.map(p => p.kind).join(',')}`);
   });
-  check('four shots show four different acts',
-    new Set(['cover', 'puppet', 'alert', 'routes'].map(k => SP.SHOT_RECORDINGS[k].act)).size === 4,
+  check('four shots show Acts I, II, III, VIII',
+    JSON.stringify(['cover', 'puppet', 'alert', 'routes'].map(k => SP.SHOT_RECORDINGS[k].act)) === '[0,1,2,7]',
     ['cover', 'puppet', 'alert', 'routes'].map(k => `${k}=act${SP.SHOT_RECORDINGS[k].act + 1}`).join(' '));
   docCheck('routes all bright/equal, lines stop at door',
     renderSrc.includes('All three routes equally bright') &&
@@ -903,6 +916,10 @@ function puppetStaging() {
     `before=${before} mid=${mid}`);
   check('menu act select has eight cards', SP.MENU_CARDS.length === 8 &&
     SP.menuCardAt(SP.MENU_CARDS[7].x + 4, SP.MENU_CARDS[7].y + 4) === 7);
+  docCheck('menu click selected card starts act',
+    readFileSync(join(here, '..', 'game/src/input.js'), 'utf8')
+      .includes('if (card === (G.menuAct || 0)) actions.confirm();') &&
+    hudSrc.includes('click again or Enter to start'));
   const rankG = { stats: { bodySeen: 0, shadowSeen: 0, nearMiss: 1, fooled: 1 },
     masksTaken: [true, true, true], actTime: 40 };
   check('act rank S/A/B from grade+masks+near-miss+fooled+time',

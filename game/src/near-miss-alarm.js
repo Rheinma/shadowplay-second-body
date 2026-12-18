@@ -19,6 +19,11 @@ SP.updateNearMissAlarm = function (G, dt, events) {
   if (!G.stats) G.stats = { shadowSeen: 0, bodySeen: 0, fooled: 0, nearMiss: 0 };
   if (G.stats.nearMiss == null) G.stats.nearMiss = 0;
   G.guards.forEach(function (guard) {
+    // A badge is history, not current state: once the guard is alert
+    // or his meter is back in the danger band, the stale NEAR MISS
+    // plate clears so ! / high ? never contradicts it.
+    if (guard.state === 'alert' || guard.meter >= 0.65)
+      guard.nearMissBadgeFor = 0;
     if (guard.nearMissBadgeFor > 0) guard.nearMissBadgeFor -= dt;
     guard.peakMeter = Math.max(guard.peakMeter || 0, guard.meter);
     if (guard.peakMeter >= SP.NEAR_MISS_PEAK &&

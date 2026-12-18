@@ -44,7 +44,11 @@ SP.makeInput = function (canvas, G, actions) {
     var p = toGame(e);
     if (G.mode === 'menu' && SP.menuCardAt) {
       var card = SP.menuCardAt(p.x, p.y);
-      if (card >= 0) { actions.selectAct(card); return; }
+      if (card >= 0) {
+        if (card === (G.menuAct || 0)) actions.confirm();
+        else actions.selectAct(card);
+        return;
+      }
     }
     if (G.mode !== 'play') { actions.confirm(); return; }
     actions.throwAt(p.x, p.y);
