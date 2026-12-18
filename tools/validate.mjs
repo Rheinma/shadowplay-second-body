@@ -43,6 +43,74 @@ SP.LEVELS.forEach((level, i) => {
   check(`act ${i + 1} start reaches exit`, !!exitPath);
 });
 
+// Patrol integrity: every moving guard's path segment keeps at least
+// 15px clearance from walls/crates (the guard body radius), and a
+// 90-second no-player simulation never leaves a moving guard idle
+// for more than 3 seconds (normal waypoint pause is 1.15s). A crate
+// once sat on the Act V patrol line and wedged that guard forever;
+// geometry checks alone did not see it because nothing watched the
+// guard move.
+{
+  const pointSegDist = (p, a, b) => {
+    const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+    let t = L2 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+  };
+  const orient = (a, b, c) =>
+    Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+  const segsCross = (a, b, c, d) =>
+    orient(a, b, c) !== orient(a, b, d) && orient(c, d, a) !== orient(c, d, b);
+  const segSegDist = (a, b, c, d) => segsCross(a, b, c, d) ? 0 :
+    Math.min(pointSegDist(c, a, b), pointSegDist(d, a, b),
+      pointSegDist(a, c, d), pointSegDist(b, c, d));
+  const segRectDist = (a, b, r) => {
+    const inside = p => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+    if (inside(a) || inside(b)) return 0;
+    const cs = [{ x: r.x, y: r.y }, { x: r.x + r.w, y: r.y },
+      { x: r.x + r.w, y: r.y + r.h }, { x: r.x, y: r.y + r.h }];
+    let m = Infinity;
+    for (let i = 0; i < 4; i++) m = Math.min(m, segSegDist(a, b, cs[i], cs[(i + 1) % 4]));
+    return m;
+  };
+  SP.LEVELS.forEach((level, i) => {
+    const solids = level.walls.concat(level.crates);
+    let worst = Infinity, worstWhat = '';
+    level.guards.forEach((def) => {
+      if (!def.path || def.path.length < 2) return;
+      for (let s = 0; s < def.path.length - 1; s++) {
+        for (const r of solids) {
+          const d = segRectDist(def.path[s], def.path[s + 1], r);
+          if (d < worst) { worst = d; worstWhat = `${def.kind} segment ${s}`; }
+        }
+      }
+    });
+    check(`act ${i + 1} patrol segments clear solids by >=15px`, worst >= 15,
+      `worst=${worst.toFixed(1)}px (${worstWhat})`);
+
+    const guards = level.guards.map((def, gi) => SP.makeGuard(def, gi));
+    const track = guards.map(g => ({ x: g.x, y: g.y, idle: 0, max: 0 }));
+    const noExposure = { kind: 'none', x: 0, y: 0, distance: 0, visibility: 0 };
+    const dummyThief = { x: -999, y: -999 };
+    for (let tick = 0; tick < 90 * 60; tick++) {
+      guards.forEach((guard, gi) => {
+        SP.updateGuardPatrols(guard, dummyThief, noExposure, 1 / 60, level, []);
+        const tr = track[gi];
+        if (Math.hypot(guard.x - tr.x, guard.y - tr.y) < 0.001) {
+          tr.idle += 1 / 60;
+          tr.max = Math.max(tr.max, tr.idle);
+        } else { tr.idle = 0; tr.x = guard.x; tr.y = guard.y; }
+      });
+    }
+    const moving = guards.map((g, gi) => ({ g, tr: track[gi] }))
+      .filter(({ g }) => g.path && g.path.length > 1);
+    const worstIdle = Math.max(...moving.map(({ tr }) => tr.max));
+    check(`act ${i + 1} moving guards never idle >3s in 90s no-player sim`,
+      worstIdle <= 3,
+      moving.map(({ g, tr }) => `${g.kind} maxIdle=${tr.max.toFixed(2)}s`).join(', '));
+  });
+}
+
 // Shadow geometry: lamp west of thief throws the shadow east, long when close.
 const thief = { x: 510, y: 410, facing: 0, crouching: false, lit: false };
 const shadow = SP.castShadowPolygon(thief, { x: 280, y: 228 });

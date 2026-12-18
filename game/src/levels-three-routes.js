@@ -193,7 +193,9 @@ SP.LEVELS = [
     crates: [
       { x: 600, y: 372, w: 96, h: 54 },
       { x: 792, y: 226, w: 54, h: 118 },
-      { x: 250, y: 428, w: 110, h: 50 }
+      // East of the x=250 patrol line with 35px clearance, so the
+      // patrol guard walks the full segment instead of wedging here.
+      { x: 285, y: 428, w: 110, h: 50 }
     ],
     curtains: [{ x: 692, y: 150, w: 26, h: 170 }],
     lamps: [

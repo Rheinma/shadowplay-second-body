@@ -236,8 +236,15 @@ SP.renderOverlay = function (ctx, G) {
       ctx.strokeStyle = selected ? '#ffffff' : 'rgba(255,255,255,0.35)';
       ctx.lineWidth = selected ? 4 : 2; ctx.stroke();
       ctx.fillStyle = selected ? '#231600' : '#ffffff';
-      ctx.font = '900 21px system-ui, sans-serif'; ctx.textAlign = 'left';
-      ctx.fillText(SP.LEVELS[i].name.replace('ACT ', '').replace(' — THE ', ' — '), card.x + 14, card.y + 28);
+      ctx.textAlign = 'left';
+      var cardTitle = SP.LEVELS[i].name.replace('ACT ', '').replace(' — THE ', ' — ');
+      var titleSize = 21;
+      ctx.font = '900 ' + titleSize + 'px system-ui, sans-serif';
+      while (titleSize > 15 && ctx.measureText(cardTitle).width > card.w - 28) {
+        titleSize--;
+        ctx.font = '900 ' + titleSize + 'px system-ui, sans-serif';
+      }
+      ctx.fillText(cardTitle, card.x + 14, card.y + 28);
       var best = (G.bestRanks || {})[i];
       ctx.font = '700 19px system-ui, sans-serif';
       ctx.fillText(best ? 'Best ' + best.rank + ' · Masks ' + best.masks + '/3' : 'Not cleared yet',
