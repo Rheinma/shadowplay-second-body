@@ -13,7 +13,7 @@ sandbox.window = sandbox;
 vm.createContext(sandbox);
 for (const file of ['shadow-detection.js', 'guard-vision-cones.js', 'moving-stage-lamps.js',
   'levels-three-routes.js', 'guard-patrols.js', 'thief-tools.js', 'guard-footsteps.js',
-  'near-miss-alarm.js', 'stage-lighting.js', 'hud-detection.js',
+  'near-miss-alarm.js', 'campaign-rank.js', 'stage-lighting.js', 'hud-detection.js',
   'render-stage.js', 'shot-states.js']) {
   vm.runInContext(readFileSync(join(here, '..', 'game', 'src', file), 'utf8'), sandbox, { filename: file });
 }
@@ -208,7 +208,7 @@ check('shot selector + composition audit exist',
     SP.SHOT_RECORDINGS[k].freezeAt <= SP.SHOT_RECORDINGS[k].frames.length),
   ['cover', 'puppet', 'alert', 'routes'].map(k =>
     `${k}@${SP.SHOT_RECORDINGS[k].freezeAt}/${SP.SHOT_RECORDINGS[k].frames.length}`).join(' '));
-docCheck('HUD scope says 3 GUARD TYPES, 4 acts, 12 routes', hudSrc.includes('4 ACTS · 12 ROUTES · 3 GUARD TYPES') && !hudSrc.includes('2 GUARDS') && !hudSrc.includes('3 ACTS'));
+docCheck('HUD scope says 4 GUARD TYPES, 8 acts, 24 routes', hudSrc.includes('8 ACTS · 24 ROUTES · 4 GUARD TYPES'));
 // HUD/typography QA (2026-12-17): ?/! glyph at the 64px floor (was 58),
 // MASKS value at the 40px HUD-value floor (was 29), room labels drawn
 // after curtains so no curtain swallows a letter (Act II PROP STORE O).
@@ -234,7 +234,7 @@ for (const f of ['shots.mjs', 'playtest.mjs']) {
 }
 
 // Act IV (data-only), rooms, sweeper guard.
-check('four acts, three routes each', SP.LEVELS.length === 4 &&
+check('eight acts, three routes each', SP.LEVELS.length === 8 &&
   SP.LEVELS.every(l => l.routes.length === 3),
   SP.LEVELS.map(l => `${l.name}: ${l.routes.length} routes`).join(' | '));
 SP.LEVELS.forEach((lv, i) => {
@@ -321,7 +321,7 @@ if (!existsSync(solPath)) {
   // No two routes in an act may share identical recorded frames
   // (Act II TIMING/SHADOW once did), and Act II trajectories must stay
   // within 100px of their redrawn route polylines.
-  for (let act = 1; act <= 4; act++) {
+  for (let act = 1; act <= 8; act++) {
     const frames = ['TIMING', 'SHADOW', 'RISK'].map(n => sol.results[`act${act}-${n}`].frames);
     check(`act ${act} route recordings are pairwise distinct`,
       new Set(frames).size === 3);
@@ -856,8 +856,8 @@ function puppetStaging() {
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   };
   const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
-  check('four act themes with distinct floors', SP.ACT_THEMES.length === 4 &&
-    new Set(SP.ACT_THEMES.map(t => t.floor)).size === 4,
+  check('eight act themes with distinct floors', SP.ACT_THEMES.length === 8 &&
+    new Set(SP.ACT_THEMES.map(t => t.floor)).size === 8,
     SP.ACT_THEMES.map(t => `${t.name}:${t.floor}`).join(' '));
   SP.ACT_THEMES.forEach((theme, i) => {
     const level = SP.LEVELS[i];
@@ -877,6 +877,36 @@ function puppetStaging() {
     renderSrc.includes('Lines stop at the exit door'));
   docCheck('decoy meter label is DECOY SUSPICION', hudSrc.includes('DECOY SUSPICION') &&
     !hudSrc.includes('GUARD FOOLED'));
+}
+
+// Phase 2 content: warden hearing, fuse switches, menu, rank.
+{
+  const kinds = new Set(SP.LEVELS.flatMap(l => l.guards.map(g => g.kind)));
+  check('four guard kinds incl listener warden', kinds.size === 4 && kinds.has('warden'),
+    [...kinds].join(','));
+  const wardenDef = SP.LEVELS[4].guards.find(g => g.kind === 'warden');
+  const warden = SP.makeGuard(wardenDef, 1);
+  check('warden narrow long cone + hearing 300', warden.coneRange === 360 &&
+    Math.abs(warden.coneHalf - 0.38) < 1e-9 && warden.hearing === 300);
+  const heard = SP.noiseRaisesSuspicionNotAlarm(warden, warden.x + 250, warden.y, SP.LEVELS[4]);
+  check('warden hears noise at 250px', heard && warden.cause === 'noise');
+  check('fuse switches in acts IV-VIII', SP.LEVELS.slice(3).every(l => (l.fuses || []).length >= 1),
+    SP.LEVELS.map((l, i) => `${i + 1}:${(l.fuses || []).length}`).join(' '));
+  const G = newGame(simSP, 5);
+  const before = G.lamps.map(l => l.lit);
+  const off = SP.toggleFuse(G, G.fuses[0]);
+  const mid = G.lamps.map(l => l.lit);
+  const on = SP.toggleFuse(G, G.fuses[0]);
+  check('fuse toggles linked lamp pair off and back on',
+    off === false && on === true && mid.every(v => v === false) &&
+    G.lamps.every((l, i) => l.lit === before[i]),
+    `before=${before} mid=${mid}`);
+  check('menu act select has eight cards', SP.MENU_CARDS.length === 8 &&
+    SP.menuCardAt(SP.MENU_CARDS[7].x + 4, SP.MENU_CARDS[7].y + 4) === 7);
+  const rankG = { stats: { bodySeen: 0, shadowSeen: 0, nearMiss: 1, fooled: 1 },
+    masksTaken: [true, true, true], actTime: 40 };
+  check('act rank S/A/B from grade+masks+near-miss+fooled+time',
+    SP.actRank(rankG).rank === 'S' && SP.campaignRank([SP.actRank(rankG)]) === 'S');
 }
 
 console.log('-- documentation --');

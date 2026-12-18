@@ -15,21 +15,22 @@
 // failed search, near-miss badge + local CAUTION alarm when a hot
 // meter cools, crimson danger vignette past 0.65 detection.
 // Guard footsteps ripple on the boards and tap panned to his side.
-// Q plants a paper puppet (2/act): its shadow baits guards, capped
+// Q plants a paper puppet (2-3/act): its shadow baits guards, capped
 // below alert so it never alerts, torn by a fooled guard who stays cautious.
 //
 // CONTENT
-// 4 acts (rehearsal, prop store, opening night, encore — each its own
-// set: palette, ambient, props), 3 routes per act (TIMING / SHADOW /
-// RISK), 12 routes with recorded solution replays, 3 guard kinds
-// (patrol, lamp-bearer whose lantern lengthens your shadow,
-// stationary sweeper), 3 gold masks per act, GHOST / SHADOW /
-// SPOTTED debrief grades with shadow-seen, body-seen, guards-fooled
-// and near-miss counts. Screenshots are director-scripted input
+// 8 acts (rehearsal to grand finale — each its own set: palette,
+// ambient, props), 3 routes per act (TIMING / SHADOW / RISK),
+// 24 routes with recorded solution replays, 4 guard kinds (patrol,
+// lamp-bearer, stationary sweeper, listener warden who hears noise
+// at 300px), fuse switches toggling linked lamps in Acts IV-VIII,
+// 3 gold masks per act, GHOST / SHADOW / SPOTTED grades, S / A / B
+// act rank, menu act select with locally saved best ranks.
+// Screenshots are director-scripted input
 // replays, one act per shot, frozen by a composition selector.
 //
 // VERIFICATION
-// tools/solve.mjs proves all 12 routes and writes the recordings in
+// tools/solve.mjs proves all 24 routes and writes the recordings in
 // tools/solutions.json; tools/validate.mjs replays them and checks
 // composition, themes, lighting, footsteps and near-miss rules;
 // tools/tier3-playtest.mjs runs the full menu-to-debrief loop.

@@ -130,3 +130,30 @@ SP.updatePuppets = function (G, dt, events) {
     }
   }
 };
+
+// Stage fuse switches (E, Acts IV-VIII): one switch toggles its linked
+// lamp pair. Unlike dousing, a fuse is a deliberate circuit state —
+// no guard relights it, and flipping it back restores the lamps.
+SP.makeFuse = function (def) {
+  return { x: def.x, y: def.y, lamps: def.lamps.slice(), on: true };
+};
+SP.nearestFuse = function (thief, fuses) {
+  var best = null, bestD = 86, i, d;
+  for (i = 0; i < (fuses || []).length; i++) {
+    d = SP.dist(thief.x, thief.y, fuses[i].x, fuses[i].y);
+    if (d < bestD) { bestD = d; best = fuses[i]; }
+  }
+  return best;
+};
+SP.toggleFuse = function (G, fuse) {
+  fuse.on = !fuse.on;
+  fuse.lamps.forEach(function (idx) {
+    var lamp = G.lamps[idx];
+    if (!lamp) return;
+    lamp.lit = fuse.on;
+    lamp.dousedFor = 0;
+    lamp.smoke = fuse.on ? 0 : 0.6;
+    lamp.relightBy = null;
+  });
+  return fuse.on;
+};

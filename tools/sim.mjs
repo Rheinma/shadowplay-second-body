@@ -17,7 +17,7 @@ export function loadSP() {
   vm.createContext(sandbox);
   for (const file of ['shadow-detection.js', 'guard-vision-cones.js', 'moving-stage-lamps.js',
     'levels-three-routes.js', 'guard-patrols.js', 'thief-tools.js', 'guard-footsteps.js',
-    'near-miss-alarm.js', 'stage-lighting.js', 'hud-detection.js']) {
+    'near-miss-alarm.js', 'campaign-rank.js', 'stage-lighting.js', 'hud-detection.js']) {
     vm.runInContext(readFileSync(join(here, '..', 'game', 'src', file), 'utf8'), sandbox, { filename: file });
   }
   // Planner hot loop runs in the same realm as the game code (see
@@ -43,7 +43,7 @@ export function newGame(SP, actIndex) {
   const G = {
     mode: 'play', actIndex, level: SP.LEVELS[actIndex],
     thief: SP.makeThief(SP.LEVELS[actIndex].start),
-    guards: [], lamps: [], sources: [], pebbles: [], puppets: [],
+    guards: [], lamps: [], fuses: [], sources: [], pebbles: [], puppets: [],
     puppetsLeft: SP.LEVELS[actIndex].puppets ?? SP.PUPPET_ALLOWANCE,
     puppetMsg: '', puppetMsgFor: 0,
     shadow: null, detection: { value: 0, cause: 'shadow', guard: null },
@@ -53,6 +53,7 @@ export function newGame(SP, actIndex) {
   };
   G.guards = G.level.guards.map((def, i) => SP.makeGuard(def, i));
   G.lamps = G.level.lamps.map(SP.makeLamp);
+  G.fuses = (G.level.fuses || []).map(SP.makeFuse);
   SP.updateMovingStageLamps(G.lamps, G.time, 0);
   refreshDerived(SP, G);
   return G;

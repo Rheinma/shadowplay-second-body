@@ -1,5 +1,5 @@
 // SHADOWPLAY — every stage lamp throws your shadow ahead of you: hide your
-// body and your shadow still betrays you. 4 acts, 12 routes, 3 guard kinds.
+// body and your shadow still betrays you. 8 acts, 24 routes, 4 guard kinds.
 // Fixed-step loop with clamped frames; classic scripts, fully offline,
 // opens from file:// as well as served.
 'use strict';
@@ -10,9 +10,9 @@ var ctx = canvas.getContext('2d', { alpha: false });
 var statusEl = document.getElementById('status');
 
 var G = {
-  mode: 'menu', actIndex: 0, level: SP.LEVELS[0],
+  mode: 'menu', actIndex: 0, menuAct: 0, campaign: [], bestRanks: SP.loadBestRanks(), level: SP.LEVELS[0],
   thief: SP.makeThief(SP.LEVELS[0].start),
-  guards: [], lamps: [], sources: [], pebbles: [], puppets: [], puppetsLeft: 2,
+  guards: [], lamps: [], fuses: [], sources: [], pebbles: [], puppets: [], puppetsLeft: 2,
   puppetMsg: '', puppetMsgFor: 0,
   shadow: null, detection: { value: 0, cause: 'shadow', guard: null },
   masksTaken: [false, false, false], dousable: null,
@@ -26,6 +26,8 @@ SP.startAct = function (G, actIndex) {
   G.thief = SP.makeThief(G.level.start);
   G.guards = G.level.guards.map(function (def, i) { return SP.makeGuard(def, i); });
   G.lamps = G.level.lamps.map(SP.makeLamp);
+  G.fuses = (G.level.fuses || []).map(SP.makeFuse);
+  G.rankSaved = false;
   G.pebbles = [];
   G.puppets = [];
   G.puppetsLeft = G.level.puppets != null ? G.level.puppets : SP.PUPPET_ALLOWANCE;
@@ -62,7 +64,10 @@ SP.refreshDerived = function (G) {
 
 var actions = {
   douse: function () {
-    if (G.mode !== 'play' || !G.dousable) return;
+    if (G.mode !== 'play') return;
+    var fuse = SP.nearestFuse(G.thief, G.fuses);
+    if (fuse) { SP.toggleFuse(G, fuse); SP.soundDouse(); SP.refreshDerived(G); return; }
+    if (!G.dousable) return;
     SP.douseLamp(G.dousable, G.guards);
     SP.soundDouse();
     SP.refreshDerived(G);
@@ -86,9 +91,14 @@ var actions = {
     SP.startAct(G, G.actIndex);
     G.mode = 'play';
   },
+  selectAct: function (idx) {
+    if (G.mode !== 'menu') return;
+    G.menuAct = SP.clamp(idx, 0, SP.LEVELS.length - 1);
+    SP.startAct(G, G.menuAct);
+  },
   confirm: function () {
     SP.ensureAudio();
-    if (G.mode === 'menu') { SP.startAct(G, 0); G.mode = 'play'; }
+    if (G.mode === 'menu') { SP.startAct(G, G.menuAct || 0); G.mode = 'play'; }
     else if (G.mode === 'pause') { G.mode = 'play'; }
     else if (G.mode === 'caught') { SP.startAct(G, G.actIndex); G.mode = 'play'; }
     else if (G.mode === 'debrief') {
@@ -181,6 +191,12 @@ function update(dt) {
     return;
   }
   if (SP.dist(G.thief.x, G.thief.y, G.level.exit.x, G.level.exit.y) < 46) {
+    if (!G.rankSaved) {
+      G.rankSaved = true;
+      G.actResult = SP.actRank(G);
+      G.campaign[G.actIndex] = G.actResult;
+      G.bestRanks = SP.saveBestRank(G.actIndex, G.actResult);
+    }
     G.mode = 'debrief';
     SP.soundWin();
     statusEl.textContent = 'Act clear. Press Enter for the next act.';

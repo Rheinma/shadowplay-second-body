@@ -131,7 +131,7 @@ SP.renderHud = function (ctx, G) {
   ctx.fillText('MASKS ' + masks + '/3', 924, 668);
   ctx.fillStyle = '#ffffff';
   ctx.font = '800 17px system-ui, sans-serif';
-  ctx.fillText('4 ACTS · 12 ROUTES · 3 GUARD TYPES', 924, 698);
+  ctx.fillText('8 ACTS · 24 ROUTES · 4 GUARD TYPES', 924, 698);
 
   // World-anchored plates below follow the shot camera when one is
   // active (clipped to the stage viewport); normal play is identity.
@@ -149,9 +149,12 @@ SP.renderHud = function (ctx, G) {
       }))) {
     // Act I teaches Q in context: lit, with a guard near enough to bait.
     SP.plate(ctx, SP.clamp(G.thief.x, 340, 940), Math.max(196, G.thief.y - 96),
-      'Q — PLANT PUPPET (A SHADOW WITH NOBODY IN IT)', 24, '#ffb35c', 'center');
+      '[Q] PUPPET', 24, '#ffb35c', 'center');
   }
-  if (!G.shotCamera && G.dousable && G.mode === 'play') {
+  var nearFuse = !G.shotCamera && G.mode === 'play' ? SP.nearestFuse(G.thief, G.fuses) : null;
+  if (nearFuse) {
+    SP.plate(ctx, nearFuse.x, nearFuse.y - 86, 'E — FUSE SWITCH', 28, '#7bf1d3', 'center');
+  } else if (!G.shotCamera && G.dousable && G.mode === 'play') {
     SP.plate(ctx, G.dousable.x, G.dousable.y - 58, 'E — DOUSE LAMP', 32, '#ffd98a', 'center');
   }
   // The teach toast hides while annotations are on: it would sit on
@@ -165,6 +168,16 @@ SP.renderHud = function (ctx, G) {
 // over empty south-west floor, level and shadow visible around it.
 // Normal-play debrief keeps the full veil + panel below, unchanged.
 SP.SHOT_DEBRIEF_PANEL = { x: 24, y: 468, w: 412, h: 148 };
+SP.MENU_CARDS = SP.LEVELS.map(function (level, i) {
+  return { x: 92 + (i % 4) * 282, y: 500 + Math.floor(i / 4) * 82, w: 252, h: 68, act: i };
+});
+SP.menuCardAt = function (x, y) {
+  for (var i = 0; i < SP.MENU_CARDS.length; i++) {
+    var c = SP.MENU_CARDS[i];
+    if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) return c.act;
+  }
+  return -1;
+};
 SP.renderOverlay = function (ctx, G) {
   if (G.mode === 'debrief' && G.shotCamera) {
     // Shot debrief: no veil, no modal — one compact card with the
@@ -204,19 +217,35 @@ SP.renderOverlay = function (ctx, G) {
   if (G.mode === 'menu') {
     ctx.fillStyle = '#ffd98a';
     ctx.font = '900 92px system-ui, sans-serif';
-    ctx.fillText('SHADOWPLAY', 640, 210);
+    ctx.fillText('SHADOWPLAY', 640, 190);
     ctx.fillStyle = '#ffffff';
     ctx.font = '800 36px system-ui, sans-serif';
-    ctx.fillText('Every stage lamp throws your shadow ahead of you.', 640, 272);
-    ctx.fillText('Hide your body — your shadow still betrays you.', 640, 320);
+    ctx.fillText('Every stage lamp throws your shadow ahead of you.', 640, 248);
+    ctx.fillText('Hide your body — your shadow still betrays you.', 640, 294);
     ctx.font = '700 26px system-ui, sans-serif';
     ctx.fillStyle = '#cfe3ee';
-    ctx.fillText('WASD / arrows move · Backspace/C crouch (short shadow) · Shift sprint (loud)', 640, 380);
-    ctx.fillText('E douse lamp · Click throw pebble · Tab stage plan · H annotations', 640, 418);
-    ctx.fillText('Q plant a paper puppet — its shadow draws guards, never alerts them', 640, 456);
-    ctx.fillText('Shadow in a cone earns a ? — a lit body earns a !. Reach the EXIT unseen.', 640, 494);
-    ctx.fillText('Lose them and the patrol stays wary: CAUTION means faster eyes.', 640, 532);
-    drawButton(ctx, 640, 592, 'ENTER THE THEATRE');
+    ctx.fillText('WASD / arrows move · Backspace/C crouch (short shadow) · Shift sprint (loud)', 640, 348);
+    ctx.fillText('E douse lamp · Click throw pebble · Tab stage plan · H annotations', 640, 386);
+    ctx.fillText('Q plant a paper puppet — its shadow draws guards, never alerts them', 640, 424);
+    ctx.fillText('Shadow in a cone earns a ? — a lit body earns a !. Reach the EXIT unseen.', 640, 462);
+    // Act select: eight cards, best rank + masks from local storage.
+    SP.MENU_CARDS.forEach(function (card, i) {
+      var selected = (G.menuAct || 0) === i;
+      ctx.fillStyle = selected ? 'rgba(255,199,64,0.92)' : 'rgba(10,24,34,0.88)';
+      SP.roundRect(ctx, card.x, card.y, card.w, card.h, 12); ctx.fill();
+      ctx.strokeStyle = selected ? '#ffffff' : 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = selected ? 4 : 2; ctx.stroke();
+      ctx.fillStyle = selected ? '#231600' : '#ffffff';
+      ctx.font = '900 21px system-ui, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(SP.LEVELS[i].name.replace('ACT ', '').replace(' — THE ', ' — '), card.x + 14, card.y + 28);
+      var best = (G.bestRanks || {})[i];
+      ctx.font = '700 19px system-ui, sans-serif';
+      ctx.fillText(best ? 'Best ' + best.rank + ' · Masks ' + best.masks + '/3' : 'Not cleared yet',
+        card.x + 14, card.y + 54);
+    });
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffd98a'; ctx.font = '800 24px system-ui, sans-serif';
+    ctx.fillText('1-8 / arrows / click select act · Enter start', 640, 692);
   } else if (G.mode === 'pause') {
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 72px system-ui, sans-serif';
@@ -251,6 +280,10 @@ SP.renderOverlay = function (ctx, G) {
     ctx.fillText('Times YOU were seen: ' + G.stats.bodySeen, 90, 374);
     ctx.fillStyle = '#ffb35c';
     ctx.fillText('Guards fooled: ' + (G.stats.fooled || 0) + ' · Near misses: ' + (G.stats.nearMiss || 0), 90, 420);
+    var result = G.actResult || SP.actRank(G);
+    ctx.fillStyle = '#ffd98a';
+    ctx.fillText('Act rank ' + result.rank + (G.actIndex >= SP.LEVELS.length - 1 ?
+      ' · Campaign ' + SP.campaignRank(G.campaign.filter(Boolean)) : ''), 90, 462);
     // Grade ladder: what each grade means, current grade highlighted.
     ctx.font = '700 28px system-ui, sans-serif';
     var ladder = [
@@ -259,7 +292,7 @@ SP.renderOverlay = function (ctx, G) {
       ['SPOTTED', 'your body was seen']
     ];
     ladder.forEach(function (row, i) {
-      var y = 462 + i * 32;
+      var y = 500 + i * 30;
       ctx.fillStyle = row[0] === grade ? '#ffd98a' : '#cfe3ee';
       ctx.fillText((row[0] === grade ? '▶ ' : '    ') + row[0] + ' — ' + row[1], 90, y);
     });

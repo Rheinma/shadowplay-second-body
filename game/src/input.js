@@ -23,6 +23,9 @@ SP.makeInput = function (canvas, G, actions) {
     if (e.code === 'KeyR') actions.restart();
     if (e.code === 'KeyM') { SP.audio.muted = !SP.audio.muted; }
     if (e.code === 'KeyH' && G.mode === 'play') { G.showAnnotations = !G.showAnnotations; }
+    if (G.mode === 'menu' && /^Digit[1-8]$/.test(e.code)) actions.selectAct(+e.code.slice(5) - 1);
+    if (G.mode === 'menu' && e.code === 'ArrowRight') actions.selectAct((G.menuAct || 0) + 1);
+    if (G.mode === 'menu' && e.code === 'ArrowLeft') actions.selectAct((G.menuAct || 0) - 1);
     if (e.code === 'Enter' || e.code === 'Space') actions.confirm();
   });
   window.addEventListener('keyup', function (e) {
@@ -39,6 +42,10 @@ SP.makeInput = function (canvas, G, actions) {
   canvas.addEventListener('pointerdown', function (e) {
     SP.ensureAudio();
     var p = toGame(e);
+    if (G.mode === 'menu' && SP.menuCardAt) {
+      var card = SP.menuCardAt(p.x, p.y);
+      if (card >= 0) { actions.selectAct(card); return; }
+    }
     if (G.mode !== 'play') { actions.confirm(); return; }
     actions.throwAt(p.x, p.y);
   });

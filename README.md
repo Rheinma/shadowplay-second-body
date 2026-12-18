@@ -11,15 +11,15 @@
 Reach the EXIT unseen. In darkness you are an ink silhouette; in lamplight you are full colour — and so is your shadow's danger. A shadow in a cone earns a suspicious `?` and an investigation at the shadow's tip; a lit body drives the meter to `!`.
 
 - **WASD / arrows** move · **Backspace / C** crouch (physically shorter shadow, silent) · **Shift** sprint (loud)
-- **E** douse a nearby lamp — a guard will investigate and relight it
-- **Q** plant a paper puppet (2 per act): in lamplight its shadow draws patrol and lamp-bearer guards, capped below alert; a guard who reaches it tears it and stays cautious. Useless in darkness, no immunity — real exposure always wins
+- **E** douse a nearby lamp (a guard relights it) or work a stage fuse switch in Acts IV–VIII, toggling its linked lamps
+- **Q** plant a paper puppet (2–3 per act): in lamplight its shadow draws patrol and lamp-bearer guards, capped below alert; a guard who reaches it tears it and stays cautious. Useless in darkness, no immunity — real exposure always wins
 - **Click** throw a pebble: noise pulls guards to investigate, never full-alerts alone
 - **Tab** stage plan (3 routes) · **P** pause · **R** restart act · **M** mute · **H** live annotations
 
 ## Features
 
-- 4 acts, each its own set (rehearsal boards, prop-store shelves and backdrop rolls, opening-night red carpet and footlights, encore purple velvet and gold swags), 3 routes per act (TIMING / SHADOW / RISK), 3 gold masks per act, GHOST / SHADOW / SPOTTED grades
-- 3 guard kinds: patrol, lamp-bearer (lantern lengthens your shadow), stationary sweeper (rotating cone, turns toward a puppet decoy shadow)
+- 8 acts, each its own set (rehearsal, prop store, opening night, encore, catwalk, dressing rooms, orchestra pit, grand finale), 3 routes per act (TIMING / SHADOW / RISK; 24 routes), 3 gold masks per act, GHOST / SHADOW / SPOTTED grades and S / A / B act rank; menu act select (1–8) with best rank saved locally
+- 4 guard kinds: patrol, lamp-bearer (lantern lengthens your shadow), stationary sweeper (rotating cone, turns toward a puppet decoy shadow), listener warden (narrow long beam, hears noise at 300px)
 - Walls, crates and curtains clip vision cones, cast shadows *and* lamp pools — a shadow stops at the solid face, never reappears beyond it, and the floor behind cover stays in safe darkness
 - Guard footsteps ripple on the boards and tap in stereo, panned to the guard's side and louder as he nears; escaping a hot meter records a near miss (NEAR MISS badge, wary CAUTION for him and guards within earshot, debrief count) instead of a silent reset; a crimson danger vignette closes in as detection passes 0.65
 - Moving lamps on rails, named rooms (BACKSTAGE, PROP STORE, FOYER), CAUTION phase: a guard whose search failed stays wary instead of resetting
@@ -38,8 +38,8 @@ Or open `game/index.html` from disk — classic scripts, no modules, no network.
 
 ## Limitations
 
-- Short game: four acts of roughly a minute each, built for replay and grade-chasing, not length.
-- Routes are planning guides, not validated paths, in Act III RISK and Act IV (planner corridor up to 192px, deviations up to 189px); every recorded replay still reaches the exit.
+- Short game: eight acts of roughly a minute each, built for replay and grade-chasing, not length.
+- Routes are planning guides, not validated paths, in later acts (planner corridor up to 192px, deviations up to 189px); every recorded replay still reaches the exit.
 - The puppet is a diversion tool, not a required key: a bounded search (`tools/puppet-proof.mjs`) found GHOST replays without it on five of six Act III/IV routes and no puppet-only GHOST on the sixth.
 
 ---

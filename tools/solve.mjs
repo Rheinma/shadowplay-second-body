@@ -298,7 +298,7 @@ const onlyAct = args.includes('--act') ? +args[args.indexOf('--act') + 1] : null
 const onlyRoute = args.includes('--route') ? args[args.indexOf('--route') + 1] : null;
 const results = {};
 let allMet = true;
-for (let a = 0; a < 4; a++) {
+for (let a = 0; a < SP.LEVELS.length; a++) {
   if (onlyAct !== null && a !== onlyAct) continue;
   const t0 = Date.now();
   const schedules = SP.plannerBuildSchedules(a, 60 * 180);

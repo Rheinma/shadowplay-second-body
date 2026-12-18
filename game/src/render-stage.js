@@ -204,6 +204,28 @@ SP.ACT_THEMES = [
     wall: '#1d1233', ambient: 'rgba(170,120,255,0.06)', accent: '#ffd782',
     props: [{ kind: 'swag', x: 40, y: 152, w: 240, h: 30 },
       { kind: 'swag', x: 820, y: 152, w: 220, h: 30 },
+      { kind: 'stars', x: 480, y: 560, w: 320, h: 44 }] },
+  { name: 'catwalk', floor: '#12333a', boards: 'rgba(4,20,24,0.55)',
+    rug: 'rgba(24,92,104,0.38)', rugEdge: 'rgba(140,240,220,0.35)',
+    wall: '#0c242a', ambient: 'rgba(80,220,200,0.05)', accent: '#8cf0dc',
+    props: [{ kind: 'ladder', x: 44, y: 330, w: 26, h: 170 },
+      { kind: 'tape', x: 1010, y: 548, w: 54, h: 54 }] },
+  { name: 'dressing-rooms', floor: '#3a2430', boards: 'rgba(24,10,18,0.55)',
+    rug: 'rgba(118,62,88,0.42)', rugEdge: 'rgba(255,190,215,0.35)',
+    wall: '#281722', ambient: 'rgba(255,150,190,0.05)', accent: '#ffbed7',
+    props: [{ kind: 'shelf', x: 56, y: 156, w: 300, h: 20 },
+      { kind: 'rolls', x: 1196, y: 330, w: 34, h: 220 }] },
+  { name: 'orchestra-pit', floor: '#2e2a18', boards: 'rgba(18,16,6,0.55)',
+    rug: 'rgba(112,96,36,0.42)', rugEdge: 'rgba(255,225,140,0.40)',
+    wall: '#201d10', ambient: 'rgba(255,215,120,0.05)', accent: '#ffe18c',
+    props: [{ kind: 'footlights', x: 70, y: 606, w: 180, h: 16 },
+      { kind: 'aisle', x: 180, y: 470, w: 90, h: 140 },
+      { kind: 'footlights', x: 1040, y: 606, w: 180, h: 16 }] },
+  { name: 'grand-finale', floor: '#241436', boards: 'rgba(12,5,26,0.55)',
+    rug: 'rgba(92,36,96,0.52)', rugEdge: 'rgba(255,215,130,0.55)',
+    wall: '#180d28', ambient: 'rgba(210,140,255,0.06)', accent: '#ffd782',
+    props: [{ kind: 'swag', x: 40, y: 152, w: 240, h: 30 },
+      { kind: 'swag', x: 820, y: 152, w: 220, h: 30 },
       { kind: 'stars', x: 480, y: 560, w: 320, h: 44 }] }
 ];
 function drawActThemeProps(ctx, theme) {
@@ -417,6 +439,7 @@ SP.renderStage = function (ctx, G) {
   });
   level.curtains.forEach(function (c) { drawCurtain(ctx, c); });
   level.crates.forEach(function (c) { drawCrate(ctx, c); });
+  (G.fuses || []).forEach(function (fuse) { drawFuseSwitch(ctx, fuse); });
   level.walls.forEach(function (w) { drawWall(ctx, w); });
   G.lamps.forEach(function (lamp) { drawStageLamp(ctx, lamp, G.time); });
   // Room names (non-solid labels): each act reads as a set of rooms.
@@ -707,6 +730,20 @@ function drawPebbles(ctx, G) {
     ctx.setLineDash([]);
   }
 }
+function drawFuseSwitch(ctx, fuse) {
+  ctx.fillStyle = '#17212b';
+  SP.roundRect(ctx, fuse.x - 24, fuse.y - 34, 48, 58, 8); ctx.fill();
+  ctx.strokeStyle = fuse.on ? '#ffc740' : '#7bf1d3'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(fuse.x, fuse.y + 14);
+  ctx.lineTo(fuse.x + (fuse.on ? 14 : -14), fuse.y - 18);
+  ctx.stroke();
+  ctx.fillStyle = fuse.on ? '#ffc740' : '#7bf1d3';
+  ctx.beginPath(); ctx.arc(fuse.x + (fuse.on ? 14 : -14), fuse.y - 18, 8, 0, 7); ctx.fill();
+  plate(ctx, fuse.x, fuse.y - 52, fuse.on ? 'FUSE ON' : 'FUSE OFF', 20,
+    fuse.on ? '#ffd98a' : '#7bf1d3', 'center');
+}
 function drawGuard(ctx, G, guard) {
   var x = guard.x, y = guard.y;
   // Dotted stimulus line: what the guard is reacting to.
@@ -726,7 +763,7 @@ function drawGuard(ctx, G, guard) {
   ctx.beginPath(); ctx.moveTo(x + 9, y + 12); ctx.lineTo(x + 11, y + 30); ctx.stroke();
   // Sweeper: plum uniform + a spotlight lens in the facing hand, so the
   // third guard kind reads as a different kind at thumbnail size.
-  ctx.fillStyle = guard.kind === 'sweeper' ? '#6d28a8' : '#274690';
+  ctx.fillStyle = guard.kind === 'sweeper' ? '#6d28a8' : guard.kind === 'warden' ? '#0f766e' : '#274690';
   ctx.beginPath();
   ctx.moveTo(x - 22, y + 16); ctx.lineTo(x - 17, y - 18);
   ctx.quadraticCurveTo(x, y - 28, x + 17, y - 18);
@@ -735,7 +772,7 @@ function drawGuard(ctx, G, guard) {
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.4; ctx.stroke();
   ctx.fillStyle = '#ffc740';
   [-8, 2, 12].forEach(function (dy) { ctx.beginPath(); ctx.arc(x, y + dy, 3.2, 0, 7); ctx.fill(); });
-  ctx.strokeStyle = '#274690'; ctx.lineWidth = 10;
+  ctx.strokeStyle = guard.kind === 'warden' ? '#0f766e' : '#274690'; ctx.lineWidth = 10;
   ctx.beginPath(); ctx.moveTo(x - 18, y - 12); ctx.lineTo(x - 27, y + 10); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x + 18, y - 12); ctx.lineTo(x + 27, y + 10); ctx.stroke();
   ctx.fillStyle = '#f2c49b';
@@ -758,6 +795,18 @@ function drawGuard(ctx, G, guard) {
     ctx.beginPath(); ctx.arc(x + fx * 30, y + fy * 12, 10, 0, 7); ctx.fill();
     ctx.strokeStyle = '#7a5210'; ctx.lineWidth = 3; ctx.stroke();
     if (!guard.glyph && guard.cautionFor <= 0) plate(ctx, x, y - 58, 'SWEEPER', 20, '#e9d5ff', 'center');
+  }
+  if (guard.kind === 'warden') {
+    // Listener warden: emerald coat, ear ring at hearing scale, word label.
+    ctx.strokeStyle = 'rgba(45,212,191,0.35)'; ctx.lineWidth = 3;
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath(); ctx.arc(x, y, 74, 0, 7); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#99f6e4'; ctx.lineWidth = 3;
+    [10, 16].forEach(function (r) {
+      ctx.beginPath(); ctx.arc(x + 18, y - 34, r, -0.9, 0.9); ctx.stroke();
+    });
+    if (!guard.glyph && guard.cautionFor <= 0) plate(ctx, x, y - 58, 'WARDEN', 20, '#99f6e4', 'center');
   }
   if (guard.kind === 'lamp-bearer') {
     ctx.strokeStyle = '#f2c49b'; ctx.lineWidth = 6;

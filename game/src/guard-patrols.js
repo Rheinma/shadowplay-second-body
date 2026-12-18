@@ -24,8 +24,9 @@ SP.makeGuard = function (def, index) {
     baseFacing: def.baseFacing || 0, sweepAmp: def.sweepAmp || 0.9,
     sweepPeriod: def.sweepPeriod || 6, sweepT: 0,
     coneRange: def.kind === 'sweeper' ? (def.coneRange || 330) :
-      def.kind === 'lamp-bearer' ? 282 : 312,
-    coneHalf: def.kind === 'sweeper' ? 0.5 : 0.56,
+      def.kind === 'warden' ? 360 : def.kind === 'lamp-bearer' ? 282 : 312,
+    coneHalf: def.kind === 'warden' ? 0.38 : def.kind === 'sweeper' ? 0.5 : 0.56,
+    hearing: def.kind === 'warden' ? 300 : 205,
     meter: 0, cause: 'shadow', state: 'patrol',
     stimulus: null, investigateFor: 0, searchFor: 0,
     navPath: null, relightLamp: null, relightFor: 0,
@@ -46,7 +47,8 @@ SP.guardRelightsDousedLamp = function (guard, lamp) {
 };
 SP.noiseRaisesSuspicionNotAlarm = function (guard, x, y, level) {
   var d = SP.dist(guard.x, guard.y, x, y);
-  var radius = SP.hasLineOfSight(guard.x, guard.y, x, y, level) ? 205 : 96; // walls muffle
+  var base = guard.hearing || 205;
+  var radius = SP.hasLineOfSight(guard.x, guard.y, x, y, level) ? base : base * 0.47; // walls muffle; warden hears farther
   if (d > radius || guard.state === 'alert') return false;
   guard.meter = Math.max(guard.meter, 0.36);
   guard.cause = 'noise';
