@@ -32,6 +32,18 @@ function plate(ctx, x, y, text, size, fg, align) {
   return w + 24;
 }
 SP.plate = plate;
+// YOU plate centre: in the alert shot it steps north-west so the
+// plate never sits on the cast shadow / cone wedge behind the thief.
+SP.youPlateCenter = function (G) {
+  // Alert/routes: offset the YOU plate toward the shadow-tip side,
+  // plate never sits on the shadow ribbon it is labelling around.
+  if (G.shotName === 'alert') return { x: G.thief.x, y: G.thief.y + 80 };
+  if (G.shotName === 'routes') {
+    var dir = G.shadow && G.shadow.tip && G.shadow.tip.x < G.thief.x ? -58 : 58;
+    return { x: G.thief.x + dir, y: G.thief.y - 84 };
+  }
+  return { x: G.thief.x, y: G.thief.y - 62 };
+};
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -315,22 +327,26 @@ SP.renderStage = function (ctx, G) {
     if (!G.masksTaken[idx]) drawGoldMask(ctx, mask.x, mask.y, G.time);
   });
   level.curtains.forEach(function (c) { drawCurtain(ctx, c); });
-  // Room names (non-solid labels): each act reads as a set of rooms.
-  // Drawn after curtains, before crates/walls, so no curtain swallows
-  // a letter: Act II's curtain at x150 used to cover the O in
-  // PROP STORE in shots 2-3. No label crosses a crate or wall in any
-  // act, so nothing new is occluded by this order.
-  (level.rooms || []).forEach(function (room) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 2;
-    ctx.strokeRect(room.x, room.y, room.w, room.h);
-    ctx.fillStyle = 'rgba(255,255,255,0.30)';
-    ctx.font = '700 20px system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(room.name, room.x + 10, room.y + 28);
-  });
   level.crates.forEach(function (c) { drawCrate(ctx, c); });
   level.walls.forEach(function (w) { drawWall(ctx, w); });
   G.lamps.forEach(function (lamp) { drawStageLamp(ctx, lamp, G.time); });
+  // Room names (non-solid labels): each act reads as a set of rooms.
+  // Drawn after curtains, crates, walls and lamp rails, so no
+  // curtain, patrol dotted line or lamp rail strikes through a word
+  // (Act III BACKSTAGE sat under the east lamp rail).
+  (level.rooms || []).forEach(function (room) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 2;
+    ctx.strokeRect(room.x, room.y, room.w, room.h);
+    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    // Opaque backing so a lamp rail / patrol dotted line behind the
+    // word cannot strike through the letters.
+    ctx.fillStyle = 'rgba(10,14,24,0.72)';
+    ctx.fillRect(room.x + 6, room.y + 8,
+      ctx.measureText(room.name).width + 10, 26);
+    ctx.fillStyle = 'rgba(255,255,255,0.42)';
+    ctx.fillText(room.name, room.x + 10, room.y + 28);
+  });
   drawPebbles(ctx, G);
   G.guards.forEach(function (guard) { drawGuard(ctx, G, guard); });
   (G.puppets || []).forEach(function (puppet) { drawPuppet(ctx, G, puppet); });
@@ -783,7 +799,7 @@ function drawThief(ctx, G) {
   // could otherwise read as an NPC).
   ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.ellipse(t.x, t.y + 30, 34, 12, 0, 0, 7); ctx.stroke();
-  if ((G.shotName || t.lit) && !G.showAnnotations) plate(ctx, t.x, t.y - 62, 'YOU', 28, '#ffd98a', 'center');
+  if ((G.shotName || t.lit) && !G.showAnnotations) { var youAt = SP.youPlateCenter(G); plate(ctx, youAt.x, youAt.y, 'YOU', 28, '#ffd98a', 'center'); };
   var fx = Math.cos(t.facing), fy = Math.sin(t.facing);
   var squash = t.crouching ? 0.8 : 1;
   // Red scarf trail — the one accent that survives darkness.
@@ -1018,7 +1034,7 @@ SP.routeLabelLayout = function (G) {
   var colors = ['#7bf1d3', '#ffffff', '#ffc740'];
   var cam = G.shotCamera;
   var labelAt = cam ? {
-    TIMING: { x: 760, y: 250 }, SHADOW: { x: 300, y: 520 }, RISK: { x: 1050, y: 500 }
+    TIMING: { x: 500, y: 560 }, SHADOW: { x: 105, y: 360 }, RISK: { x: 780, y: 190 }
   } : {
     // TIMING in open space right of the centre wall (was 700,290: the
     // wall at x620-648 swallowed the T); SHADOW above the bottom crate
@@ -1026,7 +1042,7 @@ SP.routeLabelLayout = function (G) {
     TIMING: { x: 760, y: 290 }, SHADOW: { x: 330, y: 470 }, RISK: { x: 920, y: 300 }
   };
   var frac = cam ?
-    { TIMING: 0.42, SHADOW: 0.38, RISK: 0.62 } :
+    { TIMING: 0.412, SHADOW: 0.162, RISK: 0.575 } :
     { TIMING: 0.45, SHADOW: 0.55, RISK: 0.58 };
   return G.level.routes.map(function (route, idx) {
     var anchorW = pointAlongRoute(route.points, frac[route.name] || 0.4);

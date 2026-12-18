@@ -99,11 +99,14 @@ SP.LEVELS = [
       { x: 430, y: 560, w: 300, h: 24 },
       { x: 700, y: 560, w: 120, h: 24 }
     ],
+    // East crates sit clear of the x1090 patrol line and the west
+    // patrol runs at x170, clear of the west crate: guards used to
+    // walk through all three crates.
     crates: [
       { x: 200, y: 360, w: 130, h: 52 },
       { x: 560, y: 300, w: 120, h: 52 },
-      { x: 960, y: 470, w: 130, h: 52 },
-      { x: 1046, y: 300, w: 56, h: 110 }
+      { x: 900, y: 470, w: 130, h: 52 },
+      { x: 1020, y: 300, w: 40, h: 90 }
     ],
     curtains: [
       { x: 640, y: 150, w: 26, h: 190 },
@@ -115,7 +118,7 @@ SP.LEVELS = [
       { x1: 920, y1: 222, x2: 1150, y2: 222, speed: 37, phase: 0.45, radius: 256 }
     ],
     guards: [
-      { kind: 'patrol', path: [{ x: 250, y: 262 }, { x: 250, y: 470 }], speed: 70 },
+      { kind: 'patrol', path: [{ x: 170, y: 262 }, { x: 170, y: 470 }], speed: 70 },
       { kind: 'lamp-bearer', path: [{ x: 560, y: 452 }, { x: 790, y: 452 }], speed: 60 },
       { kind: 'patrol', path: [{ x: 1090, y: 560 }, { x: 1090, y: 330 }], speed: 72 }
     ],
