@@ -17,7 +17,7 @@ var G = {
   shadow: null, detection: { value: 0, cause: 'shadow', guard: null },
   masksTaken: [false, false, false], dousable: null,
   time: 0, actTime: 0, toastFor: 0, showRoutes: false, showAnnotations: false, frozen: false,
-  stats: { shadowSeen: 0, bodySeen: 0, fooled: 0 }, seenFlags: {}
+  stats: { shadowSeen: 0, bodySeen: 0, fooled: 0, nearMiss: 0 }, seenFlags: {}, footstepRipples: []
 };
 
 SP.startAct = function (G, actIndex) {
@@ -42,7 +42,8 @@ SP.startAct = function (G, actIndex) {
   G.shotCaption = null;
   G.shotCallouts = null;
   G.shotCamera = null;
-  G.stats = { shadowSeen: 0, bodySeen: 0, fooled: 0 };
+  G.stats = { shadowSeen: 0, bodySeen: 0, fooled: 0, nearMiss: 0 };
+  G.footstepRipples = [];
   G.seenFlags = {};
   SP.updateMovingStageLamps(G.lamps, G.time, 0);
   SP.refreshDerived(G);
@@ -145,11 +146,15 @@ function update(dt) {
     }
     SP.updateGuardPatrols(guard, G.thief, exposure, dt, G.level, events);
   });
+  SP.updateGuardFootsteps(G, dt, events);
+  SP.updateNearMissAlarm(G, dt, events);
   SP.updatePuppets(G, dt, events);
   SP.updatePebbles(G.pebbles, dt, G.guards, G.level, events);
   SP.refreshDerived(G);
   events.forEach(function (e) {
     if (e.type === 'step') SP.soundStep(e.loud);
+    else if (e.type === 'guard-step') SP.soundGuardStep(e.pan, e.volume);
+    else if (e.type === 'near-miss') SP.soundNearMiss();
     else if (e.type === 'pebble-land') SP.soundPebble();
     else if (e.type === 'suspicious') SP.soundSuspicious();
     else if (e.type === 'alert') SP.soundAlert();

@@ -67,17 +67,110 @@ SP.callout = callout;
 // the original banner + caption band. In a shot, the banner and its
 // caption merge into ONE line (y64-108) and the stage viewport grows
 // from y150-624 to y108-632; the world is then drawn through a
-// ~1.3x camera cropped to the action area (cover/puppet 1.3x; the
-// routes plan uses 1.12x and the debrief action frame 1.22x, the
-// largest scales that keep their full action in frame — the routes
-// span west route point to EXIT plate edge is ~999 world px against
-// a 985px-wide 1.3x viewport and exit door top to bottom lamp ~439px
-// against 403px of height; debrief exit door top to lamp-bearer feet
-// is ~426px). HUD strips stay screen-space and
+// camera at exactly 1x: entities keep their normal-play size and the
+// full stage (BOUNDS) sits inside the frame with a themed back wall
+// above it — no cropped action, no empty void. Cones, shadows and
+// lamp pools are clipped to BOUNDS, so nothing leaks past the stage
+// edge into the wall band or the HUD strip.
+// HUD strips stay screen-space and
 // unzoomed. Callout plates and route labels are screen-space in shot
 // mode (bx/by are screen px, tx/ty stay world targets); entity plates
 // (YOU, EXIT, ? bubble) scale with the world, which is the point.
 SP.SHOT_STAGE = { y: 108, h: 524 }; // y108..632, above the HUD strip
+// Per-act set dressing: each act is a different place, not one room
+// repainted. Floor palette + ambient tint + non-solid props (floor
+// decals drawn under cones, routes and entities, so a prop can never
+// cover a route line, mask or body). Prop rects are data so the
+// validator can check contrast and clearance from masks/spawn/exit.
+SP.ACT_THEMES = [
+  { name: 'rehearsal', floor: '#17384a', boards: 'rgba(6,22,34,0.55)',
+    rug: 'rgba(43,96,118,0.36)', rugEdge: 'rgba(160,220,235,0.30)',
+    wall: '#102733', ambient: 'rgba(90,170,200,0.05)', accent: '#9fd8e8',
+    props: [{ kind: 'ladder', x: 44, y: 330, w: 26, h: 170 },
+      { kind: 'tape', x: 452, y: 548, w: 54, h: 54 },
+      { kind: 'tape', x: 1010, y: 548, w: 54, h: 54 }] },
+  { name: 'prop-store', floor: '#3b3122', boards: 'rgba(24,17,8,0.55)',
+    rug: 'rgba(96,84,44,0.38)', rugEdge: 'rgba(230,200,130,0.30)',
+    wall: '#2a2115', ambient: 'rgba(220,170,90,0.06)', accent: '#e6c882',
+    props: [{ kind: 'shelf', x: 56, y: 156, w: 300, h: 20 },
+      { kind: 'rolls', x: 1196, y: 330, w: 34, h: 220 },
+      { kind: 'shelf', x: 700, y: 156, w: 220, h: 20 }] },
+  { name: 'opening-night', floor: '#33202e', boards: 'rgba(20,8,16,0.55)',
+    rug: 'rgba(110,34,51,0.55)', rugEdge: 'rgba(255,199,64,0.45)',
+    wall: '#24141f', ambient: 'rgba(255,120,120,0.05)', accent: '#ffc740',
+    props: [{ kind: 'footlights', x: 70, y: 606, w: 180, h: 16 },
+      { kind: 'footlights', x: 430, y: 606, w: 300, h: 16 },
+      { kind: 'aisle', x: 180, y: 470, w: 90, h: 140 },
+      { kind: 'footlights', x: 1040, y: 606, w: 180, h: 16 }] },
+  { name: 'encore', floor: '#2c1d47', boards: 'rgba(14,7,30,0.55)',
+    rug: 'rgba(75,42,110,0.50)', rugEdge: 'rgba(255,215,130,0.50)',
+    wall: '#1d1233', ambient: 'rgba(170,120,255,0.06)', accent: '#ffd782',
+    props: [{ kind: 'swag', x: 40, y: 152, w: 240, h: 30 },
+      { kind: 'swag', x: 820, y: 152, w: 220, h: 30 },
+      { kind: 'stars', x: 480, y: 560, w: 320, h: 44 }] }
+];
+function drawActThemeProps(ctx, theme) {
+  theme.props.forEach(function (pr) {
+    ctx.save();
+    if (pr.kind === 'ladder') {
+      ctx.strokeStyle = 'rgba(220,235,245,0.55)'; ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(pr.x + 4, pr.y); ctx.lineTo(pr.x + 4, pr.y + pr.h);
+      ctx.moveTo(pr.x + pr.w - 4, pr.y); ctx.lineTo(pr.x + pr.w - 4, pr.y + pr.h);
+      ctx.stroke(); ctx.lineWidth = 4;
+      for (var y = pr.y + 18; y < pr.y + pr.h; y += 30) {
+        ctx.beginPath(); ctx.moveTo(pr.x + 4, y); ctx.lineTo(pr.x + pr.w - 4, y); ctx.stroke();
+      }
+    } else if (pr.kind === 'tape') {
+      ctx.strokeStyle = 'rgba(255,240,180,0.65)'; ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(pr.x, pr.y); ctx.lineTo(pr.x + pr.w, pr.y + pr.h);
+      ctx.moveTo(pr.x + pr.w, pr.y); ctx.lineTo(pr.x, pr.y + pr.h);
+      ctx.stroke();
+    } else if (pr.kind === 'shelf') {
+      ctx.fillStyle = 'rgba(122,84,44,0.85)'; ctx.fillRect(pr.x, pr.y, pr.w, pr.h);
+      ctx.fillStyle = 'rgba(240,220,180,0.75)';
+      for (var x = pr.x + 14; x < pr.x + pr.w - 20; x += 44) ctx.fillRect(x, pr.y + 4, 26, 12);
+    } else if (pr.kind === 'rolls') {
+      for (var i = 0; i < 3; i++) {
+        ctx.fillStyle = ['rgba(150,110,70,0.8)', 'rgba(110,130,120,0.8)', 'rgba(160,90,90,0.8)'][i];
+        roundRect(ctx, pr.x + i * 11, pr.y, 9, pr.h, 4); ctx.fill();
+      }
+    } else if (pr.kind === 'footlights') {
+      for (var fx = pr.x + 12; fx < pr.x + pr.w; fx += 52) {
+        ctx.fillStyle = 'rgba(255,199,64,0.30)';
+        ctx.beginPath(); ctx.arc(fx, pr.y + 8, 13, 0, 7); ctx.fill();
+        ctx.fillStyle = '#ffdf8a';
+        ctx.beginPath(); ctx.arc(fx, pr.y + 8, 5, 0, 7); ctx.fill();
+      }
+    } else if (pr.kind === 'aisle') {
+      ctx.fillStyle = 'rgba(140,36,54,0.45)'; ctx.fillRect(pr.x, pr.y, pr.w, pr.h);
+      ctx.strokeStyle = 'rgba(255,199,64,0.55)'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(pr.x, pr.y); ctx.lineTo(pr.x, pr.y + pr.h);
+      ctx.moveTo(pr.x + pr.w, pr.y); ctx.lineTo(pr.x + pr.w, pr.y + pr.h);
+      ctx.stroke();
+    } else if (pr.kind === 'swag') {
+      ctx.fillStyle = 'rgba(91,33,64,0.92)';
+      ctx.beginPath();
+      ctx.moveTo(pr.x, pr.y); ctx.lineTo(pr.x + pr.w, pr.y);
+      ctx.quadraticCurveTo(pr.x + pr.w / 2, pr.y + pr.h * 2.1, pr.x, pr.y);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,215,130,0.65)'; ctx.lineWidth = 4; ctx.stroke();
+    } else if (pr.kind === 'stars') {
+      ctx.fillStyle = 'rgba(255,215,130,0.55)';
+      for (var sx = pr.x + 16; sx < pr.x + pr.w; sx += 54) {
+        var sy = pr.y + 12 + ((sx * 7) % 22);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 9); ctx.lineTo(sx + 3, sy - 3); ctx.lineTo(sx + 9, sy - 3);
+        ctx.lineTo(sx + 4, sy + 2); ctx.lineTo(sx + 6, sy + 9); ctx.lineTo(sx, sy + 4);
+        ctx.lineTo(sx - 6, sy + 9); ctx.lineTo(sx - 4, sy + 2); ctx.lineTo(sx - 9, sy - 3);
+        ctx.lineTo(sx - 3, sy - 3); ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.restore();
+  });
+}
 SP.worldToScreen = function (G, x, y) {
   var c = G.shotCamera;
   if (!c) return { x: x, y: y };
@@ -168,9 +261,15 @@ SP.renderStage = function (ctx, G) {
   var visH = cam ? SP.SHOT_STAGE.h / cam.scale : 570;
   var floorX = cam ? cam.cx - 8 : 0;
   var floorY = cam ? cam.cy - 8 : 150;
-  ctx.fillStyle = '#1b3a4d';
+  var theme = SP.ACT_THEMES[G.actIndex] || SP.ACT_THEMES[0];
+  // Back wall above / around the stage floor, themed per act.
+  ctx.fillStyle = theme.wall;
   ctx.fillRect(floorX, floorY, visW + (cam ? 16 : 0), visH + (cam ? 16 : 0));
-  ctx.strokeStyle = 'rgba(8,24,36,0.55)';
+  ctx.fillStyle = theme.floor;
+  ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.fillStyle = theme.ambient;
+  ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.strokeStyle = theme.boards;
   ctx.lineWidth = 2;
   for (i = 0; i < 15; i++) {
     ctx.beginPath(); ctx.moveTo(floorX, 150 + i * 38);
@@ -183,30 +282,30 @@ SP.renderStage = function (ctx, G) {
     ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + 34 + rng() * 50, fy); ctx.stroke();
   }
   // Painted stage rug + centre mark: the set reads as a theatre, not a grid.
-  ctx.fillStyle = 'rgba(91,33,64,0.34)';
+  ctx.fillStyle = theme.rug;
   roundRect(ctx, 330, 250, 620, 300, 26); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,217,138,0.28)'; ctx.lineWidth = 4;
+  ctx.strokeStyle = theme.rugEdge; ctx.lineWidth = 4;
   roundRect(ctx, 346, 266, 588, 268, 20); ctx.stroke();
   ctx.beginPath(); ctx.arc(640, 400, 74, 0, 7); ctx.stroke();
   ctx.strokeStyle = '#0d2c30'; ctx.lineWidth = 6;
   ctx.strokeRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6);
   ctx.save();
   ctx.beginPath();
-  if (cam) ctx.rect(cam.cx, cam.cy, visW, visH);
-  else ctx.rect(0, 150, 1280, 474); // floor ends at HUD strip
+  // Everything stage-bound (pools, cones, shadows, routes) clips to
+  // the stage floor itself: nothing leaks past the edge into the back
+  // wall or HUD, in normal play or shots.
+  ctx.rect(b.x, b.y, b.w, b.h);
   ctx.clip();
-  // Lamp light pools (under walls/crates, so cover occludes light).
-  ctx.globalCompositeOperation = 'screen';
-  G.sources.forEach(function (s) {
-    var r = s.radius;
-    ctx.drawImage(poolStamp, s.x - r, s.y - r, r * 2, r * 2);
-  });
-  ctx.globalCompositeOperation = 'source-over';
+  drawActThemeProps(ctx, theme);
+  // Wall-clipped lamp pools over a deepened floor (stage-lighting.js):
+  // cover occludes light, so darkness behind a crate reads as safe.
+  SP.drawStageLighting(ctx, G, poolStamp);
   // Vision cones clipped by cover, then the pitch-black cast shadow ON
   // TOP of the cone: the shadow crossing yellow is the hook, so it must
   // stay black there — only the exposed tip segment turns red.
   G.guards.forEach(function (guard) { drawVisionCone(ctx, G, guard); });
   drawPatrolPaths(ctx, G);
+  SP.drawGuardFootstepRipples(ctx, G);
   drawDecoyShadows(ctx, G);
   drawCastShadow(ctx, G);
   // Route plan sits UNDER entities: dashed lines never cross the player
@@ -570,8 +669,11 @@ function drawGuard(ctx, G, guard) {
     ctx.font = '900 64px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(guard.glyph === 'lamp' || guard.glyph === 'ear' ? '?' : guard.glyph, x, gy + 20);
-    drawCauseGlyph(ctx, guard, x + 42, gy - 20);
-  } else if (guard.cautionFor > 0) {
+    drawCauseGlyph(ctx, guard, x + 58, gy - 26);
+  }
+  if (guard.nearMissBadgeFor > 0) {
+    plate(ctx, x, y + 64, 'NEAR MISS', 22, '#ffb703', 'center');
+  } else if (!guard.glyph && guard.cautionFor > 0) {
     // Caution: amber ring at the feet + word label, never colour alone.
     ctx.strokeStyle = '#ffb703'; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.ellipse(x, y + 30, 34, 12, 0, 0, 7); ctx.stroke();
@@ -621,10 +723,10 @@ function drawDecoyShadows(ctx, G) {
     ctx.beginPath();
     shadow.points.forEach(function (pt, i) { i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y); });
     ctx.closePath();
-    ctx.fillStyle = shadow.dark ? 'rgba(255,170,80,0.10)' : 'rgba(255,150,60,0.30)';
+    ctx.fillStyle = shadow.dark ? 'rgba(255,170,80,0.14)' : 'rgba(255,150,60,0.52)';
     ctx.fill();
     ctx.clip();
-    ctx.strokeStyle = 'rgba(255,190,100,0.75)'; ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255,205,120,0.95)'; ctx.lineWidth = 4.5;
     var px = -Math.sin(shadow.angle), py = Math.cos(shadow.angle);
     for (var d = 14; d < shadow.length; d += 26) {
       var cx = puppet.x + Math.cos(shadow.angle) * d;
@@ -638,8 +740,10 @@ function drawDecoyShadows(ctx, G) {
     ctx.beginPath();
     shadow.points.forEach(function (pt, i) { i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y); });
     ctx.closePath();
-    ctx.strokeStyle = '#ffb35c'; ctx.lineWidth = 3.5;
-    ctx.setLineDash([9, 6]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(40,18,4,0.85)'; ctx.lineWidth = 8;
+    ctx.setLineDash([11, 6]); ctx.stroke();
+    ctx.strokeStyle = '#ffb35c'; ctx.lineWidth = 4.5;
+    ctx.stroke(); ctx.setLineDash([]);
   });
 }
 // Paper puppet silhouette on a stick: cream cut-out, stitched edge,
@@ -881,18 +985,22 @@ function drawRouteMap(ctx, G) {
   ctx.fillRect(0, 150, 1280, 570);
   var colors = ['#7bf1d3', '#ffffff', '#ffc740'];
   G.level.routes.forEach(function (route, idx) {
-    var pts = route.points;
-    // Shot plan only: ONE dominant route (TIMING, full alpha, widest)
-    // so the thumbnail reads as a single clear path to the EXIT;
-    // SHADOW/RISK fade to context. Normal play keeps all routes full.
-    var shotAlpha = [1, 0.32, 0.38], shotWidth = [9, 5, 5];
-    ctx.globalAlpha = G.shotCamera ? shotAlpha[idx] : 1;
+    // Lines stop at the exit door's edge, never under the door/plate.
+    var pts = route.points.slice();
+    var last = pts[pts.length - 1], prev = pts[pts.length - 2];
+    var dl = SP.dist(prev.x, prev.y, last.x, last.y) || 1;
+    var stop = Math.max(0, dl - 84);
+    pts[pts.length - 1] = { x: prev.x + (last.x - prev.x) * stop / dl,
+      y: prev.y + (last.y - prev.y) * stop / dl };
+    // All three routes equally bright and wide, in shots too: the
+    // choice between them is the content, fading two hides it.
+    ctx.globalAlpha = 1;
     ctx.strokeStyle = 'rgba(2,6,10,0.9)';
-    ctx.lineWidth = G.shotCamera ? shotWidth[idx] + 5 : 13; ctx.setLineDash([16, 12]);
+    ctx.lineWidth = 13; ctx.setLineDash([16, 12]);
     ctx.beginPath();
     pts.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
     ctx.stroke();
-    ctx.strokeStyle = colors[idx]; ctx.lineWidth = G.shotCamera ? shotWidth[idx] : 8;
+    ctx.strokeStyle = colors[idx]; ctx.lineWidth = 8;
     ctx.beginPath();
     pts.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
     ctx.stroke(); ctx.setLineDash([]);
@@ -910,7 +1018,7 @@ SP.routeLabelLayout = function (G) {
   var colors = ['#7bf1d3', '#ffffff', '#ffc740'];
   var cam = G.shotCamera;
   var labelAt = cam ? {
-    TIMING: { x: 650, y: 250 }, SHADOW: { x: 285, y: 440 }, RISK: { x: 905, y: 300 }
+    TIMING: { x: 760, y: 250 }, SHADOW: { x: 300, y: 520 }, RISK: { x: 1050, y: 500 }
   } : {
     // TIMING in open space right of the centre wall (was 700,290: the
     // wall at x620-648 swallowed the T); SHADOW above the bottom crate
@@ -918,7 +1026,7 @@ SP.routeLabelLayout = function (G) {
     TIMING: { x: 760, y: 290 }, SHADOW: { x: 330, y: 470 }, RISK: { x: 920, y: 300 }
   };
   var frac = cam ?
-    { TIMING: 0.65, SHADOW: 0.35, RISK: 0.88 } :
+    { TIMING: 0.42, SHADOW: 0.38, RISK: 0.62 } :
     { TIMING: 0.45, SHADOW: 0.55, RISK: 0.58 };
   return G.level.routes.map(function (route, idx) {
     var anchorW = pointAlongRoute(route.points, frac[route.name] || 0.4);

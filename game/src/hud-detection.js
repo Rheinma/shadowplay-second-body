@@ -67,7 +67,7 @@ SP.renderHud = function (ctx, G) {
   var det = G.detection;
   var label = det.cause === 'body' ? 'BODY DETECTION' :
     det.cause === 'noise' ? 'NOISE DETECTION' :
-    det.cause === 'decoy' ? 'GUARD FOOLED' : 'SHADOW DETECTION';
+    det.cause === 'decoy' ? 'DECOY SUSPICION' : 'SHADOW DETECTION';
   var pct = Math.round(det.value * 100);
   ctx.fillStyle = 'rgba(6,14,20,0.92)';
   SP.roundRect(ctx, 20, 632, 452, 80, 14); ctx.fill();
@@ -185,7 +185,7 @@ SP.renderOverlay = function (ctx, G) {
     ctx.fillText('Shadow seen ' + G.stats.shadowSeen + '  ·  YOU seen ' + G.stats.bodySeen,
       p.x + 20, p.y + 76);
     ctx.font = '800 22px system-ui, sans-serif';
-    ctx.fillText('Fooled ' + (G.stats.fooled || 0) + '  ·  Masks ' +
+    ctx.fillText('Fooled ' + (G.stats.fooled || 0) + '  ·  Near misses ' + (G.stats.nearMiss || 0) + '  ·  Masks ' +
       G.masksTaken.filter(Boolean).length + '/3  ·  Time ' + fmtTime(G.actTime),
       p.x + 20, p.y + 106);
     ctx.font = '700 20px system-ui, sans-serif';
@@ -250,7 +250,7 @@ SP.renderOverlay = function (ctx, G) {
     ctx.fillText('Times your shadow was seen: ' + G.stats.shadowSeen, 90, 326);
     ctx.fillText('Times YOU were seen: ' + G.stats.bodySeen, 90, 374);
     ctx.fillStyle = '#ffb35c';
-    ctx.fillText('Guards fooled: ' + (G.stats.fooled || 0), 90, 420);
+    ctx.fillText('Guards fooled: ' + (G.stats.fooled || 0) + ' · Near misses: ' + (G.stats.nearMiss || 0), 90, 420);
     // Grade ladder: what each grade means, current grade highlighted.
     ctx.font = '700 28px system-ui, sans-serif';
     var ladder = [

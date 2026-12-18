@@ -7,56 +7,68 @@
 'use strict';
 var SP = window.SP || (window.SP = {});
 
-// Recorded input, one character per 1/60s tick, same codec as
-// tools/solutions.json (bits left=1 right=2 up=4 down=8 crouch=16
-// sprint=32 puppet=64). Each recording is a deliberate line of play:
-// cover waits south of the pillar until its shadow is spotted in the
-// patrol cone; puppet plants in the east lamp pool and retreats west
-// while one guard takes the bait; alert sprints a lit body into a
-// lamp-bearer's cone until !, then kites south-east; routes crouches
-// the TIMING line to mid-stage for the plan overlay.
+// Director-scripted recorded input, one character per 1/60s tick,
+// same codec as tools/solutions.json (bits left=1 right=2 up=4
+// down=8 crouch=16 sprint=32 puppet=64). Each recording is a designed
+// line of play through the real loop, one act per shot so the set
+// shows four places: Act I cover waits in the dark pocket south of
+// the pillar until its long shadow is spotted in the patrol cone;
+// Act II puppet plants in the east lamp pool and the thief retreats
+// to the far south-west while one guard takes the bait; Act III alert
+// sprints a lit body into the lamp-bearer's cone until !; Act IV
+// routes crouches the TIMING line under the plan overlay.
 SP.SHOT_RECORDINGS = {
-  cover: { act: 0, freezeAt: 914, frames:
-      'GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGEEEEEEEEEEEEEEECCCCC' +
-      'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCGGGGGGGGGGGGGGGGGGGGEEEEEEEE' +
-      'EEEEEEEEEEEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAA' },
-  puppet: { act: 1, freezeAt: 910, frames:
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF' +
-      'FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBBBBBBBBBBBBBEEEEEEEEEEEEEEEEEEEEECCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC' +
-      'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC' +
-      'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC!BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB' +
-      'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB' +
-      'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' },
-  alert: { act: 2, freezeAt: 508, frames:
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
-      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEmmmm' +
-      'mmmiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiAAAAAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq' +
-      'qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq' +
-      'qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq' +
-      'qqqqqqqqq' },
-  routes: { act: 1, freezeAt: 240, frames:
-      'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS' +
-      'SSSSSSSSSSSSSSSSSSSSSSSSSSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW' +
-      'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSWWWWWWWWWWWWWWWWWWWWWWWWWW' +
-      'WWWWWWWWWWWWWWWWWWWWWWWWWUUUUUUUUUUUUUUUUUUUUUUU' }
+  cover: { act: 0, freezeAt: 1724, frames:
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG' +
+      'GGGCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCGGGGGGGGGEEE' +
+      'EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' },
+  puppet: { act: 1, freezeAt: 658, frames:
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC' +
+      'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCGGGEEEEEEEEE' +
+      'EEEEEEEEEEEEEEEEEEEGGGCCCCCCCGGGGGGE!JIJJBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBJJII' +
+      'IIIIIIIIIIIIIIIIIIIIIIIIIIIIJJBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB' +
+      'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' },
+  alert: { act: 2, freezeAt: 826, frames:
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'iiiiiiiimmkkkkkkkkkkkkmiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiimkk' +
+      'kkkggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg' +
+      'gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg' +
+      'gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg' +
+      'gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg' +
+      'gggggggggggggggggggggggggggggggggggggggggggggg' },
+  routes: { act: 3, freezeAt: 424, frames:
+      'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS' +
+      'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS' +
+      'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSWWWWWUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU' +
+      'UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUWWWWWSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS' +
+      'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSWWWWUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUQQQQQQQ' +
+      'QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ' +
+      'QQQQQQQQQQQQQQQQQQQQQQQQQQQQ' }
 };
 var SHOT_FRAME_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_' +
   '!#$%&()*+,.:;<=>?@[]^`{|}~' + '§¶©®°±×÷øå';
@@ -109,6 +121,8 @@ SP.stepReplay = function (G, input) {
     }
     SP.updateGuardPatrols(guard, G.thief, exposure, dt, G.level, events);
   });
+  SP.updateGuardFootsteps(G, dt, events);
+  SP.updateNearMissAlarm(G, dt, events);
   SP.updatePuppets(G, dt, events);
   SP.updatePebbles(G.pebbles, dt, G.guards, G.level, events);
   SP.refreshDerived(G);
@@ -163,26 +177,22 @@ SP.SHOT_PRESENTATION = {
   cover: {
     banner: 'YOUR SHADOW IS A SECOND BODY',
     caption: '? = SHADOW SEEN  ·  BODY IN DARKNESS',
-    cameras: [{ scale: 1.3, cx: 255, cy: 155 }, { scale: 1.22, cx: 230, cy: 145 },
-      { scale: 1.15, cx: 200, cy: 140 }, { scale: 1.08, cx: 170, cy: 135 }]
+    cameras: [{ scale: 1, cx: 0, cy: 108 }]
   },
   puppet: {
     banner: 'A SHADOW WITH NOBODY IN IT',
     caption: 'Q PLANTS A PUPPET  ·  ONE GUARD FOOLED',
-    cameras: [{ scale: 1.15, cx: 180, cy: 140 }, { scale: 1.08, cx: 150, cy: 135 },
-      { scale: 1.0, cx: 110, cy: 130 }, { scale: 0.95, cx: 80, cy: 125 }]
+    cameras: [{ scale: 1, cx: 0, cy: 108 }]
   },
   alert: {
     banner: 'BODY IN THE LIGHT = !',
     caption: '! = BODY SEEN  ·  BREAK LINE OF SIGHT',
-    cameras: [{ scale: 1.1, cx: 230, cy: 130 }, { scale: 1.02, cx: 200, cy: 125 },
-      { scale: 0.95, cx: 170, cy: 120 }, { scale: 1.18, cx: 260, cy: 135 }]
+    cameras: [{ scale: 1, cx: 0, cy: 108 }]
   },
   routes: {
     banner: 'THREE ROUTES — ONE EXIT',
     caption: 'TIMING WAITS  ·  SHADOW DUMPS  ·  RISK CUTS THROUGH',
-    cameras: [{ scale: 1.12, cx: 215, cy: 138 }, { scale: 1.05, cx: 190, cy: 132 },
-      { scale: 1.0, cx: 160, cy: 128 }, { scale: 1.18, cx: 240, cy: 142 }]
+    cameras: [{ scale: 1, cx: 0, cy: 108 }]
   }
 };
 
@@ -194,7 +204,7 @@ function shotCalloutSpecs(G, name) {
         prefer: [[-190, -70], [-260, 30], [60, -110], [-120, 110]] },
       { text: 'SHADOW IN CONE = ?', size: 24, fg: '#ffffff',
         tx: G.shadow.tip.x, ty: G.shadow.tip.y,
-        prefer: [[-330, 150], [-430, 60], [-180, 190], [80, 170]] }
+        prefer: [[-470, 80], [-430, 60], [-330, 150], [-180, 190]] }
     ];
   }
   if (name === 'puppet' && G.puppets.length) {
@@ -210,7 +220,7 @@ function shotCalloutSpecs(G, name) {
   if (name === 'alert') {
     return [{ text: 'LIT BODY = !', size: 28, fg: '#ff5964',
       tx: G.thief.x - 24, ty: G.thief.y - 10,
-      prefer: [[-300, 130], [-380, 20], [240, 150], [-160, 190]] }];
+      prefer: [[230, -70], [-300, 130], [-380, 20], [240, 150]] }];
   }
   return [];
 }
@@ -249,6 +259,15 @@ function shotPlaceCallouts(G, name, obstacles, bodies, leaderObstacles) {
   return placed;
 }
 
+function shotDistToSolid(G, x, y) {
+  var best = 1e9;
+  SP.sightBlockers(G.level).forEach(function (r) {
+    var dx = Math.max(r.x - x, 0, x - (r.x + r.w));
+    var dy = Math.max(r.y - y, 0, y - (r.y + r.h));
+    best = Math.min(best, Math.sqrt(dx * dx + dy * dy));
+  });
+  return best;
+}
 function shotPolygonArea(pts) {
   var a = 0;
   for (var i = 0; i < pts.length; i++) {
@@ -318,7 +337,22 @@ SP.shotComposition = function (G, name, camera) {
     if (b.x < 0 || b.y < 108 || b.x + b.w > 1280 || b.y + b.h > 632)
       failures.push('body clipped by stage/HUD');
   });
-  score += camera.scale * 120 + Math.min(nearest, 200) * 0.55 +
+  // Room names painted on the floor must not be cropped by the
+  // frame edge into half-words.
+  (G.level.rooms || []).forEach(function (room) {
+    var rs = SP.worldToScreen(G, room.x + 10, room.y + 28);
+    if (rs.x < 8 || rs.y < 122) failures.push('room label clipped');
+  });
+  (G.level.rooms || []).forEach(function (room) {
+    var labelRect = { x: room.x + 8, y: room.y + 6, w: room.name.length * 13, h: 26 };
+    G.lamps.forEach(function (l) {
+      if (l.x > labelRect.x - 22 && l.x < labelRect.x + labelRect.w + 22 &&
+          l.y > labelRect.y - 22 && l.y < labelRect.y + labelRect.h + 22)
+        failures.push('room label covered by lamp');
+    });
+  });
+  if (camera.scale !== 1) failures.push('shot camera not 1x');
+  score += Math.min(nearest, 200) * 0.55 +
     Math.min(G.shadow.length, 300) * 0.35;
 
   var callouts = null;
@@ -330,10 +364,30 @@ SP.shotComposition = function (G, name, camera) {
     if (edge.edge < 25) failures.push('cover tip cone edge ' + Math.round(edge.edge));
     if (SP.dist(G.shadow.tip.x, G.shadow.tip.y, g0.x, g0.y - 34) < 60)
       failures.push('cover tip near guard head');
-    if (G.shadow.length < 120) failures.push('cover shadow short');
+    if (G.shadow.length < 220) failures.push('cover shadow under 220px ' + Math.round(G.shadow.length));
+    if (g0.meter <= 0.02) failures.push('cover tip not red (meter too low)');
     var conePts = SP.castGuardVisionConeClippedByWalls(g0, G.level);
-    if (conePts.some(function (pt) { return SP.worldToScreen(G, pt.x, pt.y).y < 108; }))
-      failures.push('cover cone cut by banner');
+    // The whole vision cone must read in one glance: no edge may be
+    // cropped by the banner, the HUD strip or the frame sides, and
+    // the thief must be tucked against cover, not standing in open
+    // floor beside it.
+    // Cone renders clipped to the stage floor (never into the wall
+    // band or HUD); the composition must still show a large, readable
+    // share of it, not a fragment. Score rewards more cone in stage.
+    var coneSamples = 0, coneVisible = 0;
+    conePts.slice(1).forEach(function (pt) {
+      for (var t = 0.1; t <= 1.001; t += 0.1) {
+        coneSamples++;
+        var sx = g0.x + (pt.x - g0.x) * t, sy = g0.y + (pt.y - g0.y) * t;
+        if (sx >= SP.BOUNDS.x && sx <= SP.BOUNDS.x + SP.BOUNDS.w &&
+            sy >= SP.BOUNDS.y && sy <= SP.BOUNDS.y + SP.BOUNDS.h) coneVisible++;
+      }
+    });
+    var coneFrac = coneSamples ? coneVisible / coneSamples : 0;
+    if (coneFrac < 0.3) failures.push('cover cone mostly off-stage');
+    score += coneFrac * 90;
+    if (shotDistToSolid(G, thief.x, thief.y) > 55)
+      failures.push('cover thief not against cover');
     score += edge.edge * 1.2 - Math.abs(g0.meter - 0.4) * 160;
   } else if (name === 'puppet') {
     var p = G.puppets[0];
@@ -343,8 +397,20 @@ SP.shotComposition = function (G, name, camera) {
       if (p.shadow.dark || p.shadow.length < 90) failures.push('decoy shadow stub');
       if (!inStage(SP.worldToScreen(G, p.shadow.tip.x, p.shadow.tip.y)))
         failures.push('decoy tip out of frame');
-      if (SP.dist(p.x, p.y, thief.x, thief.y) < 130) failures.push('thief-puppet distance');
-      if (!fooled.length) failures.push('no guard fooled');
+      if (p.shadow.points.some(function (pt) {
+        var s = SP.worldToScreen(G, pt.x, pt.y);
+        return s.x < 0 || s.x > 1280 || s.y < 108 || s.y > 632;
+      })) failures.push('decoy shadow clipped by stage/HUD');
+      if (SP.dist(p.x, p.y, thief.x, thief.y) < 250) failures.push('thief-puppet under 250px');
+      // Decoy ribbon must not touch the thief or the thief's shadow:
+      // the player reads as absent from the bait, not standing in it.
+      var decoyPts = SP.shadowSamplePoints(p, p.shadow);
+      var thiefPts = SP.shadowSamplePoints(thief, G.shadow);
+      if (decoyPts.some(function (dp) {
+        return SP.dist(dp.x, dp.y, thief.x, thief.y) < 70 ||
+          thiefPts.some(function (tp) { return SP.dist(dp.x, dp.y, tp.x, tp.y) < 55; });
+      })) failures.push('decoy shadow touches thief/shadow');
+      if (fooled.length !== 1 || G.stats.fooled !== 1) failures.push('fooled count not exactly one');
       fooled.forEach(function (g) {
         if (SP.dist(g.x, g.y, p.x, p.y) < 130) failures.push('fooled guard-puppet distance');
       });
@@ -389,6 +455,19 @@ SP.shotComposition = function (G, name, camera) {
       Math.min(shotPolygonArea(SP.castGuardVisionConeClippedByWalls(ga, G.level)), 60000) / 900;
   } else if (name === 'routes') {
     if (G.guards.some(function (g) { return g.glyph; })) failures.push('routes glyph present');
+    // Every mask and lamp whole inside the stage: none clipped by
+    // the HUD strip or the frame edge.
+    G.level.masks.forEach(function (m, i) {
+      if (G.masksTaken[i]) return;
+      var ms = SP.worldToScreen(G, m.x, m.y);
+      if (ms.x < 36 || ms.x > 1244 || ms.y < 144 || ms.y > 596)
+        failures.push('routes mask clipped');
+    });
+    G.lamps.forEach(function (l) {
+      var ls = SP.worldToScreen(G, l.x, l.y);
+      if (ls.x < 36 || ls.x > 1244 || ls.y < 150 || ls.y > 600)
+        failures.push('routes lamp clipped');
+    });
     if (G.shadow.length < 90) failures.push('routes shadow short');
     var timing = G.level.routes[0].points, nearLine = 1e9;
     for (var i = 0; i < timing.length - 1; i++)

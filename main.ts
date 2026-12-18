@@ -1,29 +1,38 @@
-// SHADOWPLAY
+// SHADOWPLAY — your shadow is a second body
 //
 // CONCEPT
-// Your shadow is a second body: stage lamps throw it long across the
-// floor, so hiding the thief is not enough — the shadow must hide too.
-// Guards watch shadows, not just people.
+// Every stage lamp throws the thief's shadow long across the boards,
+// and guards watch shadows, not just people: hide the body behind
+// cover and the shadow still crosses the cone and earns a ?. Walls,
+// crates and curtains clip vision cones, cast shadows and lamp pools
+// alike, so darkness behind cover is genuinely safe.
 //
 // MECHANICS
-// Shadow in a cone earns ? and an investigation at its tip; a lit body
-// drives the meter to !. Walls, crates and curtains clip cones and
-// cast shadows alike. Moving rail lamps, dousable lamps guards relight,
-// pebble noise, crouch-shortened shadow, loud sprint, wary CAUTION.
-// Q plants a paper puppet (2/act): its shadow baits guards, never alerts.
+// Graded detection with recovery: shadow in a cone earns ? and an
+// investigation at its tip, a lit body drives the meter to !, crouch
+// physically shortens the shadow, sprint is loud. Moving rail lamps
+// guards relight after a douse, pebble noise, wary CAUTION after a
+// failed search, near-miss badge + count when a hot meter cools.
+// Guard footsteps ripple on the boards and tap panned to his side.
+// Q plants a paper puppet (2/act): its shadow baits guards, capped
+// below alert so it never alerts, torn by a fooled guard who stays cautious.
 //
 // CONTENT
-// 4 acts, 3 routes per act (TIMING / SHADOW / RISK), 3 guard kinds
-// (patrol, lamp-bearer, stationary sweeper), 3 gold masks per act.
-// Debrief grades GHOST / SHADOW / SPOTTED with shadow-seen, body-seen
-// and guards-fooled counts. Short acts built for replay.
+// 4 acts (rehearsal, prop store, opening night, encore — each its own
+// set: palette, ambient, props), 3 routes per act (TIMING / SHADOW /
+// RISK), 12 routes with recorded solution replays, 3 guard kinds
+// (patrol, lamp-bearer whose lantern lengthens your shadow,
+// stationary sweeper), 3 gold masks per act, GHOST / SHADOW /
+// SPOTTED debrief grades with shadow-seen, body-seen, guards-fooled
+// and near-miss counts. Screenshots are director-scripted input
+// replays, one act per shot, frozen by a composition selector.
 //
-// VERIFICATION AND KNOWN LIMITS
-// tools/solve.mjs recordings in tools/solutions.json replayed by
-// tools/validate.mjs; full-loop browser playtest in
-// tools/tier3-playtest.mjs. Limits: a short game; Act III RISK and
-// Act IV route labels are approximate; the puppet is a diversion,
-// not a required key. Detail in README.md Limitations.
+// VERIFICATION
+// tools/solve.mjs proves all 12 routes and writes the recordings in
+// tools/solutions.json; tools/validate.mjs replays them and checks
+// composition, themes, lighting, footsteps and near-miss rules;
+// tools/tier3-playtest.mjs runs the full menu-to-debrief loop.
+// Honest limits are listed in README.md Limitations.
 //
 // Static offline game/ (classic scripts, no network); this program
 // hands game/ and screenshots/ to /output with dossier.json.

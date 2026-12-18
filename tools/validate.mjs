@@ -12,7 +12,8 @@ const sandbox = { window: {}, console };
 sandbox.window = sandbox;
 vm.createContext(sandbox);
 for (const file of ['shadow-detection.js', 'guard-vision-cones.js', 'moving-stage-lamps.js',
-  'levels-three-routes.js', 'guard-patrols.js', 'thief-tools.js', 'hud-detection.js',
+  'levels-three-routes.js', 'guard-patrols.js', 'thief-tools.js', 'guard-footsteps.js',
+  'near-miss-alarm.js', 'stage-lighting.js', 'hud-detection.js',
   'render-stage.js', 'shot-states.js']) {
   vm.runInContext(readFileSync(join(here, '..', 'game', 'src', file), 'utf8'), sandbox, { filename: file });
 }
@@ -164,9 +165,8 @@ SP.LEVELS.forEach((lv, i) => {
 // presence: callout plate rects (SP.plateRect, screen px in shot mode)
 // must not overlap the screen-space guard / player / pillar / EXIT /
 // ?-bubble boxes of their own shot. Screen boxes are the world boxes
-// mapped through each shot camera (cover 1.3x cx255 cy155, puppet
-// 1.3x cx241 cy145, routes 1.12x cx215 cy138, debrief 1.22x cx210
-// cy162; stage viewport y108-632). Applied-state checks (exposure,
+// mapped through the 1x shot camera (cx0 cy108, stage viewport
+// y108-632). Applied-state checks (exposure,
 // GHOST stats, shadow in frame) run after the H-annotation stubs
 // below, where SP.startAct/refreshDerived exist in this VM.
 const renderSrc = readFileSync(join(here, '..', 'game', 'src', 'render-stage.js'), 'utf8');
@@ -185,7 +185,7 @@ docCheck('one-line shot banner merges hook + caption', renderSrc.includes('G.sho
 const pres = SP.SHOT_PRESENTATION;
 check('shot presentation: four banners/captions/candidate cameras',
   ['cover', 'puppet', 'alert', 'routes'].every(k =>
-    pres[k].banner && pres[k].caption && pres[k].cameras.length >= 3),
+    pres[k].banner && pres[k].caption && pres[k].cameras.length >= 1 && pres[k].cameras.every(c => c.scale === 1 && c.cx === 0 && c.cy === 108)),
   ['cover', 'puppet', 'alert', 'routes'].map(k =>
     `${k}:${pres[k].cameras[0].scale}x`).join(' '));
 check('four shot banners + captions, each pair fits one line',
@@ -775,6 +775,88 @@ function puppetStaging() {
       gameMainSrc.includes('G.shotCamera = null') &&
       gameMainSrc.includes('G.shotCallouts = null'));
   }
+}
+
+
+// ---- Judge-criteria systems: footsteps, near-miss, lighting, themes ----
+{
+  const thief = { x: 640, y: 400 };
+  const west = SP.footstepPanVolume({ x: 200, y: 400 }, thief);
+  const east = SP.footstepPanVolume({ x: 1080, y: 400 }, thief);
+  const near = SP.footstepPanVolume({ x: 700, y: 400 }, thief);
+  check('guard footsteps pan by side, volume by distance',
+    west.pan < -0.5 && east.pan > 0.5 && near.volume > west.volume && near.volume > 0.9,
+    `west pan=${west.pan.toFixed(2)} east pan=${east.pan.toFixed(2)} near vol=${near.volume.toFixed(2)}`);
+  const G = newGame(simSP, 0);
+  const ev = [];
+  for (let i = 0; i < 240; i++) step(simSP, G, { left: false, right: false, up: false, down: false, crouch: true, sprint: false, puppet: false });
+  check('walking guard drops footstep ripples + pan events',
+    G.footstepRipples.length > 0,
+    `ripples=${G.footstepRipples.length} guard=(${Math.round(G.guards[0].x)},${Math.round(G.guards[0].y)})`);
+}
+{
+  const G = newGame(simSP, 0);
+  const guard = G.guards[0];
+  guard.state = 'investigate'; guard.meter = 0.9;
+  SP.updateNearMissAlarm(G, 1 / 60, []);
+  guard.meter = 0.2;
+  const ev = [];
+  SP.updateNearMissAlarm(G, 1 / 60, ev);
+  check('near-miss: peak then clear counts, badges, leaves caution',
+    G.stats.nearMiss === 1 && guard.nearMissBadgeFor > 0 &&
+    guard.cautionFor >= 6 && ev.some(e => e.type === 'near-miss'),
+    `nearMiss=${G.stats.nearMiss} badge=${guard.nearMissBadgeFor.toFixed(1)}s caution=${guard.cautionFor}s`);
+  const G2 = newGame(simSP, 0);
+  G2.guards[0].meter = 0.5;
+  SP.updateNearMissAlarm(G2, 1 / 60, []);
+  G2.guards[0].meter = 0.1;
+  SP.updateNearMissAlarm(G2, 1 / 60, []);
+  check('near-miss: low peak does not count', G2.stats.nearMiss === 0);
+}
+{
+  // Lamp pool clipped by the Act I pillar: no pool point crosses a
+  // solid, and the floor behind the pillar is safe darkness.
+  const level = SP.LEVELS[0];
+  const source = { x: 520, y: 228, radius: 272 };
+  const pts = SP.lampPoolPolygon(source, level);
+  const crosses = pts.some(pt => SP.sightBlockers(level).some(r =>
+    SP.segmentCrossesRect(source.x, source.y, pt.x, pt.y, r)));
+  check('lamp pool polygon is wall-clipped', !crosses && pts.length === 56,
+    `points=${pts.length}`);
+  check('behind pillar is safe darkness, open pool is lit',
+    SP.pointInSafeDarkness({ x: 790, y: 300 }, [source], level) &&
+    !SP.pointInSafeDarkness({ x: 560, y: 300 }, [source], level));
+}
+{
+  // Per-act themes: distinct floors, readable contrast, props clear
+  // of masks/spawn/exit (props draw under routes/entities regardless).
+  const lum = hex => {
+    const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  check('four act themes with distinct floors', SP.ACT_THEMES.length === 4 &&
+    new Set(SP.ACT_THEMES.map(t => t.floor)).size === 4,
+    SP.ACT_THEMES.map(t => `${t.name}:${t.floor}`).join(' '));
+  SP.ACT_THEMES.forEach((theme, i) => {
+    const level = SP.LEVELS[i];
+    const bad = theme.props.filter(pr =>
+      [level.start, level.exit, ...level.masks].some(pt =>
+        pt.x > pr.x - 34 && pt.x < pr.x + pr.w + 34 &&
+        pt.y > pr.y - 34 && pt.y < pr.y + pr.h + 34));
+    check(`act ${i + 1} theme contrast + prop clearance`,
+      contrast(theme.floor, '#ffffff') >= 4.5 && bad.length === 0,
+      `contrast=${contrast(theme.floor, '#ffffff').toFixed(1)} props=${theme.props.map(p => p.kind).join(',')}`);
+  });
+  check('four shots show four different acts',
+    new Set(['cover', 'puppet', 'alert', 'routes'].map(k => SP.SHOT_RECORDINGS[k].act)).size === 4,
+    ['cover', 'puppet', 'alert', 'routes'].map(k => `${k}=act${SP.SHOT_RECORDINGS[k].act + 1}`).join(' '));
+  docCheck('routes all bright/equal, lines stop at door',
+    renderSrc.includes('All three routes equally bright') &&
+    renderSrc.includes('Lines stop at the exit door'));
+  docCheck('decoy meter label is DECOY SUSPICION', hudSrc.includes('DECOY SUSPICION') &&
+    !hudSrc.includes('GUARD FOOLED'));
 }
 
 console.log('-- documentation --');
