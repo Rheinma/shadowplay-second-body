@@ -1,15 +1,5 @@
 // Eight acts of a shadow-puppet theatre on four stage layouts:
 // Acts V-VIII re-stage the first four sets with shifted cover,
-// different guard kinds, fuse switches and distinct route waypoints.
-// Each act has three routes of
-// different character — TIMING (wait for the lamp), SHADOW (dump your
-// shadow where no cone looks) and RISK (cut through the light). The exit
-// is visible from the start of every act. The reachability and
-// risk-spread check in tools/validate.mjs checks every route is reachable
-// with a different risk (it is not a full playthrough solver).
-// Room labels (level.rooms) are non-solid names painted on the floor —
-// BACKSTAGE, PROP STORE, FOYER — so each act reads as a set of rooms,
-// not one open board.
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -79,7 +69,7 @@ SP.LEVELS = [
       { kind: 'patrol', path: [{ x: 252, y: 246 }, { x: 540, y: 246 }], speed: 68 },
       { kind: 'lamp-bearer', path: [{ x: 1090, y: 428 }, { x: 806, y: 428 }], speed: 58 }
     ],
-    masks: [{ x: 634, y: 404 }, { x: 240, y: 584 }, { x: 960, y: 238 }],
+    masks: [{ x: 634, y: 412 }, { x: 240, y: 584 }, { x: 960, y: 238 }],
     routes: [
       { name: 'TIMING', points: [{ x: 420, y: 584 }, { x: 620, y: 584 }, { x: 800, y: 500 }, { x: 852, y: 404 }, { x: 760, y: 320 }, { x: 950, y: 294 }, { x: 1152, y: 216 }] },
       { name: 'SHADOW', points: [{ x: 420, y: 584 }, { x: 220, y: 584 }, { x: 260, y: 487 }, { x: 520, y: 487 }, { x: 690, y: 500 }, { x: 760, y: 584 }, { x: 980, y: 584 }, { x: 1100, y: 540 }, { x: 1140, y: 340 }, { x: 1152, y: 216 }] },
@@ -102,9 +92,8 @@ SP.LEVELS = [
       { x: 430, y: 560, w: 300, h: 24 },
       { x: 700, y: 560, w: 120, h: 24 }
     ],
-    // East crates sit clear of the x1090 patrol line and the west
-    // patrol runs at x170, clear of the west crate: guards used to
-    // walk through all three crates.
+    // Crates keep clear of every patrol line (west patrol at x170,
+    // east patrol at x1090), so no guard wedges on a solid.
     crates: [
       { x: 200, y: 360, w: 130, h: 52 },
       { x: 560, y: 300, w: 120, h: 52 },
@@ -125,7 +114,7 @@ SP.LEVELS = [
       { kind: 'lamp-bearer', path: [{ x: 560, y: 452 }, { x: 790, y: 452 }], speed: 60 },
       { kind: 'patrol', path: [{ x: 1090, y: 560 }, { x: 1090, y: 330 }], speed: 72 }
     ],
-    masks: [{ x: 640, y: 222 }, { x: 150, y: 222 }, { x: 980, y: 584 }],
+    masks: [{ x: 584, y: 222 }, { x: 96, y: 296 }, { x: 916, y: 584 }],
     routes: [
       { name: 'TIMING', points: [{ x: 360, y: 584 }, { x: 360, y: 470 }, { x: 640, y: 452 }, { x: 920, y: 320 }, { x: 1152, y: 216 }] },
       { name: 'SHADOW', points: [{ x: 360, y: 584 }, { x: 770, y: 600 }, { x: 920, y: 600 }, { x: 1010, y: 420 }, { x: 1152, y: 216 }] },
@@ -167,7 +156,7 @@ SP.LEVELS = [
       { kind: 'sweeper', x: 640, y: 360, baseFacing: 0, sweepAmp: 1.0, sweepPeriod: 7, coneRange: 330 },
       { kind: 'lamp-bearer', path: [{ x: 900, y: 560 }, { x: 1090, y: 560 }], speed: 60 }
     ],
-    masks: [{ x: 640, y: 222 }, { x: 150, y: 222 }, { x: 980, y: 584 }],
+    masks: [{ x: 584, y: 222 }, { x: 96, y: 296 }, { x: 916, y: 584 }],
     fuses: [{ x: 760, y: 584, lamps: [2] }],
     routes: [
       { name: 'TIMING', points: [{ x: 300, y: 584 }, { x: 360, y: 470 }, { x: 640, y: 452 }, { x: 920, y: 320 }, { x: 1152, y: 216 }] },
@@ -244,7 +233,7 @@ SP.LEVELS = [
       { kind: 'warden', path: [{ x: 252, y: 246 }, { x: 540, y: 246 }], speed: 62 },
       { kind: 'lamp-bearer', path: [{ x: 1090, y: 428 }, { x: 806, y: 428 }], speed: 58 }
     ],
-    masks: [{ x: 634, y: 404 }, { x: 240, y: 584 }, { x: 960, y: 238 }],
+    masks: [{ x: 634, y: 412 }, { x: 240, y: 584 }, { x: 960, y: 238 }],
     fuses: [{ x: 420, y: 584, lamps: [0, 1] }],
     routes: [
       { name: 'TIMING', points: [{ x: 420, y: 584 }, { x: 604, y: 576 }, { x: 786, y: 492 }, { x: 866, y: 416 }, { x: 744, y: 306 }, { x: 964, y: 282 }, { x: 1152, y: 216 }] },
@@ -288,7 +277,7 @@ SP.LEVELS = [
       { kind: 'lamp-bearer', path: [{ x: 560, y: 452 }, { x: 790, y: 452 }], speed: 60 },
       { kind: 'warden', path: [{ x: 1090, y: 560 }, { x: 1090, y: 330 }], speed: 64 }
     ],
-    masks: [{ x: 640, y: 222 }, { x: 150, y: 222 }, { x: 980, y: 584 }],
+    masks: [{ x: 584, y: 222 }, { x: 96, y: 296 }, { x: 916, y: 584 }],
     fuses: [{ x: 360, y: 584, lamps: [1, 2] }],
     routes: [
       { name: 'TIMING', points: [{ x: 360, y: 584 }, { x: 376, y: 458 }, { x: 624, y: 440 }, { x: 906, y: 306 }, { x: 1152, y: 216 }] },
@@ -298,7 +287,7 @@ SP.LEVELS = [
   },
   {
     name: 'ACT VIII — GRAND FINALE',
-    teach: 'Every guard kind at once. Fuse, puppet and patience.',
+    teach: 'Sweeper, warden and patrol at once. Fuse, puppet and patience.',
     puppets: 3,
     start: { x: 300, y: 584 },
     exit: { x: 1152, y: 216 },
@@ -328,12 +317,12 @@ SP.LEVELS = [
       { kind: 'sweeper', x: 640, y: 360, baseFacing: 0, sweepAmp: 1.0, sweepPeriod: 7, coneRange: 330 },
       { kind: 'warden', path: [{ x: 1010, y: 560 }, { x: 1010, y: 360 }], speed: 62 }
     ],
-    masks: [{ x: 640, y: 222 }, { x: 150, y: 222 }, { x: 980, y: 584 }],
+    masks: [{ x: 584, y: 222 }, { x: 96, y: 296 }, { x: 916, y: 584 }],
     fuses: [{ x: 760, y: 584, lamps: [1, 2] }],
     routes: [
-      { name: 'TIMING', points: [{ x: 300, y: 584 }, { x: 344, y: 458 }, { x: 656, y: 440 }, { x: 934, y: 306 }, { x: 1152, y: 216 }] },
-      { name: 'SHADOW', points: [{ x: 300, y: 584 }, { x: 196, y: 576 }, { x: 196, y: 428 }, { x: 618, y: 392 }, { x: 906, y: 416 }, { x: 1152, y: 216 }] },
-      { name: 'RISK', points: [{ x: 300, y: 584 }, { x: 258, y: 352 }, { x: 552, y: 234 }, { x: 806, y: 294 }, { x: 1004, y: 256 }, { x: 1152, y: 216 }] }
+      { name: 'TIMING', points: [{ x: 300, y: 584 }, { x: 344, y: 458 }, { x: 640, y: 440 }, { x: 660, y: 584 }, { x: 900, y: 584 }, { x: 940, y: 310 }, { x: 1152, y: 216 }] },
+      { name: 'SHADOW', points: [{ x: 300, y: 584 }, { x: 196, y: 576 }, { x: 196, y: 416 }, { x: 400, y: 368 }, { x: 400, y: 274 }, { x: 820, y: 258 }, { x: 960, y: 330 }, { x: 1152, y: 216 }] },
+      { name: 'RISK', points: [{ x: 300, y: 584 }, { x: 258, y: 352 }, { x: 405, y: 292 }, { x: 480, y: 292 }, { x: 552, y: 214 }, { x: 816, y: 244 }, { x: 1004, y: 232 }, { x: 1152, y: 216 }] }
     ]
   }
 ];

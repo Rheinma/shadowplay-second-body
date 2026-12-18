@@ -1,7 +1,5 @@
 // Guard footsteps: a walking guard is audible before he is visible.
 // Every stride drops an expanding ripple at his feet (readable at a glance) and a soft boot tap panned toward his side of the
-// stage, louder as he nears the thief. Pure presentation: footsteps
-// never change detection, patrols or the solver recordings.
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -28,7 +26,7 @@ SP.updateGuardFootsteps = function (G, dt, events) {
     guard.stepAcc += moved;
     // Strides shorten when he is hunting: investigate/alert guards
     // tread faster, so their ripples land more often and read as
-    // urgency even at contact-sheet size.
+    // urgency readable across the stage.
     var stride = guard.state === 'alert' || guard.state === 'investigate' ? 30 : 36;
     if (guard.stepAcc >= stride) {
       guard.stepAcc = 0;
@@ -51,9 +49,6 @@ SP.updateGuardFootsteps = function (G, dt, events) {
 
 // Expanding boot-print rings on the boards: double concentric
 // warm-ivory ellipses at high contrast so a stride still reads at
-// 384px contact-sheet scale, brighter when the guard is close
-// enough to hear clearly. Hunting strides (investigate/alert) add
-// directional ticks along his facing.
 SP.drawGuardFootstepRipples = function (ctx, G) {
   (G.footstepRipples || []).forEach(function (r) {
     var t = r.age / r.life;

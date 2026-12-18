@@ -1,8 +1,5 @@
 // Moving stage lamps: each lamp rides a rail across the set, so light —
 // and therefore your shadow's direction and length — never sits still.
-// The union of lit lamps is the light map: it decides silhouette-vs-colour
-// and which lamp casts the detection shadow. Dousing a lamp buys a window;
-// a guard investigates the smoking lamp and relights it.
 'use strict';
 var SP = window.SP || (window.SP = {});
 

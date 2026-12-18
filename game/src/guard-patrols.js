@@ -1,11 +1,5 @@
 // Guard state machine: patrol -> suspicious (?) -> investigate ->
 // alert (!) -> search -> caution -> return to patrol. Caution is the
-// wary phase after a failed investigation/search: the patrol does not
-// reset to innocent — it walks faster and its meter fills 1.5x for a
-// while, labelled CAUTION on the guard and in the HUD strip. Patrols are learnable circuits
-// with pauses and smooth facing turns, never random spins. Noise and
-// shadow sightings send guards to investigate; noise alone never
-// full-alerts (noiseRaisesSuspicionNotAlarm).
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -155,8 +149,6 @@ SP.updateGuardPatrols = function (guard, thief, exposure, dt, level, events) {
       if (guard.kind === 'sweeper') {
         // A decoy shadow turns the sweeper: it stares at the bait
         // (sweep paused) instead of walking to it, so the arc it was
-        // guarding opens while the puppet lives. Real exposure still
-        // wins because decoy is only evaluated when real is none.
         if (guard.stimulus && guard.cause === 'decoy' && guard.decoyHoldFor > 0) {
           guard.facing = SP.turnToward(guard.facing,
             Math.atan2(guard.stimulus.y - guard.y, guard.stimulus.x - guard.x), dt * 2.2);

@@ -1,7 +1,5 @@
 // HUD: one primary threat signal. The detection cluster (label verbatim
 // matching shadowDetectionMeter, huge %, thick bar, ?/! shape) is the
-// loudest element; everything else is corner-anchored and de-emphasised.
-// Triple-coded detection: fill proportion + glyph shape + cone thickening.
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -11,8 +9,6 @@ function fmtTime(sec) {
 }
 // HUD exclusion zones are reserved first: the whole strip y>=632 is HUD
 // only. Spawn, exit, routes, masks and bodies live above it (BOUNDS ends
-// at y=624), so no panel can ever cover the thief. tools/validate.mjs
-// rectangle-checks these panels against spawn/route/mask/exit in all acts.
 SP.HUD_PANELS = [
   { x: 20, y: 632, w: 452, h: 80 },
   { x: 488, y: 632, w: 398, h: 80 },
@@ -101,25 +97,12 @@ SP.renderHud = function (ctx, G) {
   ctx.stroke();
   // Three tidy rows, 12px panel padding, right column right-aligned
   // to x=874 so nothing sits flush on the panel edge.
-  // SP.centreHudSegments is the pure
-  // layout the validator geometry-checks with the longest strings.
-  if (G.shotCamera) {
-    // Shot mode: one tools row only — the control grid is chrome the
-    // dossier frame does not need; detection and masks stay.
-    ctx.font = '800 24px system-ui, sans-serif';
-    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left';
-    ctx.fillText('CLICK=PEBBLE ' + G.thief.pebbles, 512, 682);
-    ctx.fillStyle = G.puppetsLeft > 0 ? '#ffb35c' : '#8fa3b0';
-    ctx.textAlign = 'right';
-    ctx.fillText('Q=PUPPET ' + G.puppetsLeft, 862, 682);
-  } else {
-    SP.centreHudSegments(G, caution).forEach(function (seg) {
-      ctx.font = '800 18px system-ui, sans-serif';
-      ctx.fillStyle = seg.fg;
-      ctx.textAlign = seg.align;
-      ctx.fillText(seg.text, seg.x, seg.y);
-    });
-  }
+  SP.centreHudSegments(G, caution).forEach(function (seg) {
+    ctx.font = '800 18px system-ui, sans-serif';
+    ctx.fillStyle = seg.fg;
+    ctx.textAlign = seg.align;
+    ctx.fillText(seg.text, seg.x, seg.y);
+  });
   ctx.textAlign = 'left';
   // Right strip: masks + honest scope.
   var masks = G.masksTaken.filter(Boolean).length;
@@ -304,7 +287,7 @@ SP.renderOverlay = function (ctx, G) {
       ['SPOTTED', 'your body was seen']
     ];
     ladder.forEach(function (row, i) {
-      var y = 500 + i * 30;
+      var y = 492 + i * 26;
       ctx.fillStyle = row[0] === grade ? '#ffd98a' : '#cfe3ee';
       ctx.fillText((row[0] === grade ? '▶ ' : '    ') + row[0] + ' — ' + row[1], 90, y);
     });

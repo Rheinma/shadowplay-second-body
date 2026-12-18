@@ -1,7 +1,5 @@
 // SHADOWPLAY — every stage lamp throws your shadow ahead of you: hide your
 // body and your shadow still betrays you. 8 acts, 24 routes, 4 guard kinds.
-// Fixed-step loop with clamped frames; classic scripts, fully offline,
-// opens from file:// as well as served.
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -135,8 +133,6 @@ function update(dt) {
   }
   // Spawn grace: while the player is still reading the act toast
   // (no movement input yet, up to 5s) exposure does not register.
-  // The first movement input ends it, so it can never be used to
-  // cross a cone unseen.
   var moving = input.left || input.right || input.up || input.down;
   if (moving) G.spawnGraceFor = 0;
   else if (G.spawnGraceFor > 0) G.spawnGraceFor = Math.max(0, G.spawnGraceFor - dt);

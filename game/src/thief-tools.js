@@ -1,7 +1,5 @@
 // Thief tools edit the room, never act as keys: douse a lamp (E), plant a
 // paper puppet whose shadow draws guards (Q), throw a
-// pebble to pull a guard's eyes (click), crouch to shorten your shadow and
-// silence your steps (Backspace / C / Ctrl), sprint loud and fast (Shift).
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -77,9 +75,6 @@ SP.updatePebbles = function (pebbles, dt, guards, level, events) {
 
 // Puppet decoy (Q): a paper silhouette planted at your feet. It is not
 // hiding and grants no immunity — guards watch shadows, so in lamplight
-// its shadow earns a ? and an investigation at the shadow tip, capped
-// below alert. Two per act; a guard who reaches it tears it and stays
-// cautious, which is the price of the trick.
 SP.PUPPET_ALLOWANCE = 2;
 SP.PUPPET_LIFETIME = 25;
 SP.plantPuppet = function (G) {
@@ -112,8 +107,6 @@ SP.updatePuppets = function (G, dt, events) {
       if (guard.kind === 'sweeper') continue;
       // Only a guard actually fooled by this puppet's shadow can tear
       // it. Alert/search guards ignore it entirely (tearing must never
-      // cancel a chase), and an unfooled guard walking past a dark
-      // puppet has no reason to touch it or turn cautious.
       if (!puppet.fooledGuards[guard.index]) continue;
       if (['patrol', 'suspicious', 'investigate', 'return'].indexOf(guard.state) < 0) continue;
       if (SP.dist(guard.x, guard.y, puppet.x, puppet.y) < 40) { tornBy = guard; break; }
@@ -132,7 +125,7 @@ SP.updatePuppets = function (G, dt, events) {
 };
 
 // Stage fuse switches (E, Acts IV-VIII): one switch toggles its linked
-// lamp pair. Unlike dousing, a fuse is a deliberate circuit state —
+// lamp or lamps. Unlike dousing, a fuse is a deliberate circuit state —
 // no guard relights it, and flipping it back restores the lamps.
 SP.makeFuse = function (def) {
   return { x: def.x, y: def.y, lamps: def.lamps.slice(), on: true };

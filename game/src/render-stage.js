@@ -1,7 +1,5 @@
 // Rendering: saturated amber lamp pools on teal stage boards, plum
 // backdrop, one pitch-black cast shadow as the darkest element. Colour
-// roles are reserved: red = detection only, amber = lamp light only,
-// gold = objective only. Zero shadowBlur; gradients are cached stamps.
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -37,11 +35,8 @@ SP.plate = plate;
 SP.youPlateCenter = function (G) {
   // Alert/routes: offset the YOU plate toward the shadow-tip side,
   // plate never sits on the shadow ribbon it is labelling around.
-  if (G.shotName === 'alert') return { x: G.thief.x, y: G.thief.y + 80 };
-  if (G.shotName === 'routes') {
-    var dir = G.shadow && G.shadow.tip && G.shadow.tip.x < G.thief.x ? -58 : 58;
-    return { x: G.thief.x + dir, y: G.thief.y - 84 };
-  }
+  if (G.shotName === 'alert') return { x: G.thief.x - 74, y: G.thief.y + 22 };
+  if (G.shotName === 'routes') return { x: G.thief.x + 40, y: G.thief.y - 62 };
   return { x: G.thief.x, y: G.thief.y - 62 };
 };
 function roundRect(ctx, x, y, w, h, r) {
@@ -73,10 +68,7 @@ SP.plateRect = function (text, size, bx, by, align) {
 };
 SP.callout = callout;
 // NEAR MISS badge: amber plate with a crimson border, sized to read
-// at contact-sheet scale beside the guard who was slipped.
-// Badge centre: beside the guard, away from the thief, and above
-// the glyph disc when the guard stands too low for a plate below
-// his feet (it would clip into the HUD strip).
+// beside the guard who was slipped, readable across the stage.
 SP.nearMissBadgeCenter = function (G, guard) {
   var side = guard.x <= G.thief.x ? -118 : 118;
   var candidates = [
@@ -163,26 +155,10 @@ function drawDangerVignette(ctx, G) {
 }
 
 // Screenshot camera: shot states only. G.shotCamera
-// is set by SP.applyShotState for the four dossier shots and cleared by
-// SP.startAct, so normal play always renders the full stage at 1x with
-// the original banner + caption band. In a shot, the banner and its
-// caption merge into ONE line (y64-108) and the stage viewport grows
-// from y150-624 to y108-632; the world is then drawn through a
-// camera at exactly 1x: entities keep their normal-play size and the
-// full stage (BOUNDS) sits inside the frame with a themed back wall
-// above it — no cropped action, no empty void. Cones, shadows and
-// lamp pools are clipped to BOUNDS, so nothing leaks past the stage
-// edge into the wall band or the HUD strip.
-// HUD strips stay screen-space and
-// unzoomed. Callout plates and route labels are screen-space in shot
-// mode (bx/by are screen px, tx/ty stay world targets); entity plates
-// (YOU, EXIT, ? bubble) scale with the world, which is the point.
+// is set by SP.applyShotState for the four frozen frames and cleared by
 SP.SHOT_STAGE = { y: 108, h: 524 }; // y108..632, above the HUD strip
 // Per-act set dressing: each act is a different place, not one room
 // repainted. Floor palette + ambient tint + non-solid props (floor
-// decals drawn under cones, routes and entities, so a prop can never
-// cover a route line, mask or body). Prop rects are data so the
-// validator can check contrast and clearance from masks/spawn/exit.
 SP.ACT_THEMES = [
   { name: 'rehearsal', floor: '#17384a', boards: 'rgba(6,22,34,0.55)',
     rug: 'rgba(43,96,118,0.36)', rugEdge: 'rgba(160,220,235,0.30)',
@@ -317,7 +293,7 @@ SP.renderStage = function (ctx, G) {
   var level = G.level, b = SP.BOUNDS, i, cam = G.shotCamera;
   // Paint the full frame first: bands no layer owns (caption band
   // y115-150, HUD gap) must not keep menu-overlay residue — the menu
-  // title's top slice used to linger under the banner in normal play.
+  // title band is repainted every frame in normal play.
   ctx.fillStyle = '#0b1c26';
   ctx.fillRect(0, 0, 1280, 720);
   if (!poolStamp) poolStamp = makePoolStamp();
@@ -438,6 +414,7 @@ SP.renderStage = function (ctx, G) {
   // Route plan sits UNDER entities: dashed lines never cross the player
   // or the EXIT plate, which is drawn last (topmost).
   if (G.showRoutes) drawRouteMap(ctx, G);
+  drawFuseCables(ctx, G);
   level.masks.forEach(function (mask, idx) {
     if (!G.masksTaken[idx]) drawGoldMask(ctx, mask.x, mask.y, G.time);
   });
@@ -448,8 +425,6 @@ SP.renderStage = function (ctx, G) {
   G.lamps.forEach(function (lamp) { drawStageLamp(ctx, lamp, G.time); });
   // Room names (non-solid labels): each act reads as a set of rooms.
   // Drawn after curtains, crates, walls and lamp rails, so no
-  // curtain, patrol dotted line or lamp rail strikes through a word
-  // (Act III BACKSTAGE sat under the east lamp rail).
   (level.rooms || []).forEach(function (room) {
     ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 2;
     ctx.strokeRect(room.x, room.y, room.w, room.h);
@@ -647,6 +622,8 @@ function drawCurtain(ctx, c) {
   ctx.strokeRect(c.x, c.y, c.w, c.h);
 }
 function drawCrate(ctx, c) {
+  ctx.fillStyle = 'rgba(0,0,0,0.42)';
+  ctx.fillRect(c.x + 3, c.y + c.h, c.w, 6);
   ctx.fillStyle = '#8a5a33';
   ctx.fillRect(c.x, c.y, c.w, c.h);
   ctx.fillStyle = '#a06a3c';
@@ -659,6 +636,8 @@ function drawCrate(ctx, c) {
   ctx.stroke();
 }
 function drawWall(ctx, w) {
+  ctx.fillStyle = 'rgba(0,0,0,0.42)';
+  ctx.fillRect(w.x + 3, w.y + w.h, w.w, 6);
   ctx.fillStyle = '#33506b';
   ctx.fillRect(w.x, w.y, w.w, w.h);
   ctx.fillStyle = '#4a7096';
@@ -734,6 +713,21 @@ function drawPebbles(ctx, G) {
     ctx.setLineDash([]);
   }
 }
+// Thin circuit line from each fuse switch to the lamp(s) it controls,
+// under entities, so the linked circuit reads without a callout.
+function drawFuseCables(ctx, G) {
+  (G.fuses || []).forEach(function (fuse) {
+    ctx.strokeStyle = fuse.on ? 'rgba(255,183,71,0.32)' : 'rgba(123,241,211,0.32)';
+    ctx.lineWidth = 3; ctx.setLineDash([7, 7]);
+    fuse.lamps.forEach(function (idx) {
+      var lamp = G.lamps[idx];
+      if (!lamp) return;
+      ctx.beginPath(); ctx.moveTo(fuse.x, fuse.y - 20);
+      ctx.lineTo(lamp.x, lamp.y + 10); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+  });
+}
 function drawFuseSwitch(ctx, fuse) {
   ctx.fillStyle = '#17212b';
   SP.roundRect(ctx, fuse.x - 24, fuse.y - 34, 48, 58, 8); ctx.fill();
@@ -758,7 +752,7 @@ function drawGuard(ctx, G, guard) {
     ctx.setLineDash([]);
   }
   // Upright puppet figure, ~72px tall: cap brim points along facing,
-  // navy uniform + gold buttons read as GUARD at thumbnail size.
+  // navy uniform + gold buttons read as a guard across the stage.
   var fx = Math.cos(guard.facing), fy = Math.sin(guard.facing);
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.beginPath(); ctx.ellipse(x, y + 30, 26, 9, 0, 0, 7); ctx.fill();
@@ -766,7 +760,7 @@ function drawGuard(ctx, G, guard) {
   ctx.beginPath(); ctx.moveTo(x - 9, y + 12); ctx.lineTo(x - 11, y + 30); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x + 9, y + 12); ctx.lineTo(x + 11, y + 30); ctx.stroke();
   // Sweeper: plum uniform + a spotlight lens in the facing hand, so the
-  // third guard kind reads as a different kind at thumbnail size.
+  // third guard kind reads as a different kind across the stage.
   ctx.fillStyle = guard.kind === 'sweeper' ? '#6d28a8' : guard.kind === 'warden' ? '#0f766e' : '#274690';
   ctx.beginPath();
   ctx.moveTo(x - 22, y + 16); ctx.lineTo(x - 17, y - 18);
@@ -821,8 +815,11 @@ function drawGuard(ctx, G, guard) {
     ctx.beginPath(); ctx.arc(x + 40, y + 18, 11, 0, 7); ctx.fill();
     ctx.strokeStyle = '#7a5210'; ctx.lineWidth = 3; ctx.stroke();
   }
-  // ? / ! disc: shape-coded, huge, never colour alone.
-  if (guard.glyph) {
+  // ? / ! disc: shape-coded, huge, never colour alone. A cooled
+  // near-miss guard shows the badge alone, not a stale ? beside it.
+  var showGlyph = guard.glyph &&
+    !(guard.nearMissBadgeFor > 0 && guard.state !== 'alert' && guard.meter < 0.42);
+  if (showGlyph) {
     // Keep the whole disc + cause icon inside the stage floor even
     // when the guard stands near the top edge (alert shot west guard).
     var gy = Math.max(y - 94, SP.BOUNDS.y + 40);
@@ -852,12 +849,27 @@ function drawGuard(ctx, G, guard) {
     ctx.stroke();
   }
 }
+SP.causeGlyphKind = function (guard) {
+  if (guard.cause === 'decoy') return 'decoy';
+  if (guard.cause === 'shadow') return 'shadow';
+  if (guard.cause === 'noise') return 'noise';
+  if (guard.state === 'relight') return 'relight';
+  return 'body';
+};
 function drawCauseGlyph(ctx, guard, x, y) {
   ctx.fillStyle = 'rgba(6,14,20,0.88)';
   ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill();
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4; ctx.stroke();
   ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#ffffff';
-  if (guard.cause === 'shadow') {
+  if (guard.cause === 'decoy') {
+    // Dashed puppet silhouette: a paper shadow, never the body eye.
+    ctx.strokeStyle = '#ffb35c'; ctx.lineWidth = 2.4; ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(x - 8, y + 9); ctx.lineTo(x + 9, y + 3); ctx.lineTo(x + 9, y + 10); ctx.lineTo(x - 8, y + 12);
+    ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#ffb35c';
+    ctx.beginPath(); ctx.arc(x - 7, y - 3, 4.6, 0, 7); ctx.fill();
+  } else if (guard.cause === 'shadow') {
     // Little shadow silhouette.
     ctx.beginPath();
     ctx.moveTo(x - 8, y + 8); ctx.lineTo(x + 9, y + 2); ctx.lineTo(x + 9, y + 9); ctx.lineTo(x - 8, y + 11);
@@ -880,7 +892,7 @@ function drawCauseGlyph(ctx, guard, x, y) {
 
 // Decoy shadow: warm hatched outline, deliberately unlike the thief's
 // pitch-black shadow — the player must tell bait from body
-// at thumbnail size. Dark stub when the puppet stands out of lamplight.
+// across the stage. Dark stub when the puppet stands out of lamplight.
 function drawDecoyShadows(ctx, G) {
   (G.puppets || []).forEach(function (puppet) {
     var shadow = puppet.shadow;
@@ -998,29 +1010,8 @@ function drawThief(ctx, G) {
   ctx.beginPath(); ctx.moveTo(t.x - 13, t.y - 20); ctx.quadraticCurveTo(t.x, t.y - 14, t.x + 13, t.y - 20); ctx.stroke();
   ctx.restore();
 }
-function drawYourShadowLabel(ctx, G) {
-  var s = G.shadow, t = G.thief;
-  var mx = t.x + Math.cos(s.angle) * s.length * 0.42;
-  var my = t.y + Math.sin(s.angle) * s.length * 0.42;
-  var lx = mx - 372, ly = my + 58;
-  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.4;
-  ctx.beginPath(); ctx.moveTo(lx + 344, ly - 48); ctx.lineTo(mx, my); ctx.stroke();
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath(); ctx.arc(mx, my, 5, 0, 7); ctx.fill();
-  plate(ctx, lx, ly, 'YOUR SHADOW', 48, '#ffffff');
-}
 // In-game annotation mode (H): the same callout language as screenshots,
 // but live — targets are the nearest lamp / guard to the thief right now,
-// so new players can read the scene without frozen overlays.
-// Pure annotation layout with de-collision: candidate plates are
-// shifted (vertical first, then horizontal) until they overlap no
-// other plate and no guard/player/puppet body box. Shot callouts
-// already on screen suppress duplicate annotation labels, and the
-// thief's own YOU plate is suppressed while H is on (drawThief).
-// Layout is display-space: without a shot camera display == world
-// (normal play unchanged); with one, entity positions, body boxes and
-// leader targets are mapped through the camera and plates stay
-// screen-sized inside the stage viewport.
 SP.annotationPlates = function (G) {
   var cam = G.shotCamera;
   var topMin = cam ? 152 : 210; // plate baseline floor, display px
@@ -1144,9 +1135,8 @@ function pointAlongRoute(points, fraction) {
   return points[points.length - 1];
 }
 function drawRouteMap(ctx, G) {
-  // Dim + dashed lines only, UNDER entities: a line must never cross the
-  // player, a guard, or the EXIT plate. Labels are drawn separately, on
-  // top, by drawRouteLabels.
+  // Bright dashed route lines under entities, stopping at the exit
+  // door. Labels are drawn separately, on top, by drawRouteLabels.
   ctx.fillStyle = 'rgba(5,12,18,0.28)';
   ctx.fillRect(0, 150, 1280, 570);
   var colors = ['#7bf1d3', '#ffffff', '#ffc740'];
@@ -1175,24 +1165,18 @@ function drawRouteMap(ctx, G) {
 }
 // Pure route-label layout, display-space like the annotations.
 // Normal play: world positions, unchanged. Routes shot (camera
-// 1.12x, cx215 cy138): screen plates hand-placed clear of the YOU
-// plate, EXIT plate, masks and guard bodies, leaders to route
-// anchors that need no crate/guard crossing — TIMING anchors on its
-// north leg above the east crate, SHADOW on its west leg, RISK on
-// its east climb below the EXIT plate.
 SP.routeLabelLayout = function (G) {
   var colors = ['#7bf1d3', '#ffffff', '#ffc740'];
   var cam = G.shotCamera;
   var labelAt = cam ? {
     TIMING: { x: 500, y: 560 }, SHADOW: { x: 105, y: 360 }, RISK: { x: 780, y: 190 }
   } : {
-    // TIMING in open space right of the centre wall (was 700,290: the
-    // wall at x620-648 swallowed the T); SHADOW above the bottom crate
-    // (was 330,530: the crate at y512 covered it).
+    // TIMING in open space right of the centre wall; SHADOW above
+    // the bottom crate, clear of every solid.
     TIMING: { x: 760, y: 290 }, SHADOW: { x: 330, y: 470 }, RISK: { x: 920, y: 300 }
   };
   var frac = cam ?
-    { TIMING: 0.412, SHADOW: 0.162, RISK: 0.575 } :
+    { TIMING: 0.30, SHADOW: 0.162, RISK: 0.575 } :
     { TIMING: 0.45, SHADOW: 0.55, RISK: 0.58 };
   return G.level.routes.map(function (route, idx) {
     var anchorW = pointAlongRoute(route.points, frac[route.name] || 0.4);

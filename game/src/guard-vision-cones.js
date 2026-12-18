@@ -1,7 +1,5 @@
 // Guard vision: a cone clipped by walls, crates and curtains, so cover
 // visibly cuts a dark wedge out of the yellow. Detection logic is separate
-// from rendering: angle + range + grid-free line of sight, sampled at the
-// thief's body, the shadow's middle and the shadow's tip.
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -65,15 +63,8 @@ SP.castGuardVisionConeClippedByWalls = function (guard, level) {
   return pts;
 };
 
-// Decoy exposure: a puppet's shadow inside the cone. Patrol and
-// lamp-bearer guards walk to the bait; a sweeper never walks but
-// turns its cone toward the decoy shadow, opening the arc it was
-// guarding. An alert guard already has the real thief. The paper body itself triggers
-// nothing. Callers evaluate this only when real exposure is 'none', so
-// the real body/shadow always wins. The stimulus is the visible sample
-// point itself, clamped to reachable floor: the geometric tip can sit
-// behind a pillar or off-stage, and sending a guard there wedges him
-// against a wall until the investigate timer expires.
+// Decoy exposure: a puppet's shadow inside the cone. Patrol,
+// lamp-bearer and warden walk to the bait; a sweeper never walks but
 SP.decoyExposure = function (guard, puppets, shadows, level) {
   var none = { kind: 'none', x: guard.x, y: guard.y, distance: 0, visibility: 0 };
   if (guard.state === 'alert') return none;
@@ -98,8 +89,6 @@ SP.decoyExposure = function (guard, puppets, shadows, level) {
 
 // Clamp a shadow sample point to a reachable investigation target:
 // inside stage bounds and not inside a solid (walls/crates). If the
-// sample itself is blocked, walk back along the shadow spine toward
-// the puppet, then fall back to a small ring search.
 SP.reachableShadowTarget = function (pt, level) {
   var b = SP.BOUNDS;
   function free(x, y) {

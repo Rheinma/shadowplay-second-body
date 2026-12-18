@@ -17,6 +17,7 @@ for (const file of ['shadow-detection.js', 'guard-vision-cones.js', 'moving-stag
   'render-stage.js', 'shot-states.js']) {
   vm.runInContext(readFileSync(join(here, '..', 'game', 'src', file), 'utf8'), sandbox, { filename: file });
 }
+vm.runInContext(readFileSync(join(here, 'shot-selector.js'), 'utf8'), sandbox, { filename: 'shot-selector.js' });
 const SP = sandbox.SP;
 let failures = 0;
 function check(name, ok, detail = '') {
@@ -124,8 +125,8 @@ check('darkness shrinks shadow to a stub', dark.dark && dark.length < 60);
 
 // Shadow occlusion geometry: no shadow polygon edge or spine may cross
 // a solid wall/crate/curtain:
-// puppet west of Act II centre wall, decoy shadow used to reappear east
-// of the wall inside the east guard's cone. Now every lateral ray
+// Puppet west of Act II centre wall: the decoy shadow must stop at
+// the wall, never reappear east of it. Every lateral ray
 // terminates at the first solid face, for thief and puppet alike.
 function shadowCrossesSolid(origin, shadow, level) {
   const blockers = SP.sightBlockers(level);
@@ -277,9 +278,8 @@ check('shot selector + composition audit exist',
   ['cover', 'puppet', 'alert', 'routes'].map(k =>
     `${k}@${SP.SHOT_RECORDINGS[k].freezeAt}/${SP.SHOT_RECORDINGS[k].frames.length}`).join(' '));
 docCheck('HUD scope says 4 GUARD TYPES, 8 acts, 24 routes', hudSrc.includes('8 ACTS · 24 ROUTES · 4 GUARD TYPES'));
-// HUD/typography QA (2026-12-17): ?/! glyph at the 64px floor (was 58),
-// MASKS value at the 40px HUD-value floor (was 29), room labels drawn
-// after curtains so no curtain swallows a letter (Act II PROP STORE O).
+// HUD/typography floors: ?/! glyph 64px, MASKS value 40px, room
+// labels drawn after curtains so no curtain swallows a letter.
 docCheck('?/! glyph is 64px (floor)', renderSrc.includes('900 64px system-ui') && !renderSrc.includes('900 58px'));
 docCheck('MASKS value is 40px (HUD-value floor)', hudSrc.includes("900 40px system-ui") && !hudSrc.includes("900 29px system-ui"));
 docCheck('room labels drawn after curtains', renderSrc.indexOf('level.curtains.forEach') < renderSrc.indexOf("fillText(room.name"));
@@ -603,7 +603,7 @@ function puppetStaging() {
 }
 
 {
-  // B1: tearing never resets an alert/search guard.
+  // Tearing never resets an alert/search guard.
   for (const state of ['alert', 'search']) {
     const G = puppetStaging();
     G.puppets[0].fooledGuards = { 0: true };
@@ -616,7 +616,7 @@ function puppetStaging() {
       !guard.cautionFor && G.stats.fooled === 1,
       `state=${guard.state} caution=${guard.cautionFor} puppets=${G.puppets.length}`);
   }
-  // B2: passive contact by an unfooled guard does nothing.
+  // Passive contact by an unfooled guard does nothing.
   const G = puppetStaging();
   G.puppets[0].x = 300; G.puppets[0].y = 562; // dark, on nobody's bait
   simRefresh(simSP, G);
@@ -642,7 +642,7 @@ function puppetStaging() {
     `stimulus=(${Math.round(exp3.x)},${Math.round(exp3.y)})`);
 }
 {
-  // V1: centre HUD segments keep 12px padding with longest strings.
+  // Centre HUD segments keep 12px padding with longest strings.
   const fake = { thief: { pebbles: 5, crouching: true, sprinting: false }, puppetsLeft: 2, actTime: 599, dousable: {} };
   for (const caution of [0, 9]) {
     const segs = SP.centreHudSegments(fake, caution).map(seg => {
@@ -659,7 +659,7 @@ function puppetStaging() {
   }
 }
 {
-  // V3: H-mode plates in every shot state overlap no plate/body.
+  // H-mode plates in every shot state overlap no plate/body.
   SP.startAct = function (G, actIndex) {
     G.actIndex = actIndex; G.level = SP.LEVELS[actIndex];
     G.thief = SP.makeThief(G.level.start);
@@ -781,6 +781,13 @@ function puppetStaging() {
       `distances=${comp.metrics.distances.join('/')} glyphs=${JSON.stringify(comp.metrics.glyphRects)} ` +
       `fooled=${comp.metrics.fooled}` +
       (comp.failures.length ? ' FAIL ' + comp.failures.join('; ') : ''));
+    const embedded = SP.SHOT_CALLOUTS[shot];
+    check(`${shot} embedded callouts match selector choice`,
+      embedded.length === comp.callouts.length && embedded.every((c, i) =>
+        c.bx === comp.callouts[i].bx && c.by === comp.callouts[i].by &&
+        Math.abs(c.tx - comp.callouts[i].tx) < 0.01 &&
+        Math.abs(c.ty - comp.callouts[i].ty) < 0.01 && c.text === comp.callouts[i].text),
+      embedded.map(c => c.text + '@' + c.bx + ',' + c.by).join(' | ') || 'none');
   }
   { // Cover: shadow caught, body behind pillar, cone occlusion real.
     const G = fresh(); SP.applyShotState(G, 'cover');
@@ -963,7 +970,7 @@ function puppetStaging() {
     !hudSrc.includes('GUARD FOOLED'));
 }
 
-// Phase 2 content: warden hearing, fuse switches, menu, rank.
+// Later-act content: warden hearing, fuse switches, menu, rank.
 {
   const kinds = new Set(SP.LEVELS.flatMap(l => l.guards.map(g => g.kind)));
   check('four guard kinds incl listener warden', kinds.size === 4 && kinds.has('warden'),
@@ -1029,6 +1036,72 @@ function puppetStaging() {
     SP.actRank(rankG).rank === 'S' && SP.campaignRank([SP.actRank(rankG)]) === 'S');
 }
 
+
+// Carbon-bundle geometry/semantics: masks clear of solids, Act VIII
+// route lines clear of solids and the sweeper body, calm HUD cause,
+// decoy cause glyph, game tree under the scoring text cap, and no
+// process/rubric language in submitted game/docs/header.
+{
+  const rectDist = (pt, r) => Math.hypot(
+    Math.max(r.x - pt.x, 0, pt.x - (r.x + r.w)),
+    Math.max(r.y - pt.y, 0, pt.y - (r.y + r.h)));
+  const badMasks = [];
+  SP.LEVELS.forEach((level, i) => {
+    const solids = level.walls.concat(level.crates, level.curtains);
+    level.masks.forEach((m, mi) => {
+      const d = Math.min(...solids.map(r => rectDist(m, r)));
+      if (d < 28) badMasks.push(`act${i + 1} mask${mi} ${d.toFixed(0)}px`);
+    });
+  });
+  check('all masks >=28px from walls/crates/curtains', badMasks.length === 0,
+    badMasks.join('; ') || '24 masks clear');
+  const act8 = SP.LEVELS[7];
+  const sweeper = act8.guards.find(g => g.kind === 'sweeper');
+  const solids8 = act8.walls.concat(act8.crates);
+  const segHits = (a, b, r) => SP.segmentCrossesRect(a.x, a.y, b.x, b.y, r) ||
+    (a.x >= r.x && a.x <= r.x + r.w && a.y >= r.y && a.y <= r.y + r.h) ||
+    (b.x >= r.x && b.x <= r.x + r.w && b.y >= r.y && b.y <= r.y + r.h);
+  const badSegs = [];
+  act8.routes.forEach(route => {
+    for (let i = 0; i < route.points.length - 1; i++) {
+      if (solids8.some(r => segHits(route.points[i], route.points[i + 1], r)))
+        badSegs.push(route.name + ' segment ' + i + ' solid');
+      if (segHits(route.points[i], route.points[i + 1],
+        { x: sweeper.x - 30, y: sweeper.y - 50, w: 60, h: 92 }))
+        badSegs.push(route.name + ' segment ' + i + ' sweeper');
+    }
+  });
+  check('Act VIII route lines cross no wall/crate/sweeper', badSegs.length === 0,
+    badSegs.join('; ') || 'all segments clear');
+  check('calm meter reads SHADOW cause at 0%',
+    SP.shadowDetectionMeter([{ meter: 0, cause: 'body' }]).cause === 'shadow' &&
+    SP.shadowDetectionMeter([{ meter: 0.5, cause: 'body' }]).cause === 'body');
+  check('decoy cause glyph is not the body eye',
+    SP.causeGlyphKind({ cause: 'decoy', state: 'suspicious' }) === 'decoy' &&
+    SP.causeGlyphKind({ cause: 'body', state: 'alert' }) === 'body');
+  check('Act VIII teach names its actual guard kinds',
+    act8.teach.includes('Sweeper, warden and patrol'));
+  const gameBytes = readdirSync(join(here, '..', 'game', 'src'))
+    .reduce((sum, f) => sum + statSync(join(here, '..', 'game', 'src', f)).size,
+      statSync(join(here, '..', 'game', 'index.html')).size);
+  check('game tree under 163840-byte scoring text cap', gameBytes <= 163840,
+    gameBytes + ' bytes');
+  const banned = /contact sheet|contact-sheet|Criterion|tier3|Phase 2|thumbnail|dossier/i;
+  const header = mainSrc.slice(0, mainSrc.indexOf("import { cpSync"));
+  const dirty = [];
+  for (const f of readdirSync(join(here, '..', 'game', 'src'))) {
+    if (banned.test(readFileSync(join(here, '..', 'game', 'src', f), 'utf8'))) dirty.push(f);
+  }
+  if (banned.test(readFileSync(join(here, '..', 'README.md'), 'utf8'))) dirty.push('README.md');
+  if (banned.test(header)) dirty.push('main.ts header');
+  check('no process/rubric language in game, README, outline header',
+    dirty.length === 0, dirty.join(', ') || 'clean');
+  docCheck('centre HUD identical in frozen frames and normal play',
+    !hudSrc.includes('if (G.shotCamera) {\n    // Shot mode'));
+  docCheck('debrief grade ladder inside its panel',
+    hudSrc.includes('var y = 492 + i * 26;'));
+}
+
 console.log('-- documentation --');
 docCheck('README fooled count matches puppet shot caption (one guard)',
   readFileSync(join(here, '..', 'README.md'), 'utf8').includes('one guard fooled'));
@@ -1047,13 +1120,13 @@ docCheck('menu + README explain Backspace/C crouch and Shift sprint',
   hudSrc.includes('Backspace/C crouch') && hudSrc.includes('Shift sprint') &&
   readFileSync(join(here, '..', 'README.md'), 'utf8').includes('Backspace / C'));
 docCheck('menu help line explains Q puppet', hudSrc.includes('Q plant a paper puppet'));
-docCheck('README cites solver/solutions/tier3 evidence honestly',
+docCheck('README cites solver/solutions/full-loop evidence honestly',
   readFileSync(join(here, '..', 'README.md'), 'utf8').includes('tools/solve.mjs') &&
   readFileSync(join(here, '..', 'README.md'), 'utf8').includes('tools/solutions.json') &&
-  readFileSync(join(here, '..', 'README.md'), 'utf8').includes('tools/tier3-playtest.mjs'));
-docCheck('main.ts outline cites solver/solutions/tier3 evidence',
+  readFileSync(join(here, '..', 'README.md'), 'utf8').includes('tools/full-loop-playtest.mjs'));
+docCheck('main.ts outline cites solver/solutions/full-loop evidence',
   mainSrc.includes('tools/solve.mjs') && mainSrc.includes('tools/solutions.json') &&
-  mainSrc.includes('tools/tier3-playtest.mjs'));
+  mainSrc.includes('tools/full-loop-playtest.mjs'));
 
 
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL CHECKS PASS');

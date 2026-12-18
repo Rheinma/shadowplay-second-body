@@ -1,9 +1,5 @@
 // Stage lighting: lamp pools are wall-clipped, not circles painted
 // through cover. Each pool polygon raycasts to the same walls, crates
-// and curtains that clip cones and shadows, so the floor behind a
-// crate stays genuinely dark — safe darkness the player can read at a
-// glance. The unlit floor is deepened first, then pools are screened
-// back in, so lamplight and darkness separate by value, not hue.
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -38,7 +34,7 @@ SP.pointInSafeDarkness = function (pt, sources, level) {
 SP.drawStageLighting = function (ctx, G, poolStamp) {
   var b = SP.BOUNDS;
   // Deep floor: unlit boards fall away before pools are screened in.
-  ctx.fillStyle = 'rgba(3,8,14,0.36)';
+  ctx.fillStyle = 'rgba(3,8,14,0.48)';
   ctx.fillRect(b.x, b.y, b.w, b.h);
   ctx.globalCompositeOperation = 'screen';
   G.sources.forEach(function (s) {

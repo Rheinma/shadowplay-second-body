@@ -1,9 +1,5 @@
 // SHADOWPLAY core rule: your cast shadow is a second body.
 // Stage lamps throw one long, pitch-black shadow; guards detect the thief
-// OR that shadow crossing their vision cone. Detection is graded, with
-// recovery when line of sight breaks. Shadow-only exposure makes a guard
-// suspicious (?) and sends him to the shadow tip; a lit body in the cone
-// drives the meter to alert (!). Crouching physically shortens the shadow.
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -78,16 +74,6 @@ SP.raycastRects = function (ox, oy, angle, rects, maxDist) {
 
 // The one detection shadow: cast away from the nearest lit lamp (or a
 // lamp-bearer's lantern). Closer to the lamp = longer shadow. In darkness
-// the shadow shrinks to a faint stub and stops betraying you.
-//
-// Occlusion: a shadow is floor geometry, so walls/crates/curtains stop
-// it. Each lateral ray of the tapered quad is raycast against the same
-// sight blockers that clip vision cones and terminates at the first
-// solid face. That keeps rendering and detection one geometry: the
-// spine length below is the centre ray, shadowSamplePoints walk that
-// occluded spine, and no part of the polygon reappears on the far side
-// of a wall. A ray that slips past a pillar edge keeps its full length,
-// so cover can notch the shadow without shortening the exposed spine.
 SP.castShadowPolygon = function (thief, source, level) {
   var angle, length, halfBase, halfTip, dark;
   if (!source) {
@@ -133,8 +119,6 @@ SP.castShadowPolygon = function (thief, source, level) {
     .concat([{ x: thief.x + px * halfBase, y: thief.y + py * halfBase }]);
   // Boundary between a terminated ray and a ray that slips past a
   // corner must walk around that corner, not cut through the solid.
-  // Insert the blocker corner with the shortest detour until no
-  // polygon edge crosses a blocker interior.
   for (var guardPass = 0; guardPass < 24; guardPass++) {
     var inserted = false;
     for (i = 0; i < points.length && !inserted; i++) {
@@ -220,14 +204,12 @@ SP.shadowDetectionMeter = function (guards) {
   for (i = 0; i < guards.length; i++) {
     if (!best || guards[i].meter > best.meter) best = guards[i];
   }
-  if (!best) return { value: 0, cause: 'shadow', guard: null };
+  if (!best || best.meter <= 0.005) return { value: 0, cause: 'shadow', guard: best || null };
   return { value: best.meter, cause: best.cause || 'shadow', guard: best };
 };
 
 // Puppet decoy shadow: same light, same geometry as the thief's shadow,
 // cast by a paper silhouette with nobody in it. In darkness (or when the
-// only lamp that lit it is doused) it shrinks to a harmless stub: a
-// puppet only betrays in a lamp pool, so it needs light to work.
 SP.puppetShadow = function (G, puppet) {
   var pseudo = { x: puppet.x, y: puppet.y, facing: puppet.facing, crouching: false };
   if (!SP.thiefIsLit(pseudo, G.sources, G.level)) {

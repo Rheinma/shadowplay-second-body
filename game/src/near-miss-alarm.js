@@ -1,11 +1,5 @@
 // Near-miss alarm: escaping a guard whose meter nearly filled is a
 // named event, not a silent reset. When a guard's peak meter reached
-// the danger band (>= 0.72) and then falls back below 0.42 without a
-// catch, the act records a near miss, the guard wears a NEAR MISS
-// badge for three seconds, turns toward the last stimulus and stays
-// wary (CAUTION) instead of forgetting — and guards within earshot
-// (280px) go wary too: a near miss raises the local alarm. Debrief
-// reports the count beside shadow/body seen.
 'use strict';
 var SP = window.SP || (window.SP = {});
 

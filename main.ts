@@ -33,14 +33,16 @@
 // and fuse switch.
 //
 // VERIFICATION
-// tools/solve.mjs proves all 24 routes and writes the recordings in
-// tools/solutions.json; tools/validate.mjs replays them and checks
+// tools/solve.mjs records 24 distinct winning replays in
+// tools/solutions.json (guided within route corridors on early acts;
+// wider detours up to 334px in later acts, where drawn routes are
+// planning guides); tools/validate.mjs replays them and checks
 // composition, themes, lighting, footsteps and near-miss rules;
-// tools/tier3-playtest.mjs runs the full menu-to-debrief loop.
+// tools/full-loop-playtest.mjs runs the full menu-to-debrief loop.
 // Honest limits are listed in README.md Limitations.
 //
 // Static offline game/ (classic scripts, no network); this program
-// hands game/ and screenshots/ to /output with dossier.json.
+// hands game/ and screenshots/ to /output for scoring.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:

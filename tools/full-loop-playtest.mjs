@@ -2,7 +2,7 @@
 // (Enter, click, Esc) -> Act I exit -> debrief -> Act II -> caught ->
 // retry -> Act II exit -> debrief, with no console/page errors.
 // Serves game/ itself on port 8741, then shuts the server down.
-// Run: node tools/tier3-playtest.mjs
+// Run: node tools/full-loop-playtest.mjs
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
@@ -127,7 +127,7 @@ try {
   await page.goto(BASE);
   await sleep(400);
   check('menu shows on load', (await state()).mode === 'menu');
-  await page.screenshot({ path: '/tmp/shadowplay-tier3-menu.jpg', type: 'jpeg', quality: 85 });
+  await page.screenshot({ path: '/tmp/shadowplay-full-loop-menu.jpg', type: 'jpeg', quality: 85 });
   await page.keyboard.press('Enter');
   check('Enter starts play', await waitForMode('play', 5000));
 
@@ -148,7 +148,7 @@ try {
   // 3. Act I exit (SHADOW route, bottom leg) -> debrief.
   const act1 = await runToExit([[500, 598], [700, 598], [1060, 552], [1152, 216]]);
   check('Act I exit reaches debrief', act1, JSON.stringify(await state()));
-  await page.screenshot({ path: '/tmp/shadowplay-tier3-debrief-act1.jpg', type: 'jpeg', quality: 85 });
+  await page.screenshot({ path: '/tmp/shadowplay-full-loop-debrief-act1.jpg', type: 'jpeg', quality: 85 });
 
   // 4. Debrief -> Act II.
   await page.keyboard.press('Enter');
@@ -182,7 +182,7 @@ try {
   }
   await releaseAll();
   check('caught by the lamp-bearer', caught, JSON.stringify(await state()));
-  await page.screenshot({ path: '/tmp/shadowplay-tier3-caught.jpg', type: 'jpeg', quality: 85 });
+  await page.screenshot({ path: '/tmp/shadowplay-full-loop-caught.jpg', type: 'jpeg', quality: 85 });
 
   // 6. Retry with R: same act, thief back at the spawn.
   await page.keyboard.press('KeyR');
@@ -201,7 +201,7 @@ try {
   // without depending on dash timing.
   const act2done = await runToExit([[420, 440], [700, 300], [1000, 280], [1152, 216]]);
   check('Act II exit reaches debrief after retry', act2done, JSON.stringify(await state()));
-  await page.screenshot({ path: '/tmp/shadowplay-tier3-debrief-act2.jpg', type: 'jpeg', quality: 85 });
+  await page.screenshot({ path: '/tmp/shadowplay-full-loop-debrief-act2.jpg', type: 'jpeg', quality: 85 });
 
   check('no console/page errors', errors.length === 0, errors.join('; '));
 } finally {
@@ -210,5 +210,5 @@ try {
   server.kill();
 }
 
-console.log(failures ? `\n${failures} FAILURE(S)` : '\nTIER3 PLAYTEST ALL PASS');
+console.log(failures ? `\n${failures} FAILURE(S)` : '\nFULL-LOOP PLAYTEST ALL PASS');
 process.exit(failures ? 1 : 0);
