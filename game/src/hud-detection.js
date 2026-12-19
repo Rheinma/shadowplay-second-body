@@ -1,5 +1,6 @@
 // HUD: one primary threat signal. The detection cluster (label verbatim
-// matching shadowDetectionMeter, huge %, thick bar, ?/! shape) is the
+// matching shadowDetectionMeter, huge %, thick bar, ?/! shape)
+// is the one signal the player must never have to hunt for.
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -8,7 +9,8 @@ function fmtTime(sec) {
   return m + ':' + (s < 10 ? '0' : '') + s;
 }
 // HUD exclusion zones are reserved first: the whole strip y>=632 is HUD
-// only. Spawn, exit, routes, masks and bodies live above it (BOUNDS ends
+// only. Spawn, exit, routes, masks and bodies live above it;
+// the stage floor ends where the HUD strip begins.
 SP.HUD_PANELS = [
   { x: 20, y: 632, w: 452, h: 80 },
   { x: 488, y: 632, w: 398, h: 80 },
@@ -51,6 +53,21 @@ SP.renderHud = function (ctx, G) {
   ctx.fillStyle = '#ffffff';
   ctx.font = '800 27px system-ui, sans-serif';
   ctx.fillText(G.level.name, 300, 42);
+  // Campaign progress strip: past acts gold, current solid, later outlined.
+  var numerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+  ctx.textAlign = 'center';
+  numerals.forEach(function (num, ai) {
+    var bx = 678 + ai * 30;
+    ctx.fillStyle = ai === G.actIndex ? '#ffc740' :
+      ai < G.actIndex ? 'rgba(255,199,64,0.24)' : 'rgba(255,255,255,0.06)';
+    SP.roundRect(ctx, bx, 17, 26, 30, 6); ctx.fill();
+    ctx.strokeStyle = ai <= G.actIndex ? '#ffc740' : 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = ai === G.actIndex ? '#0b1c26' :
+      ai < G.actIndex ? '#ffd98a' : '#8fa3b0';
+    ctx.font = '900 ' + (num.length > 2 ? 13 : 16) + 'px system-ui, sans-serif';
+    ctx.fillText(num, bx + 13, 38);
+  });
   ctx.fillStyle = '#ffd98a';
   ctx.font = '800 25px system-ui, sans-serif';
   ctx.textAlign = 'right';
@@ -247,7 +264,7 @@ SP.renderOverlay = function (ctx, G) {
     ctx.fillText('PAUSED', 640, 320);
     ctx.font = '700 32px system-ui, sans-serif';
     ctx.fillStyle = '#cfe3ee';
-    ctx.fillText('Click / Enter / P / Esc resume · R restart act · M ' + (SP.audio.muted ? 'unmute' : 'mute'), 640, 392);
+    ctx.fillText('Click / Enter / P / Esc resume · R restart act · B act menu · M ' + (SP.audio.muted ? 'unmute' : 'mute'), 640, 392);
   } else if (G.mode === 'caught') {
     ctx.fillStyle = '#ff5964';
     ctx.font = '900 76px system-ui, sans-serif';
@@ -257,6 +274,8 @@ SP.renderOverlay = function (ctx, G) {
     ctx.fillText('Your shadow gave you away ' + G.stats.shadowSeen +
       (G.stats.shadowSeen === 1 ? ' time' : ' times') + ' this act.', 640, 372);
     drawButton(ctx, 640, 486, 'TRY THE ACT AGAIN  (R)');
+    ctx.fillStyle = '#cfe3ee'; ctx.font = '700 28px system-ui, sans-serif';
+    ctx.fillText('B — back to the act menu', 640, 556);
   } else if (G.mode === 'debrief') {
     var grade = G.stats.bodySeen === 0 && G.stats.shadowSeen === 0 ? 'GHOST' :
       G.stats.bodySeen === 0 ? 'SHADOW' : 'SPOTTED';
@@ -293,6 +312,10 @@ SP.renderOverlay = function (ctx, G) {
     });
     ctx.textAlign = 'center';
     drawButton(ctx, 640, 596, G.actIndex >= SP.LEVELS.length - 1 ? 'PLAY AGAIN' : 'NEXT ACT  (Enter)');
+    ctx.fillStyle = '#cfe3ee'; ctx.font = '700 24px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('B — act menu', 1240, 608);
+    ctx.textAlign = 'center';
   }
   ctx.textAlign = 'left';
 };

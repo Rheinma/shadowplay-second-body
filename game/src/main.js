@@ -46,7 +46,7 @@ SP.startAct = function (G, actIndex) {
   G.stats = { shadowSeen: 0, bodySeen: 0, fooled: 0, nearMiss: 0 };
   G.footstepRipples = [];
   G.seenFlags = {};
-  SP.updateMovingStageLamps(G.lamps, G.time, 0);
+  SP.updateMovingStageLamps(G.lamps, G.actTime, 0);
   SP.refreshDerived(G);
 };
 // Derived state, recomputed after any position change: light map, lit
@@ -81,6 +81,9 @@ var actions = {
     var pebble = SP.throwPebble(G.thief, x, y);
     if (pebble) G.pebbles.push(pebble);
   },
+  menu: function () {
+    if (G.mode !== 'menu') { G.menuAct = G.actIndex; G.mode = 'menu'; }
+  },
   pause: function () {
     if (G.mode === 'play') G.mode = 'pause';
     else if (G.mode === 'pause') G.mode = 'play';
@@ -112,13 +115,15 @@ function update(dt) {
   // A frozen shot frame is fully deterministic: time stops too, so
   // mask bob, lamp flicker and exit pulse render identically.
   if (G.frozen) return;
-  G.time += dt;
+  // Time advances only in play: waiting in the menu or pausing must
+  // not shift lamp timing away from guard timing and the recordings.
   if (G.mode !== 'play') return;
+  G.time += dt;
   G.actTime += dt;
   if (G.toastFor > 0) G.toastFor -= dt;
   if (G.puppetMsgFor > 0 && G.toastFor <= 0) G.puppetMsgFor -= dt;
   var events = [];
-  SP.updateMovingStageLamps(G.lamps, G.time, dt);
+  SP.updateMovingStageLamps(G.lamps, G.actTime, dt);
   SP.updateThiefMovement(G.thief, input, dt, G.level, events);
   SP.refreshDerived(G);
   // Footstep noise pulls nearby guards (never a full alert by itself).

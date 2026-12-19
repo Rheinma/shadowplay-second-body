@@ -1,5 +1,5 @@
-// Thief tools edit the room, never act as keys: douse a lamp (E), plant a
-// paper puppet whose shadow draws guards (Q), throw a
+// Thief tools: douse a lamp or work a fuse switch (E), plant a
+// paper puppet decoy (Q), or throw a pebble (Click).
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -74,7 +74,8 @@ SP.updatePebbles = function (pebbles, dt, guards, level, events) {
 };
 
 // Puppet decoy (Q): a paper silhouette planted at your feet. It is not
-// hiding and grants no immunity — guards watch shadows, so in lamplight
+// hiding and grants no immunity — guards watch shadows, so in
+// lamplight its shadow draws them like a second thief.
 SP.PUPPET_ALLOWANCE = 2;
 SP.PUPPET_LIFETIME = 25;
 SP.plantPuppet = function (G) {
@@ -106,7 +107,8 @@ SP.updatePuppets = function (G, dt, events) {
       var guard = G.guards[j];
       if (guard.kind === 'sweeper') continue;
       // Only a guard actually fooled by this puppet's shadow can tear
-      // it. Alert/search guards ignore it entirely (tearing must never
+      // it. Alert/search guards ignore it entirely; tearing must
+      // never rescue a thief who is already being chased.
       if (!puppet.fooledGuards[guard.index]) continue;
       if (['patrol', 'suspicious', 'investigate', 'return'].indexOf(guard.state) < 0) continue;
       if (SP.dist(guard.x, guard.y, puppet.x, puppet.y) < 40) { tornBy = guard; break; }

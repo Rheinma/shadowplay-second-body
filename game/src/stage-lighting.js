@@ -1,5 +1,6 @@
 // Stage lighting: lamp pools are wall-clipped, not circles painted
-// through cover. Each pool polygon raycasts to the same walls, crates
+// through cover. Each pool polygon raycasts to the same walls
+// and crates that block sight, so dark floor stays safe.
 'use strict';
 var SP = window.SP || (window.SP = {});
 

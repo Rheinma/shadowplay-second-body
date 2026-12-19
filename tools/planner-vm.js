@@ -486,7 +486,7 @@ SP.plannerSolveRoute2D = function (level, route, schedules, corridorPx, strict, 
         var T = Math.ceil(distUV / spt);
         // Earliest departures in [time, w). The earliest departure is
         // not always the best one: guards are periodic, so a later
-        // departure can arrive in a better phase (e.g. the Act IV
+        // departure can arrive with better timing (e.g. the Act IV
         // sweeper's 7 s sweep). Keep up to two departures per edge,
         // the second at least ARR_GAP ticks after the first, so the
         // arrival-time diversity the search keeps per cell is real.

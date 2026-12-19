@@ -5,13 +5,13 @@
 // result is SHADOW (or worse) and a puppet plant makes GHOST?
 //
 // Bounded search (same planner both sides):
-//   Phase N (no puppet): strict 2D planner (tools/planner-vm.js,
+//   Pass N (no puppet): strict 2D planner (tools/planner-vm.js,
 //   32 px grid, crouch/walk/wait, body AND shadow exposure forbidden
 //   with expanded cones) per Act III/IV route, corridor 100 px then
 //   192 px around the route polyline, tick cap 3600. A plan counts
 //   only if executing it through the real sim (tools/sim.mjs step)
 //   reaches the exit with grade GHOST and zero puppets planted.
-//   Phase P (puppet, only for routes phase N could not GHOST, or
+//   Pass P (puppet, only for routes pass N could not GHOST, or
 //   with --force-puppet): Q plant as an action. Candidate plants are
 //   thief positions every 15 ticks along the recorded route replay
 //   (tools/solutions.json), restricted to the prefix before that
@@ -22,7 +22,7 @@
 //   that never fool a guard are dropped. Survivors get a strict 2D
 //   replan from the plant point/tick to the exit under the diverted
 //   schedule (corridor 192 px, tick cap plant+3600), at most
-//   MAX_PHASE2 replans per route, latest plant first. A puppet win
+//   MAX_REPLANS replans per route, latest plant first. A puppet win
 //   counts only if prefix + plant + replan executed through the
 //   real sim exits GHOST with fooled >= 1. For a winning candidate
 //   the same-point/same-tick strict replan WITHOUT the plant (under
@@ -50,7 +50,7 @@ const SP = loadSP();
 const MAX_TICKS = 3600;
 const CORRIDORS = [100, 192];
 const PLANT_STEP = 15;
-const MAX_PHASE2 = 12;
+const MAX_REPLANS = 12;
 const WAIT = { left: false, right: false, up: false, down: false, crouch: true, sprint: false, puppet: false };
 
 const args = process.argv.slice(2);
@@ -186,7 +186,7 @@ const report = {
     acts: [3, 4], planner: 'strict 2D (32px grid, crouch/walk/wait, body+shadow forbidden, expanded cones)',
     corridorsPx: CORRIDORS, tickCap: MAX_TICKS,
     plantCandidates: `recorded-replay prefix positions every ${PLANT_STEP} ticks before first sighting`,
-    maxPhase2ReplansPerRoute: MAX_PHASE2,
+    maxReplansPerRoute: MAX_REPLANS,
     excludedToolsBothSides: ['pebble', 'douse', 'sprint']
   },
   routes: {},
@@ -205,7 +205,7 @@ for (const act of [3, 4]) {
     report.routes[key] = entry;
     console.log(`\n== ${key} ==`);
 
-    // Phase N: strict planner, no puppet.
+    // Pass N: strict planner, no puppet.
     let ghost = null;
     const searches = [];
     for (const corridor of CORRIDORS) {
@@ -239,9 +239,9 @@ for (const act of [3, 4]) {
       ghostReplay: ghost
     };
 
-    // Phase P: puppet plant + diverted-schedule strict replan.
+    // Pass P: puppet plant + diverted-schedule strict replan.
     if (ghost && !forcePuppet) {
-      console.log('  puppet phase skipped: GHOST already possible without a puppet');
+      console.log('  puppet pass skipped: GHOST already possible without a puppet');
       continue;
     }
     const recFrames = decodeFrames(recorded.frames);
@@ -263,7 +263,7 @@ for (const act of [3, 4]) {
       (b.div.investigated - a.div.investigated) || (b.plantTick - a.plantTick));
     const attempts = [];
     let puppetWin = null;
-    for (const cand of fooling.slice(0, MAX_PHASE2)) {
+    for (const cand of fooling.slice(0, MAX_REPLANS)) {
       const t0 = Date.now();
       const plan = SP.plannerSolveRoute2D(level, route, cand.div.schedules, 192, true, {
         startPos: cand.pos, startTick: cand.plantTick, maxTicks: cand.plantTick + MAX_TICKS
@@ -342,7 +342,7 @@ for (const [key, e] of Object.entries(report.routes)) {
   console.log(`${key}: no-puppet best=${e.noPuppet.bestGrade}` +
     (e.noPuppet.ghostReplay ? ` (strict corridor ${e.noPuppet.ghostReplay.corridorPx}, ${e.noPuppet.ghostReplay.ticks} ticks)` : '') +
     ` recorded=${e.noPuppet.recordedBest.grade} shadowSeen=${e.noPuppet.recordedBest.shadowSeen}` +
-    (e.puppet ? ` | puppet win=${e.puppet.win ? `GHOST plant@${e.puppet.win.plantTick} fooled=${e.puppet.win.fooled}` : 'none'}` : ' | puppet phase skipped'));
+    (e.puppet ? ` | puppet win=${e.puppet.win ? `GHOST plant@${e.puppet.win.plantTick} fooled=${e.puppet.win.fooled}` : 'none'}` : ' | puppet pass skipped'));
 }
 console.log('necessityFound (bounded search):', report.necessityFound);
 

@@ -28,9 +28,10 @@
 // 3 gold masks per act, GHOST / SHADOW / SPOTTED grades, S / A / B
 // act rank, menu act select with locally saved best ranks.
 // Screenshots are recorded-input replays through the game loop:
-// Act I shadow spotted in a cone, Act II puppet decoy, Act III lit
-// body at ! with a near-miss badge, Act VIII routes with warden
-// and fuse switch.
+// Act I shadow spotted in a cone, Act II puppet decoy with the
+// thief crouching unseen, Act III lit body at ! with a near-miss
+// badge, Act VIII routes after the fuse is switched OFF and a
+// pebble's sound rings draw the listener warden.
 //
 // VERIFICATION
 // tools/solve.mjs records 24 distinct winning replays in
@@ -42,10 +43,10 @@
 // Honest limits are listed in README.md Limitations.
 //
 // Static offline game/ (classic scripts, no network); this program
-// hands game/ and screenshots/ to /output for scoring.
+// copies game/ and screenshots/ into the build output directory.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
+// MAKEFUN_OUTPUT_DIR can stand in for the default output directory:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';

@@ -36,8 +36,10 @@ function shotPointSegDist(px, py, a, b) {
 function shotLeaderCrossesBody(ax, ay, bx, by, rect) {
   var inset = { x: rect.x + 4, y: rect.y + 4, w: rect.w - 8, h: rect.h - 8 };
   if (!SP.segmentCrossesRect(ax, ay, bx, by, inset)) return false;
-  // Exempt only a short final approach ending inside/near the rect.
-  var mx = ax + (bx - ax) * 0.82, my = ay + (by - ay) * 0.82;
+  // Exempt only the last 14px of approach to the target point.
+  var len = SP.dist(ax, ay, bx, by) || 1;
+  var keep = 1 - Math.min(0.14, 14 / len);
+  var mx = ax + (bx - ax) * keep, my = ay + (by - ay) * keep;
   return SP.segmentCrossesRect(ax, ay, mx, my, inset);
 }
 
@@ -80,7 +82,7 @@ function shotCalloutSpecs(G, name) {
   if (name === 'puppet' && G.puppets.length) {
     var p = G.puppets[0];
     return [
-      { text: 'PUPPET (Q)', size: 28, fg: '#ffb35c', tx: p.x, ty: p.y - 52,
+      { text: 'PUPPET (Q)', size: 28, fg: '#ffb35c', tx: p.x - 10, ty: p.y + 22,
         prefer: [[0, -120], [-220, -90], [220, -90], [0, 130]] },
       { text: 'DECOY = ?', size: 28, fg: '#ffb35c',
         tx: p.shadow.tip.x, ty: p.shadow.tip.y,
@@ -89,7 +91,7 @@ function shotCalloutSpecs(G, name) {
   }
   if (name === 'alert') {
     return [{ text: 'LIT BODY = !', size: 28, fg: '#ff5964',
-      tx: G.thief.x + 16, ty: G.thief.y - 18,
+      tx: G.thief.x - 16, ty: G.thief.y - 14,
       prefer: [[180, -220], [230, -170], [230, -70], [-300, 130], [-380, 20], [240, 150]] }];
   }
   return [];
@@ -104,8 +106,8 @@ function shotPlaceCallouts(G, name, obstacles, bodies, leaderObstacles) {
     var spec = specs[s], target = SP.worldToScreen(G, spec.tx, spec.ty);
     var best = null;
     var offsets = spec.prefer.slice();
-    for (var gx = -480; gx <= 480; gx += 80)
-      for (var gy = -220; gy <= 220; gy += 55) offsets.push([gx, gy]);
+    for (var gx = -480; gx <= 480; gx += 40)
+      for (var gy = -220; gy <= 220; gy += 28) offsets.push([gx, gy]);
     for (var o = 0; o < offsets.length; o++) {
       var bx = target.x + offsets[o][0], by = target.y + offsets[o][1];
       var rect = SP.plateRect(spec.text, spec.size, bx, by, 'center');
@@ -327,6 +329,7 @@ SP.shotComposition = function (G, name, camera) {
       });
       if (!fooled.some(function (g) { return g.glyph === '?' && g.cause === 'decoy'; }))
         failures.push('fooled guard has no ?/decoy');
+      if (!thief.crouching) failures.push('puppet thief not crouching');
       var real = G.guards.map(function (g) {
         return SP.hasLineOfSightToThiefOrShadow(g, thief, G.shadow, G.level).kind;
       });
@@ -398,7 +401,19 @@ SP.shotComposition = function (G, name, camera) {
     score += ga.meter * 80 - Math.abs(dists[1] - 105) * 0.8 +
       Math.min(shotPolygonArea(SP.castGuardVisionConeClippedByWalls(ga, G.level)), 60000) / 900;
   } else if (name === 'routes') {
-    if (G.guards.some(function (g) { return g.glyph; })) failures.push('routes glyph present');
+    // Only the warden may carry a glyph here: the pebble noise '?'.
+    if (G.guards.some(function (g) { return g.glyph && g.kind !== 'warden'; }))
+      failures.push('routes non-warden glyph present');
+    var warden = G.guards.filter(function (g) { return g.kind === 'warden'; })[0];
+    if (!warden || warden.cause !== 'noise' || !warden.glyph)
+      failures.push('routes warden not reacting to pebble noise');
+    if (!(G.fuses || []).some(function (f) { return !f.on; }))
+      failures.push('routes fuse not off');
+    if (!G.lamps[1] || G.lamps[1].lit || !G.lamps[2] || G.lamps[2].lit)
+      failures.push('routes linked lamps not dark');
+    if (thief.pebbles !== 4) failures.push('routes pebble not thrown');
+    if (!G.pebbles.some(function (pb) { return pb.landed; }))
+      failures.push('routes pebble rings not landed');
     // Every mask and lamp whole inside the stage: none clipped by
     // the HUD strip or the frame edge.
     G.level.masks.forEach(function (m, i) {
@@ -488,7 +503,8 @@ SP.shotComposition = function (G, name, camera) {
     G.guards.filter(function (g) {
       return g.kind === 'sweeper' || g.kind === 'warden';
     }).forEach(function (g) {
-      var plate = SP.plateRect(g.kind.toUpperCase(), 20, g.x, g.y - 58, 'center');
+      var plate = SP.plateRect(g.kind.toUpperCase(), 20, g.x,
+        g.kind === 'warden' && g.glyph ? g.y + 60 : g.y - 58, 'center');
       G.level.routes.forEach(function (route) {
         for (var ri = 0; ri < route.points.length - 1; ri++)
           if (shotSegRectIntersect(route.points[ri], route.points[ri + 1], plate))
@@ -507,7 +523,7 @@ SP.shotComposition = function (G, name, camera) {
     var obstacles = glyphs.concat(bodies, [youRect, exitRect], maskRects);
     // Callout plates stay off the vision cone itself: sample the cone
     // on a grid and treat each hot sample as a small obstacle.
-    if (name === 'cover' || name === 'alert') {
+    if (name === 'cover' || name === 'puppet' || name === 'alert') {
       G.guards.filter(function (g) { return g.glyph; }).forEach(function (g) {
         for (var gx = 60; gx <= 1220; gx += 40)
           for (var gy = 170; gy <= 610; gy += 40)
@@ -517,8 +533,21 @@ SP.shotComposition = function (G, name, camera) {
     }
     var solidRects = G.level.walls.concat(G.level.crates, G.level.curtains)
       .map(function (r) { return SP.screenRect(G, r); });
-    callouts = shotPlaceCallouts(G, name, obstacles.concat(solidRects), bodies,
-      glyphs.concat([youRect, exitRect], maskRects, solidRects));
+    // Lamp bulbs are obstacles for plates and leaders alike.
+    var lampRects = G.lamps.map(function (l) {
+      return SP.screenRect(G, { x: l.x - 24, y: l.y - 26, w: 48, h: 60 });
+    });
+    // Decoy shadow ribbon samples keep plates off the bait shadow.
+    var decoyRects = [];
+    (G.puppets || []).forEach(function (p) {
+      if (p.shadow) SP.shadowSamplePoints(p, p.shadow).forEach(function (pt) {
+        var sp = SP.worldToScreen(G, pt.x, pt.y);
+        decoyRects.push({ x: sp.x - 16, y: sp.y - 16, w: 32, h: 32 });
+      });
+    });
+    callouts = shotPlaceCallouts(G, name,
+      obstacles.concat(solidRects, lampRects, decoyRects), bodies,
+      glyphs.concat([youRect, exitRect], maskRects, solidRects, lampRects));
     if (name !== 'routes' && !callouts) failures.push('callout unplaceable');
   }
   return {
@@ -554,9 +583,13 @@ SP.selectShotFrame = function (G, name) {
   SP.startAct(G, rec.act);
   G.time = 0;
   var best = null;
-  for (var i = 0; i < rec.frames.length; i++) {
-    SP.stepReplay(G, shotInput(rec.frames[i]));
-    if ((i + 1) % 2 !== 0 && i !== rec.frames.length - 1) continue;
+  var frames = SP.decodeShotFrames(rec.frames);
+  for (var i = 0; i < frames.length; i++) {
+    var input = shotInput(frames[i]);
+    var ev = rec.events && rec.events[i];
+    if (ev) { input.douse = ev.douse; input.px = ev.px; input.py = ev.py; }
+    SP.stepReplay(G, input);
+    if ((i + 1) % 2 !== 0 && i !== frames.length - 1) continue;
     for (var c = 0; c < pres.cameras.length; c++) {
       var comp = SP.shotComposition(G, name, pres.cameras[c]);
       if (comp.ok && (!best || comp.score > best.score))

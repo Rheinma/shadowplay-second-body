@@ -1,5 +1,6 @@
 // Guard state machine: patrol -> suspicious (?) -> investigate ->
-// alert (!) -> search -> caution -> return to patrol. Caution is the
+// alert (!) -> search -> caution -> return to patrol. Caution
+// keeps a guard wary after a failed search.
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -148,7 +149,8 @@ SP.updateGuardPatrols = function (guard, thief, exposure, dt, level, events) {
     case 'suspicious': {
       if (guard.kind === 'sweeper') {
         // A decoy shadow turns the sweeper: it stares at the bait
-        // (sweep paused) instead of walking to it, so the arc it was
+        // (sweep paused) instead of walking to it, so the arc it
+        // was sweeping stays parked on the bait.
         if (guard.stimulus && guard.cause === 'decoy' && guard.decoyHoldFor > 0) {
           guard.facing = SP.turnToward(guard.facing,
             Math.atan2(guard.stimulus.y - guard.y, guard.stimulus.x - guard.x), dt * 2.2);

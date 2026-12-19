@@ -1,5 +1,6 @@
 // SHADOWPLAY core rule: your cast shadow is a second body.
-// Stage lamps throw one long, pitch-black shadow; guards detect the thief
+// Stage lamps throw one long, pitch-black shadow; guards detect
+// the thief by that shadow even when the body stays hidden.
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -73,7 +74,8 @@ SP.raycastRects = function (ox, oy, angle, rects, maxDist) {
 };
 
 // The one detection shadow: cast away from the nearest lit lamp (or a
-// lamp-bearer's lantern). Closer to the lamp = longer shadow. In darkness
+// lamp-bearer's lantern). Closer to the lamp = longer shadow.
+// In darkness the shadow shrinks to a short stub.
 SP.castShadowPolygon = function (thief, source, level) {
   var angle, length, halfBase, halfTip, dark;
   if (!source) {
@@ -209,7 +211,8 @@ SP.shadowDetectionMeter = function (guards) {
 };
 
 // Puppet decoy shadow: same light, same geometry as the thief's shadow,
-// cast by a paper silhouette with nobody in it. In darkness (or when the
+// cast by a paper silhouette with nobody in it. In darkness,
+// or out of lamplight, it is only a stub and baits nobody.
 SP.puppetShadow = function (G, puppet) {
   var pseudo = { x: puppet.x, y: puppet.y, facing: puppet.facing, crouching: false };
   if (!SP.thiefIsLit(pseudo, G.sources, G.level)) {

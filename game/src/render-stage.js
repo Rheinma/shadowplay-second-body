@@ -1,5 +1,6 @@
 // Rendering: saturated amber lamp pools on teal stage boards, plum
-// backdrop, one pitch-black cast shadow as the darkest element. Colour
+// backdrop, one pitch-black cast shadow as the darkest element.
+// Colour stays saturated so every entity reads at a glance.
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -33,10 +34,10 @@ SP.plate = plate;
 // YOU plate centre: in the alert shot it steps north-west so the
 // plate never sits on the cast shadow / cone wedge behind the thief.
 SP.youPlateCenter = function (G) {
-  // Alert/routes: offset the YOU plate toward the shadow-tip side,
-  // plate never sits on the shadow ribbon it is labelling around.
-  if (G.shotName === 'alert') return { x: G.thief.x - 74, y: G.thief.y + 22 };
+  // Above the head, below the feet if the shadow reaches up; routes step east.
   if (G.shotName === 'routes') return { x: G.thief.x + 40, y: G.thief.y - 62 };
+  if (G.shadow && Math.sin(G.shadow.angle) < -0.45)
+    return { x: G.thief.x, y: G.thief.y + 66 };
   return { x: G.thief.x, y: G.thief.y - 62 };
 };
 function roundRect(ctx, x, y, w, h, r) {
@@ -155,10 +156,12 @@ function drawDangerVignette(ctx, G) {
 }
 
 // Screenshot camera: shot states only. G.shotCamera
-// is set by SP.applyShotState for the four frozen frames and cleared by
+// is set by SP.applyShotState for the four frozen frames and
+// cleared by SP.startAct when normal play resumes.
 SP.SHOT_STAGE = { y: 108, h: 524 }; // y108..632, above the HUD strip
 // Per-act set dressing: each act is a different place, not one room
-// repainted. Floor palette + ambient tint + non-solid props (floor
+// repainted. Floor palette, ambient tint and non-solid props
+// (floor marks, rugs, footlights) change with the act.
 SP.ACT_THEMES = [
   { name: 'rehearsal', floor: '#17384a', boards: 'rgba(6,22,34,0.55)',
     rug: 'rgba(43,96,118,0.36)', rugEdge: 'rgba(160,220,235,0.30)',
@@ -425,6 +428,7 @@ SP.renderStage = function (ctx, G) {
   G.lamps.forEach(function (lamp) { drawStageLamp(ctx, lamp, G.time); });
   // Room names (non-solid labels): each act reads as a set of rooms.
   // Drawn after curtains, crates, walls and lamp rails, so no
+  // solid or rail ever strikes through a room name.
   (level.rooms || []).forEach(function (room) {
     ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 2;
     ctx.strokeRect(room.x, room.y, room.w, room.h);
@@ -506,7 +510,7 @@ function drawPatrolPaths(ctx, G) {
     ctx.setLineDash([3, 10]);
     ctx.beginPath();
     guard.path.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
-    ctx.stroke(); ctx.setLineDash([]);
+    ctx.stroke();
     guard.path.forEach(function (p) {
       ctx.fillStyle = 'rgba(255,255,255,0.65)';
       ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, 7); ctx.fill();
@@ -521,6 +525,19 @@ function drawCastShadow(ctx, G) {
   ctx.fillStyle = shadow.dark ? 'rgba(4,8,12,0.42)' : 'rgba(2,5,9,0.94)';
   ctx.fill();
   if (shadow.dark) return;
+  // Head-and-shoulders silhouette at the tip: a second body.
+  if (shadow.length > 75) {
+    var ca = Math.cos(shadow.angle), sa = Math.sin(shadow.angle);
+    ctx.fillStyle = 'rgba(2,5,9,0.94)';
+    ctx.beginPath();
+    ctx.ellipse(thief.x + ca * (shadow.length - 36),
+      thief.y + sa * (shadow.length - 36), 15, 27, shadow.angle, 0, 7);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(thief.x + ca * (shadow.length - 12),
+      thief.y + sa * (shadow.length - 12), 13, 12, shadow.angle, 0, 7);
+    ctx.fill();
+  }
   // Graded red: the stretch of shadow actually inside a cone, softly
   // tinted (alpha deepens toward the tip) — no beaded worm. A small eye
   // marks the tip when a guard is catching it.
@@ -564,8 +581,12 @@ function drawVisionCone(ctx, G, guard) {
   pts.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
   ctx.closePath();
   var heat = guard.meter;
-  ctx.fillStyle = heat > 0.66 ? 'rgba(255,190,70,0.64)' :
-    heat > 0.22 ? 'rgba(255,205,70,0.64)' : 'rgba(255,228,94,0.58)';
+  var grad = ctx.createRadialGradient(guard.x, guard.y, 12,
+    guard.x, guard.y, guard.coneRange || 300);
+  var core = heat > 0.22 ? '255,190,70' : '255,228,94';
+  grad.addColorStop(0, 'rgba(' + core + ',0.78)');
+  grad.addColorStop(1, 'rgba(' + core + ',0.34)');
+  ctx.fillStyle = grad;
   ctx.fill();
   ctx.strokeStyle = heat > 0.22 ? 'rgba(230,57,70,0.95)' : 'rgba(255,224,120,0.8)';
   ctx.lineWidth = 2 + heat * 7; // cone edge thickens as detection rises
@@ -678,8 +699,14 @@ function drawStageLamp(ctx, lamp, time) {
     ctx.fillStyle = '#5a6672';
     ctx.beginPath(); ctx.arc(lamp.x, lamp.y + 4, 14, 0, 7); ctx.fill();
     ctx.strokeStyle = '#39434d'; ctx.lineWidth = 3; ctx.stroke();
+    // Crossed dead filament, readable even when the smoke is faint.
+    ctx.strokeStyle = '#ff9f43'; ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(lamp.x - 7, lamp.y - 3); ctx.lineTo(lamp.x + 7, lamp.y + 11);
+    ctx.moveTo(lamp.x + 7, lamp.y - 3); ctx.lineTo(lamp.x - 7, lamp.y + 11);
+    ctx.stroke();
     // Smoke curling from the doused lamp.
-    ctx.fillStyle = 'rgba(200,212,222,0.5)';
+    ctx.fillStyle = 'rgba(200,212,222,0.72)';
     for (var j = 0; j < 4; j++) {
       var sy = lamp.y - 14 - j * 17 - (time * 22 + j * 9) % 12;
       ctx.beginPath();
@@ -717,8 +744,8 @@ function drawPebbles(ctx, G) {
 // under entities, so the linked circuit reads without a callout.
 function drawFuseCables(ctx, G) {
   (G.fuses || []).forEach(function (fuse) {
-    ctx.strokeStyle = fuse.on ? 'rgba(255,183,71,0.32)' : 'rgba(123,241,211,0.32)';
-    ctx.lineWidth = 3; ctx.setLineDash([7, 7]);
+    ctx.strokeStyle = fuse.on ? 'rgba(255,183,71,0.52)' : 'rgba(123,241,211,0.82)';
+    ctx.lineWidth = fuse.on ? 3 : 4; ctx.setLineDash([7, 7]);
     fuse.lamps.forEach(function (idx) {
       var lamp = G.lamps[idx];
       if (!lamp) return;
@@ -804,7 +831,8 @@ function drawGuard(ctx, G, guard) {
     [10, 16].forEach(function (r) {
       ctx.beginPath(); ctx.arc(x + 18, y - 34, r, -0.9, 0.9); ctx.stroke();
     });
-    if (!guard.glyph && guard.cautionFor <= 0) plate(ctx, x, y - 58, 'WARDEN', 20, '#99f6e4', 'center');
+    if (guard.glyph) plate(ctx, x, y + 60, 'WARDEN', 20, '#99f6e4', 'center');
+    else if (guard.cautionFor <= 0) plate(ctx, x, y - 58, 'WARDEN', 20, '#99f6e4', 'center');
   }
   if (guard.kind === 'lamp-bearer') {
     ctx.strokeStyle = '#f2c49b'; ctx.lineWidth = 6;
@@ -833,13 +861,15 @@ function drawGuard(ctx, G, guard) {
     ctx.fillText(guard.glyph === 'lamp' || guard.glyph === 'ear' ? '?' : guard.glyph, x, gy + 20);
     drawCauseGlyph(ctx, guard, Math.min(x + 58, SP.BOUNDS.x + SP.BOUNDS.w - 20), Math.max(gy - 26, SP.BOUNDS.y + 20));
   }
+  // Caution ring whenever wary; only the word label yields to badge/glyph.
+  if (guard.cautionFor > 0) {
+    ctx.strokeStyle = '#ffb703'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.ellipse(x, y + 30, 34, 12, 0, 0, 7); ctx.stroke();
+  }
   if (guard.nearMissBadgeFor > 0) {
     var badgeAt = SP.nearMissBadgeCenter(G, guard);
     nearMissPlate(ctx, badgeAt.x, badgeAt.y);
   } else if (!guard.glyph && guard.cautionFor > 0) {
-    // Caution: amber ring at the feet + word label, never colour alone.
-    ctx.strokeStyle = '#ffb703'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.ellipse(x, y + 30, 34, 12, 0, 0, 7); ctx.stroke();
     plate(ctx, x, y - 58, 'CAUTION', 24, '#ffb703', 'center');
   }
   if (guard.state === 'relight' && guard.relightFor > 0) {
@@ -862,13 +892,15 @@ function drawCauseGlyph(ctx, guard, x, y) {
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4; ctx.stroke();
   ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#ffffff';
   if (guard.cause === 'decoy') {
-    // Dashed puppet silhouette: a paper shadow, never the body eye.
-    ctx.strokeStyle = '#ffb35c'; ctx.lineWidth = 2.4; ctx.setLineDash([3, 3]);
+    // Solid stick-puppet silhouette: a paper decoy, never the body eye.
+    ctx.fillStyle = '#ffb35c'; ctx.strokeStyle = '#ffb35c';
+    ctx.beginPath(); ctx.arc(x, y - 7, 4.5, 0, 7); ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(x - 8, y + 9); ctx.lineTo(x + 9, y + 3); ctx.lineTo(x + 9, y + 10); ctx.lineTo(x - 8, y + 12);
-    ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = '#ffb35c';
-    ctx.beginPath(); ctx.arc(x - 7, y - 3, 4.6, 0, 7); ctx.fill();
+    ctx.moveTo(x - 6, y + 6); ctx.lineTo(x - 3, y - 2);
+    ctx.lineTo(x + 3, y - 2); ctx.lineTo(x + 6, y + 6);
+    ctx.closePath(); ctx.fill();
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(x, y + 6); ctx.lineTo(x, y + 12); ctx.stroke();
   } else if (guard.cause === 'shadow') {
     // Little shadow silhouette.
     ctx.beginPath();
@@ -901,27 +933,34 @@ function drawDecoyShadows(ctx, G) {
     ctx.beginPath();
     shadow.points.forEach(function (pt, i) { i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y); });
     ctx.closePath();
-    ctx.fillStyle = shadow.dark ? 'rgba(255,170,80,0.14)' : 'rgba(255,150,60,0.52)';
+    // Warm dark wayang silhouette: a body shape, never planks.
+    ctx.fillStyle = shadow.dark ? 'rgba(255,170,80,0.14)' : 'rgba(22,12,6,0.88)';
     ctx.fill();
     ctx.clip();
-    ctx.strokeStyle = 'rgba(255,205,120,0.95)'; ctx.lineWidth = 4.5;
-    var px = -Math.sin(shadow.angle), py = Math.cos(shadow.angle);
-    for (var d = 14; d < shadow.length; d += 26) {
-      var cx = puppet.x + Math.cos(shadow.angle) * d;
-      var cy = puppet.y + Math.sin(shadow.angle) * d;
-      ctx.beginPath();
-      ctx.moveTo(cx - px * 30, cy - py * 30);
-      ctx.lineTo(cx + px * 30, cy + py * 30);
-      ctx.stroke();
+    if (!shadow.dark) {
+      var ca = Math.cos(shadow.angle), sa = Math.sin(shadow.angle);
+      var px = -sa, py = ca;
+      // Head-and-shoulders at the tip, matching the thief's shadow.
+      if (shadow.length > 75) {
+        ctx.fillStyle = 'rgba(22,12,6,0.9)';
+        ctx.beginPath();
+        ctx.ellipse(puppet.x + ca * (shadow.length - 34),
+          puppet.y + sa * (shadow.length - 34), 14, 25, shadow.angle, 0, 7);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(puppet.x + ca * (shadow.length - 11),
+          puppet.y + sa * (shadow.length - 11), 12, 11, shadow.angle, 0, 7);
+        ctx.fill();
+      }
     }
     ctx.restore();
     ctx.beginPath();
     shadow.points.forEach(function (pt, i) { i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y); });
     ctx.closePath();
     ctx.strokeStyle = 'rgba(40,18,4,0.85)'; ctx.lineWidth = 8;
-    ctx.setLineDash([11, 6]); ctx.stroke();
+    ctx.stroke();
     ctx.strokeStyle = '#ffb35c'; ctx.lineWidth = 4.5;
-    ctx.stroke(); ctx.setLineDash([]);
+    ctx.stroke();
   });
 }
 // Paper puppet silhouette on a stick: cream cut-out, stitched edge,
@@ -944,7 +983,7 @@ function drawPuppet(ctx, G, puppet) {
   ctx.moveTo(x - 17, y + 16); ctx.lineTo(x - 11, y - 14);
   ctx.quadraticCurveTo(x, y - 22, x + 11, y - 14);
   ctx.lineTo(x + 17, y + 16);
-  ctx.stroke(); ctx.setLineDash([]);
+  ctx.stroke();
   ctx.fillStyle = '#f3e3c2';
   ctx.beginPath(); ctx.arc(x, y - 34, 16, 0, 7); ctx.fill();
   ctx.strokeStyle = '#8a6a3b'; ctx.lineWidth = 3; ctx.stroke();
@@ -1011,7 +1050,8 @@ function drawThief(ctx, G) {
   ctx.restore();
 }
 // In-game annotation mode (H): the same callout language as screenshots,
-// but live — targets are the nearest lamp / guard to the thief right now,
+// but live — targets are the nearest lamp / guard to the thief
+// right now, placed clear of bodies and plates.
 SP.annotationPlates = function (G) {
   var cam = G.shotCamera;
   var topMin = cam ? 152 : 210; // plate baseline floor, display px
@@ -1159,29 +1199,42 @@ function drawRouteMap(ctx, G) {
     ctx.strokeStyle = colors[idx]; ctx.lineWidth = 8;
     ctx.beginPath();
     pts.forEach(function (p, i) { i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
-    ctx.stroke(); ctx.setLineDash([]);
+    ctx.stroke();
     ctx.globalAlpha = 1;
   });
 }
 // Pure route-label layout, display-space like the annotations.
-// Normal play: world positions, unchanged. Routes shot (camera
+// Normal play: labels offset from their own route line. The
+// routes frame uses fixed display positions instead.
 SP.routeLabelLayout = function (G) {
   var colors = ['#7bf1d3', '#ffffff', '#ffc740'];
   var cam = G.shotCamera;
   var labelAt = cam ? {
-    TIMING: { x: 500, y: 560 }, SHADOW: { x: 105, y: 360 }, RISK: { x: 780, y: 190 }
-  } : {
-    // TIMING in open space right of the centre wall; SHADOW above
-    // the bottom crate, clear of every solid.
-    TIMING: { x: 760, y: 290 }, SHADOW: { x: 330, y: 470 }, RISK: { x: 920, y: 300 }
-  };
+    TIMING: { x: 415, y: 575 }, SHADOW: { x: 105, y: 360 }, RISK: { x: 795, y: 164 }
+  } : null;
   var frac = cam ?
-    { TIMING: 0.30, SHADOW: 0.162, RISK: 0.575 } :
+    { TIMING: 0.45, SHADOW: 0.162, RISK: 0.575 } :
     { TIMING: 0.45, SHADOW: 0.55, RISK: 0.58 };
   return G.level.routes.map(function (route, idx) {
     var anchorW = pointAlongRoute(route.points, frac[route.name] || 0.4);
     var anchor = SP.worldToScreen(G, anchorW.x, anchorW.y);
-    var lab = labelAt[route.name] || { x: anchor.x, y: anchor.y - 60 };
+    // Normal play: offset from its route, nudged clear of walls/crates.
+    var lab = labelAt ? labelAt[route.name] : null;
+    if (!lab) {
+      var solids = G.level.walls.concat(G.level.crates);
+      var offsets = [[0, -64], [0, 72], [-150, 0], [150, 0], [-150, -64],
+        [150, -64], [-150, 72], [150, 72], [0, -128], [0, 136]];
+      lab = { x: anchor.x, y: anchor.y - 64 };
+      for (var oi = 0; oi < offsets.length; oi++) {
+        var cand = { x: SP.clamp(anchor.x + offsets[oi][0], 110, 1170),
+          y: SP.clamp(anchor.y + offsets[oi][1], 196, 606) };
+        var rect = SP.plateRect(route.name, 36, cand.x, cand.y, 'center');
+        if (!solids.some(function (r) {
+          return rect.x < r.x + r.w && rect.x + rect.w > r.x &&
+            rect.y < r.y + r.h && rect.y + rect.h > r.y;
+        })) { lab = cand; break; }
+      }
+    }
     return {
       text: route.name, bx: lab.x, by: lab.y, tx: anchor.x, ty: anchor.y,
       size: 36, fg: colors[idx],

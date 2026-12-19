@@ -1,5 +1,6 @@
 // Guard vision: a cone clipped by walls, crates and curtains, so cover
-// visibly cuts a dark wedge out of the yellow. Detection logic is separate
+// visibly cuts a dark wedge out of the yellow. Detection logic
+// lives with the shadow rules, apart from the cone drawing.
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -64,7 +65,8 @@ SP.castGuardVisionConeClippedByWalls = function (guard, level) {
 };
 
 // Decoy exposure: a puppet's shadow inside the cone. Patrol,
-// lamp-bearer and warden walk to the bait; a sweeper never walks but
+// lamp-bearer and warden walk to the bait; a sweeper never
+// walks, it only turns its cone toward the decoy shadow.
 SP.decoyExposure = function (guard, puppets, shadows, level) {
   var none = { kind: 'none', x: guard.x, y: guard.y, distance: 0, visibility: 0 };
   if (guard.state === 'alert') return none;
@@ -88,7 +90,8 @@ SP.decoyExposure = function (guard, puppets, shadows, level) {
 };
 
 // Clamp a shadow sample point to a reachable investigation target:
-// inside stage bounds and not inside a solid (walls/crates). If the
+// inside stage bounds and not inside a solid (walls/crates). If
+// the sample sits in a solid, the target steps back out of it.
 SP.reachableShadowTarget = function (pt, level) {
   var b = SP.BOUNDS;
   function free(x, y) {

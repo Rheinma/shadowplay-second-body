@@ -1,5 +1,6 @@
 // Near-miss alarm: escaping a guard whose meter nearly filled is a
-// named event, not a silent reset. When a guard's peak meter reached
+// named event, not a silent reset. When a guard's peak meter
+// reached near-alert and then clears, the escape is recorded.
 'use strict';
 var SP = window.SP || (window.SP = {});
 

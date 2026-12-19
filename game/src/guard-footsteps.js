@@ -1,5 +1,6 @@
 // Guard footsteps: a walking guard is audible before he is visible.
-// Every stride drops an expanding ripple at his feet (readable at a glance) and a soft boot tap panned toward his side of the
+// Every stride drops an expanding ripple at his feet and a soft
+// boot tap panned toward his side of the stage.
 'use strict';
 var SP = window.SP || (window.SP = {});
 
@@ -48,7 +49,8 @@ SP.updateGuardFootsteps = function (G, dt, events) {
 };
 
 // Expanding boot-print rings on the boards: double concentric
-// warm-ivory ellipses at high contrast so a stride still reads at
+// warm-ivory ellipses at high contrast so a stride still reads
+// across the whole stage.
 SP.drawGuardFootstepRipples = function (ctx, G) {
   (G.footstepRipples || []).forEach(function (r) {
     var t = r.age / r.life;

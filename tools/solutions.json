@@ -521,7 +521,7 @@
       ],
       "tickCap": 3600,
       "plantCandidates": "recorded-replay prefix positions every 15 ticks before first sighting",
-      "maxPhase2ReplansPerRoute": 12,
+      "maxReplansPerRoute": 12,
       "excludedToolsBothSides": [
         "pebble",
         "douse",

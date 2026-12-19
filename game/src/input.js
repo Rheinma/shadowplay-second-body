@@ -21,6 +21,7 @@ SP.makeInput = function (canvas, G, actions) {
     if (e.code === 'KeyQ') { actions.puppet(); e.preventDefault(); }
     if (e.code === 'KeyP' || e.code === 'Escape') actions.pause();
     if (e.code === 'KeyR') actions.restart();
+    if (e.code === 'KeyB') actions.menu();
     if (e.code === 'KeyM') { SP.audio.muted = !SP.audio.muted; }
     if (e.code === 'KeyH' && G.mode === 'play') { G.showAnnotations = !G.showAnnotations; }
     if (G.mode === 'menu' && /^Digit[1-8]$/.test(e.code)) actions.selectAct(+e.code.slice(5) - 1);
